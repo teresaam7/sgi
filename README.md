@@ -1,11 +1,11 @@
 # SGI 2025/2026
 
-## Group T0xG0y
+## Group T06G05
 | Name             | Number    | E-Mail             |
 | ---------------- | --------- | ------------------ |
-| John Doe         | 202201010 | ...                |
-| Jane Doe         | 202201011 | ...                |
-
+| Diana Nunes         | 202208247 | up202208247@up.pt                |
+| Sofia Gonçalves         | 202205020 | up202205020@up.pt                |
+| Teresa Mascarenhas         | 202206828 | up202206828@up.pt                |
 ----
 
 ## Projects
