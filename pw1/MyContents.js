@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MyAxis } from './MyAxis.js';
 import { MyTable } from './MyTable.js';
+import { MyLaptop } from './MyLaptop.js';
 
 /**
  *  This class contains the contents of out application
@@ -24,6 +25,9 @@ class MyContents  {
 
         // table object
         this.table = null
+
+        // laptop object
+        this.laptop = null
     }
 
     /**
@@ -51,8 +55,6 @@ class MyContents  {
         // add an ambient light
         const ambientLight = new THREE.AmbientLight( 0x555555 );
         this.app.scene.add( ambientLight );
-
-        // this.buildBox()
         
         // Create a Plane Mesh with basic material
         
@@ -64,6 +66,7 @@ class MyContents  {
 
         this.buildWalls()
         this.buildTable()
+        this.buildLaptop()
     }
     
     /**
@@ -157,6 +160,14 @@ class MyContents  {
         if (this.table === null) {
             this.table = new MyTable(this.app);
             this.app.scene.add(this.table);
+        }
+    }
+
+    buildLaptop() {
+        if (this.laptop === null) {
+            this.laptop = new MyLaptop(this.app);
+            this.laptop.position.set(0, -25, 0);
+            this.app.scene.add(this.laptop);
         }
     }
 
