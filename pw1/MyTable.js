@@ -11,15 +11,20 @@ class MyTable extends THREE.Object3D {
      * @param {string} specularColor 
      * @param {number} shininess 
      */
-    constructor(app, diffuseColor = "#8B4513", specularColor = "#000000", shininess = 90) {
+    constructor(app, diffuseColor = "#49382E", specularColor = "#000000", shininess = 90) {
         super();
         this.app = app;
         this.type = 'Group';
 
-        // Material properties
+        // Material properties for table top
         this.diffuseColor = diffuseColor;
         this.specularColor = specularColor;
         this.shininess = shininess;
+
+        // Material properties for legs 
+        this.legDiffuseColor = "#FFD700"; 
+        this.legSpecularColor = "#FFFFFF";  
+        this.legShininess = 100;           
 
         // Material instances
         this.tableTopMaterial = null;
@@ -45,11 +50,11 @@ class MyTable extends THREE.Object3D {
             shininess: this.shininess 
         });
 
-        this.tableLegMaterial = new THREE.MeshPhongMaterial({ 
-            color: this.diffuseColor, 
-            specular: this.specularColor, 
-            emissive: "#000000", 
-            shininess: this.shininess 
+        this.tableLegMaterial = new THREE.MeshStandardMaterial({ 
+            color: this.legDiffuseColor,
+            metalness: 1.0,   
+            roughness: 0.2,   
+            emissive: "#000000"
         });
 
         // Table top
@@ -82,9 +87,9 @@ class MyTable extends THREE.Object3D {
             this.tableTopMaterial.shininess = this.shininess;
         }
         if (this.tableLegMaterial) {
-            this.tableLegMaterial.color.set(this.diffuseColor);
-            this.tableLegMaterial.specular.set(this.specularColor);
-            this.tableLegMaterial.shininess = this.shininess;
+            this.tableLegMaterial.color.set(this.legDiffuseColor);
+            // MeshStandardMaterial properties are maintained
+            // metalness and roughness are fixed for the metallic effect
         }
     }
 
