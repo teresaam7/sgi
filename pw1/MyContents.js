@@ -22,8 +22,8 @@ class MyContents  {
         this.boxDisplacement = new THREE.Vector3(0,2,0)
 
         // plane related attributes
-        this.diffusePlaneColor = "#00ffff"
-        this.specularPlaneColor = "#777777"
+        this.diffusePlaneColor = "#da9a5e"
+        this.specularPlaneColor = "#ffbe6ff"
         this.planeShininess = 30
         this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, 
             specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
@@ -78,6 +78,8 @@ class MyContents  {
         this.planeMesh.rotation.x = -Math.PI / 2;
         this.planeMesh.position.y = -0;
         this.app.scene.add( this.planeMesh );
+
+        this.buildWalls()
     }
     
     /**
@@ -149,6 +151,37 @@ class MyContents  {
         this.boxMesh.position.y = this.boxDisplacement.y
         this.boxMesh.position.z = this.boxDisplacement.z
         
+    }
+
+    buildWalls() {
+        let wallGeometry = new THREE.PlaneGeometry( 10, 5 );
+
+        const wallMaterial = new THREE.MeshPhongMaterial({ 
+            color: this.diffusePlaneColor, specular: this.specularPlaneColor, emissive: "#000000", 
+            shininess: this.planeShininess, side: THREE.DoubleSide });
+
+        // Wall 1
+        this.wall1Mesh = new THREE.Mesh( wallGeometry, wallMaterial );
+        this.wall1Mesh.rotation.y = -Math.PI / 2;
+        this.wall1Mesh.position.set(-5, 2.5, 0);
+        this.app.scene.add( this.wall1Mesh );
+
+        // Wall 2
+        this.wall2Mesh = new THREE.Mesh( wallGeometry, wallMaterial );
+        this.wall2Mesh.rotation.y = Math.PI / 2;
+        this.wall2Mesh.position.set(5, 2.5, 0);
+        this.app.scene.add( this.wall2Mesh );
+
+        // Wall 3
+        this.wall3Mesh = new THREE.Mesh( wallGeometry, wallMaterial );
+        this.wall3Mesh.position.set(0, 2.5, -5);
+        this.app.scene.add( this.wall3Mesh );
+
+        // Wall 4
+        this.wall4Mesh = new THREE.Mesh( wallGeometry, wallMaterial );
+        this.wall4Mesh.rotation.y = Math.PI;
+        this.wall4Mesh.position.set(0, 2.5, 5);
+        this.app.scene.add( this.wall4Mesh );
     }
 
 }
