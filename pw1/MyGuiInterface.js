@@ -29,23 +29,12 @@ class MyGuiInterface  {
      * Initialize the gui interface
      */
     init() {
-        // add a folder to the gui interface for the box
-        /*
-        const boxFolder = this.datgui.addFolder( 'Box' );
-        // note that we are using a property from the contents object 
-        boxFolder.add(this.contents, 'boxMeshSize', 0, 10).name("size").onChange( () => { this.contents.rebuildBox() } );
-        boxFolder.add(this.contents, 'boxEnabled', true).name("enabled");
-        boxFolder.add(this.contents.boxDisplacement, 'x', -5, 5)
-        boxFolder.add(this.contents.boxDisplacement, 'y', -5, 5)
-        boxFolder.add(this.contents.boxDisplacement, 'z', -5, 5)
-        boxFolder.open()
-        */
         
         const data = {  
             'diffuse color': this.contents.diffusePlaneColor,
             'specular color': this.contents.specularPlaneColor,
-            'table diffuse color': this.contents.diffuseTableColor,
-            'table specular color': this.contents.specularTableColor,
+            'table diffuse color': this.contents.table ? this.contents.table.diffuseColor : "#8B4513",
+            'table specular color': this.contents.table ? this.contents.table.specularColor : "#000000",
         };
 
         // adds a folder to the gui interface for the plane
@@ -59,7 +48,7 @@ class MyGuiInterface  {
         const tableFolder = this.datgui.addFolder( 'Table' );
         tableFolder.addColor( data, 'table diffuse color' ).onChange( (value) => { this.contents.updateTableDiffuseColor(value) } );
         tableFolder.addColor( data, 'table specular color' ).onChange( (value) => { this.contents.updateTableSpecularColor(value) } );
-        tableFolder.add(this.contents, 'tableShininess', 0, 1000).name("shininess").onChange( (value) => { this.contents.updateTableShininess(value) } );
+        tableFolder.add(this.contents.table || { shininess: 90 }, 'shininess', 0, 1000).name("shininess").onChange( (value) => { this.contents.updateTableShininess(value) } );
         tableFolder.open();
 
         // adds a folder to the gui interface for the camera

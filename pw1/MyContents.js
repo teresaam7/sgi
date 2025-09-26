@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MyAxis } from './MyAxis.js';
+import { MyTable } from './MyTable.js';
 
 /**
  *  This class contains the contents of out application
@@ -14,56 +15,16 @@ class MyContents  {
         this.app = app
         this.axis = null
 
-        // box related attributes
-        /*
-        this.boxMesh = null
-        this.boxMeshSize = 1.0
-        this.boxEnabled = true
-        this.lastBoxEnabled = null
-        this.boxDisplacement = new THREE.Vector3(0,2,0)
-        */
-
         // plane related attributes
         this.diffusePlaneColor = "#da9a5e"
-        this.specularPlaneColor = "#ffbe6ff"
+        this.specularPlaneColor = "#ffbe6f"
         this.planeShininess = 30
         this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, 
             specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
 
-        // table related attributes
-        this.diffuseTableColor = "#8B4513"
-        this.specularTableColor = "#000000"
-        this.tableShininess = 90
-        this.tableTopMaterial = null
-        this.tableLegMaterial = null
-        this.tableTopMesh = null
-        this.tableLegs = []
+        // table object
+        this.table = null
     }
-
-    /**
-     * builds the box mesh with material assigned
-     */
-    /*
-    buildBox() {    
-        let boxMaterial = new THREE.MeshPhongMaterial({ color: "#ffff77", 
-        specular: "#000000", emissive: "#000000", shininess: 90 })
-
-        // Create a Cube Mesh with basic material
-        let box = new THREE.BoxGeometry(  this.boxMeshSize,  this.boxMeshSize,  this.boxMeshSize );
-        this.boxMesh = new THREE.Mesh( box, boxMaterial );
-        
-        this.boxMesh.position.y = this.boxDisplacement.y;
-        
-        //this.boxMesh.rotation.x = Math.PI / 6;
-        //this.boxMesh.rotation.x = Math.PI / 6;
-        this.boxMesh.rotateX(Math.PI / 6);
-        this.boxMesh.rotateX(Math.PI / 6);
-
-        this.boxMesh.scale.x = 3;
-        this.boxMesh.scale.y = 2;
-        this.boxMesh.scale.z = 1;
-    }
-    */
 
     /**
      * initializes the contents
@@ -130,45 +91,7 @@ class MyContents  {
         this.planeMaterial.shininess = this.planeShininess
     }
     
-    /**
-     * rebuilds the box mesh if required
-     * this method is called from the gui interface
-     */
-    /*
-    rebuildBox() {
-        // remove boxMesh if exists
-        if (this.boxMesh !== undefined && this.boxMesh !== null) {  
-            this.app.scene.remove(this.boxMesh)
-        }
-        this.buildBox();
-        this.lastBoxEnabled = null
-    }
-    */
-    
-    /**
-     * updates the box mesh if required
-     * this method is called from the render method of the app
-     * updates are trigered by boxEnabled property changes
-     */
-    /*
-    updateBoxIfRequired() {
-        if (this.boxEnabled !== this.lastBoxEnabled) {
-            this.lastBoxEnabled = this.boxEnabled
-            if (this.boxEnabled) {
-                this.app.scene.add(this.boxMesh)
-            }
-            else {
-                this.app.scene.remove(this.boxMesh)
-            }
-        }
-    }
-    */
 
-    /**
-     * updates the contents
-     * this method is called from the render method of the app
-     * 
-     */
     update() {
         // check if box mesh needs to be updated
         // this.updateBoxIfRequired()
@@ -212,70 +135,29 @@ class MyContents  {
         this.app.scene.add( this.wall4Mesh );
     }
 
-    updateTableColors() {
-        if (this.tableTopMaterial) {
-            this.tableTopMaterial.color.set(this.diffuseTableColor)
-            this.tableTopMaterial.specular.set(this.specularTableColor)
-            this.tableTopMaterial.shininess = this.tableShininess
-        }
-        if (this.tableLegMaterial) {
-            this.tableLegMaterial.color.set(this.diffuseTableColor)
-            this.tableLegMaterial.specular.set(this.specularTableColor)
-            this.tableLegMaterial.shininess = this.tableShininess
-        }
-    }
-
     updateTableDiffuseColor(value) {
-        this.diffuseTableColor = value
-        this.updateTableColors()
+        if (this.table) {
+            this.table.updateDiffuseColor(value);
+        }
     }
 
     updateTableSpecularColor(value) {
-        this.specularTableColor = value
-        this.updateTableColors()
+        if (this.table) {
+            this.table.updateSpecularColor(value);
+        }
     }
 
     updateTableShininess(value) {
-        this.tableShininess = value
-        this.updateTableColors()
+        if (this.table) {
+            this.table.updateShininess(value);
+        }
     }
 
     buildTable() {
-        // Table top
-        let tableTopGeometry = new THREE.BoxGeometry( 3, 0.1, 2 );
-        this.tableTopMaterial = new THREE.MeshPhongMaterial({ 
-            color: this.diffuseTableColor, 
-            specular: this.specularTableColor, 
-            emissive: "#000000", 
-            shininess: this.tableShininess 
-        });
-        this.tableTopMesh = new THREE.Mesh( tableTopGeometry, this.tableTopMaterial );
-        this.tableTopMesh.position.set(0, 1, 0);
-        this.app.scene.add( this.tableTopMesh );
-
-        // Table legs
-        let legGeometry = new THREE.CylinderGeometry(0.05, 0.05, 1, 16);
-        this.tableLegMaterial = new THREE.MeshPhongMaterial({ 
-            color: this.diffuseTableColor, 
-            specular: this.specularTableColor, 
-            emissive: "#000000", 
-            shininess: this.tableShininess 
-        });
-
-        let legPositions = [
-            [-1.4, 0.5, -0.9],
-            [1.4, 0.5, -0.9],
-            [-1.4, 0.5, 0.9],
-            [1.4, 0.5, 0.9]
-        ];
-
-        this.tableLegs = [];
-        legPositions.forEach(pos => {
-            let legMesh = new THREE.Mesh( legGeometry, this.tableLegMaterial );
-            legMesh.position.set(pos[0], pos[1], pos[2]);
-            this.tableLegs.push(legMesh);
-            this.app.scene.add( legMesh );
-        });
+        if (this.table === null) {
+            this.table = new MyTable(this.app);
+            this.app.scene.add(this.table);
+        }
     }
 
 }
