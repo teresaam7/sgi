@@ -82,8 +82,6 @@ class MyTable extends THREE.Object3D {
         }
         if (this.tableLegMaterial) {
             this.tableLegMaterial.color.set(this.legDiffuseColor);
-            // MeshStandardMaterial properties are maintained
-            // metalness and roughness are fixed for the metallic effect
         }
     }
 

@@ -85,17 +85,15 @@ class MyLaptop extends THREE.Object3D {
         this.buildBase();
         this.buildScreen();
         
-        this.position.y = 0.02;
+        this.position.set(0, 1.05, 0); 
     }
     
     buildBase() {
         // Main laptop base with rounded corners
-        const baseGeometry = this.createRoundedBoxGeometry(1.3, 0.9, 0.03, 0.05);
+        const baseGeometry = this.createRoundedBoxGeometry(1.1, 0.8, 0.03, 0.05);
         this.baseMesh = new THREE.Mesh(baseGeometry, this.materials.body);
         this.baseMesh.rotation.x = -Math.PI / 2;
-        
-        
-        
+           
         this.add(this.baseMesh);
     }
     
@@ -103,18 +101,19 @@ class MyLaptop extends THREE.Object3D {
     
     buildScreen() {
         // Screen bezel with rounded corners
-        const screenGeometry = this.createRoundedBoxGeometry(1.3, 0.82, 0.02, 0.05);
+        const screenGeometry = this.createRoundedBoxGeometry(1.1, 0.7, 0.02, 0.05);
         this.screenMesh = new THREE.Mesh(screenGeometry, this.materials.body);
         this.screenMesh.rotation.x = -Math.PI / 2;
         
-        // Display surface
-        const displayGeometry = new THREE.PlaneGeometry(1.15, 0.72);
-        const displayMesh = new THREE.Mesh(displayGeometry, this.materials.screen);
-        displayMesh.position.z = 0.011;
-        this.screenMesh.add(displayMesh);
+        const screenSurfaceGeometry = new THREE.PlaneGeometry(0.9, 0.52);
+        const screenSurface = new THREE.Mesh(screenSurfaceGeometry, this.materials.screen);
+        
+        // Position screen surface 
+        screenSurface.position.z = 0.03;
+        this.screenMesh.add(screenSurface);
         
         // Position screen
-        this.screenMesh.position.set(0, 0.35, -0.56);
+        this.screenMesh.position.set(0, 0.3, -0.48);
         this.screenMesh.rotation.x = -Math.PI * 0.12;
         
         this.add(this.screenMesh);
@@ -127,6 +126,16 @@ class MyLaptop extends THREE.Object3D {
     
     updateRotation(angle) {
         this.rotation.y = angle;
+    }
+
+    setPosition(x, y, z) {
+        this.position.set(x, y, z);
+    }
+
+    moveBy(x, y, z) {
+        this.position.x += x;
+        this.position.y += y;
+        this.position.z += z;
     }
     
     // Cleanup method

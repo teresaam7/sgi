@@ -166,7 +166,6 @@ class MyContents  {
     buildLaptop() {
         if (this.laptop === null) {
             this.laptop = new MyLaptop(this.app);
-            this.laptop.position.set(0, -25, 0);
             this.app.scene.add(this.laptop);
         }
     }
