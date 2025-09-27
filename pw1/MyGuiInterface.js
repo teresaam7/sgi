@@ -58,10 +58,9 @@ class MyGuiInterface  {
         cameraFolder.add(this.app.activeCamera.position, 'x', 0, 10).name("x coord")
         cameraFolder.open()
 
-        // Adiciona controles para o laptop
+        // adds a folder to the gui interface for the laptop
         const laptopFolder = this.datgui.addFolder('Laptop');
         laptopFolder.add(this.contents.laptop.position, 'x', -1.5, 1.5).name("X Position");
-        laptopFolder.add(this.contents.laptop.position, 'y', 1, 1.5).name("Y Position");
         laptopFolder.add(this.contents.laptop.position, 'z', -1, 1).name("Z Position");
         laptopFolder.add(this.contents.laptop.rotation, 'y', 0, Math.PI * 2).name("Rotation");
         laptopFolder.open();
