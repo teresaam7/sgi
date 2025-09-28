@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MyAxis } from './MyAxis.js';
 import { MyTable } from './MyTable.js';
 import { MyLaptop } from './MyLaptop.js';
+import { MyMug } from './MyMug.js';
 
 /**
  *  This class contains the contents of out application
@@ -28,6 +29,9 @@ class MyContents  {
 
         // laptop object
         this.laptop = null
+
+        // mug object
+        this.mug = null
     }
 
     /**
@@ -67,6 +71,7 @@ class MyContents  {
         this.buildWalls()
         this.buildTable()
         this.buildLaptop()
+        this.buildMug()
     }
     
     /**
@@ -167,6 +172,14 @@ class MyContents  {
         if (this.laptop === null) {
             this.laptop = new MyLaptop(this.app);
             this.app.scene.add(this.laptop);
+        }
+    }
+
+    buildMug() {
+        if (this.mug === null) {
+            this.mug = new MyMug(this.app);
+            this.mug.position.set(0.8, 1.15, 0.5); 
+            this.app.scene.add(this.mug);
         }
     }
 
