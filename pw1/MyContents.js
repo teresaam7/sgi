@@ -3,6 +3,7 @@ import { MyAxis } from './MyAxis.js';
 import { MyTable } from './MyTable.js';
 import { MyLaptop } from './MyLaptop.js';
 import { MyMug } from './MyMug.js';
+import { MyNotebook } from './MyNotebook.js';
 
 /**
  *  This class contains the contents of out application
@@ -32,6 +33,9 @@ class MyContents  {
 
         // mug object
         this.mug = null
+
+        // notebook object
+        this.notebook = null
     }
 
     /**
@@ -72,6 +76,7 @@ class MyContents  {
         this.buildTable()
         this.buildLaptop()
         this.buildMug()
+        this.buildNotebook()
     }
     
     /**
@@ -180,6 +185,13 @@ class MyContents  {
             this.mug = new MyMug(this.app);
             this.mug.position.set(0.8, 1.15, 0.5); 
             this.app.scene.add(this.mug);
+        }
+    }
+
+    buildNotebook() {
+        if (this.notebook === null) {
+            this.notebook = new MyNotebook(this.app);
+            this.app.scene.add(this.notebook);
         }
     }
 
