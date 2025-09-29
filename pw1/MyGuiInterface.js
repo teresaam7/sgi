@@ -65,11 +65,6 @@ class MyGuiInterface  {
         laptopFolder.add(this.contents.laptop.rotation, 'y', 0, Math.PI * 2).name("Rotation");
         laptopFolder.open();
 
-        const notebookFolder = this.datgui.addFolder('Notebook');
-        notebookFolder.add(this.contents.notebook.position, 'x', -1.5, 1.5).name("X Position");
-        notebookFolder.add(this.contents.notebook.position, 'z', -1, 1).name("Z Position");
-        notebookFolder.add(this.contents.notebook.rotation, 'y', 0, Math.PI * 2).name("Rotation");
-        notebookFolder.open();
     }
 }
 

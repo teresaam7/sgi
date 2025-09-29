@@ -4,6 +4,7 @@ import { MyTable } from './MyTable.js';
 import { MyLaptop } from './MyLaptop.js';
 import { MyMug } from './MyMug.js';
 import { MyNotebook } from './MyNotebook.js';
+import { MyPen } from './MyPen.js';
 
 /**
  *  This class contains the contents of out application
@@ -36,6 +37,8 @@ class MyContents  {
 
         // notebook object
         this.notebook = null
+
+        this.pen = null
     }
 
     /**
@@ -77,6 +80,7 @@ class MyContents  {
         this.buildLaptop()
         this.buildMug()
         this.buildNotebook()
+        this.buildPen()
     }
     
     /**
@@ -192,6 +196,13 @@ class MyContents  {
         if (this.notebook === null) {
             this.notebook = new MyNotebook(this.app);
             this.app.scene.add(this.notebook);
+        }
+    }
+
+    buildPen() {
+        if (this.pen === null) {
+            this.pen = new MyPen(this.app);
+            this.app.scene.add(this.pen);
         }
     }
 
