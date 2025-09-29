@@ -10,13 +10,23 @@ class MyPen extends THREE.Object3D {
         this.type = 'Group';
         
         this.materials = {};
+
+        this.penTexture = null;
+
+        this.loadTexture();
         
         this.buildPen();
     }
     
     createMaterials() {
         this.materials = {
-            body: new THREE.MeshStandardMaterial({
+            body: this.penTexture 
+            ? new THREE.MeshStandardMaterial({
+                map: this.penTexture,
+                roughness: 0.3,
+                metalness: 0.0
+            })
+            : new THREE.MeshStandardMaterial({
                 color: 0x2c3e50,
                 roughness: 0.3,
                 metalness: 0.4
@@ -32,6 +42,24 @@ class MyPen extends THREE.Object3D {
                 metalness: 0.8
             })
         };
+    }
+
+    loadTexture() {
+        const textureLoader = new THREE.TextureLoader();
+        this.penTexture = textureLoader.load(
+            'textures/pen.png',
+            (texture) => {
+                this.penTexture.wrapS = THREE.MirroredRepeatWrapping;
+                this.penTexture.wrapT = THREE.MirroredRepeatWrapping;
+                this.penTexture.repeat.set(10, 1);
+                this.buildPen();
+            },
+            undefined,
+            (error) => {
+                console.warn('Pen texture not found, building pen with default material');
+                this.buildPen();
+            }
+        );
     }
     
     buildPen() {

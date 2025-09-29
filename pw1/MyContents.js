@@ -28,7 +28,7 @@ class MyContents  {
         const floorTexture = textureLoader.load("textures/floor.png");
         floorTexture.wrapS = THREE.RepeatWrapping;
         floorTexture.wrapT = THREE.RepeatWrapping;
-        floorTexture.repeat.set(3, 4); 
+        floorTexture.repeat.set(10, 10); 
 
         this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, map: floorTexture,
             specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
