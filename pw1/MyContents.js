@@ -23,8 +23,17 @@ class MyContents  {
         this.diffusePlaneColor = "#da9a5e"
         this.specularPlaneColor = "#ffbe6f"
         this.planeShininess = 30
-        this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, 
+
+        const textureLoader = new THREE.TextureLoader();
+        const floorTexture = textureLoader.load("textures/floor.png");
+        floorTexture.wrapS = THREE.RepeatWrapping;
+        floorTexture.wrapT = THREE.RepeatWrapping;
+        floorTexture.repeat.set(3, 4); 
+
+        this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, map: floorTexture,
             specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
+
+            
 
         // table object
         this.table = null
