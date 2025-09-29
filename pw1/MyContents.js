@@ -33,7 +33,17 @@ class MyContents  {
         this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, map: floorTexture,
             specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
 
-            
+        const windowTexture = textureLoader.load("textures/window.jpg");
+        windowTexture.wrapS = THREE.ClampToEdgeWrapping;
+        windowTexture.wrapT = THREE.ClampToEdgeWrapping;
+        this.windowMaterial = new THREE.MeshPhongMaterial({ 
+            map: windowTexture,
+            color:" #ffffff", 
+            specular: this.specularPlaneColor, 
+            emissive: "#000000", 
+            shininess: this.planeShininess,
+             side: THREE.DoubleSide
+        });
 
         // table object
         this.table = null
@@ -138,17 +148,20 @@ class MyContents  {
             shininess: this.planeShininess, side: THREE.DoubleSide });
 
         // Wall 1
-        this.wall1Mesh = new THREE.Mesh( wallGeometry, wallMaterial );
+        this.wall1Mesh = new THREE.Mesh( wallGeometry, this.windowMaterial );
         this.wall1Mesh.rotation.y = -Math.PI / 2;
         this.wall1Mesh.position.set(-5, 2.5, 0);
-        this.app.scene.add( this.wall1Mesh );
 
-        // Wall 2
-        this.wall2Mesh = new THREE.Mesh( wallGeometry, wallMaterial );
+        // Wall 2 - with window 
+        this.wall2Mesh = new THREE.Mesh( wallGeometry, this.windowMaterial );
         this.wall2Mesh.rotation.y = Math.PI / 2;
         this.wall2Mesh.position.set(5, 2.5, 0);
+        
+        const windowSize = 1;
+        this.windowMaterial.map.repeat.set(windowSize*4, windowSize*2);
+        this.windowMaterial.map.offset.set((1 - windowSize * 4) / 2, (1 - windowSize * 2) / 2);
+        
         this.app.scene.add( this.wall2Mesh );
-
         // Wall 3
         this.wall3Mesh = new THREE.Mesh( wallGeometry, wallMaterial );
         this.wall3Mesh.position.set(0, 2.5, -5);
