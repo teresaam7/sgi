@@ -62,8 +62,8 @@ class MyContents  {
         const ambientLight = new THREE.AmbientLight( 0x444444 ); //  0x555555
         this.app.scene.add( ambientLight );
 
-
-        // White directional light
+        /*
+        // Directional light
         const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
         directionalLight.position.set(0, 10, 0);
         this.app.scene.add( directionalLight );
@@ -71,6 +71,7 @@ class MyContents  {
         const directionalHelper = new THREE.DirectionalLightHelper( directionalLight, 3 );
         this.app.scene.add( directionalHelper );
 
+        
         // 4.2
         // 1) Change intensity
         // directionalLight.intensity = 4;
@@ -83,6 +84,24 @@ class MyContents  {
         directionalLight.target.position.set(1, 0, 1);
         this.app.scene.add( directionalLight.target );
         directionalHelper.update();
+        
+
+        directionalLight.intensity = 15;
+        directionalLight.position.set(5, 10, 2);
+        directionalLight.target.position.set(1, 0, 1);
+        directionalHelper.update();
+        */
+
+        
+        // Spotlight                        (intensity, distance, angle, penumbra, decay)
+        const spotLight = new THREE.SpotLight(0xffffff, 15, 14, Math.PI/9, 0, 0);
+        spotLight.position.set(5, 10, 2);
+        spotLight.target.position.set(1, 0, 1);
+        this.app.scene.add(spotLight);
+        this.app.scene.add(spotLight.target);
+
+        const spotlightHelper = new THREE.SpotLightHelper( spotLight );
+        this.app.scene.add( spotlightHelper );
         
 
         // Create a Plane Mesh with basic material
