@@ -146,15 +146,7 @@ class MyLaptop extends THREE.Object3D {
         this.position.z += z;
     }
     
-    dispose() {
-        this.traverse((child) => {
-            if (child.geometry) child.geometry.dispose();
-            if (child.material) {
-                if (child.material.map) child.material.map.dispose();
-                child.material.dispose();
-            }
-        });
-    }
+    
 }
 
 MyLaptop.prototype.isGroup = true;

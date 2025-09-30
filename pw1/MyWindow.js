@@ -74,7 +74,7 @@ class MyWindow extends THREE.Object3D {
 
         // Windowsill
         const sillGeometry = new THREE.BoxGeometry(
-            this.width + this.frameThickness * 2,
+            this.width + this.frameThickness * 10,
             this.sillHeight,
             this.sillDepth
         );

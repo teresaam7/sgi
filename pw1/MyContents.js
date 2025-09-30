@@ -205,8 +205,7 @@ class MyContents  {
         const wallMaterial = new THREE.MeshPhongMaterial({ 
             color: this.diffusePlaneColor, side: THREE.DoubleSide });
 
-        const wallMaterial2 = new THREE.MeshPhongMaterial({ 
-            color: "#00ff7f", side: THREE.DoubleSide });
+    
 
         // Wall 1
         this.wall1Mesh = new THREE.Mesh( wallGeometry, this.windowMaterial );
@@ -220,15 +219,15 @@ class MyContents  {
 
 
         // Wall 2 - with window 
-        this.wall2Mesh = new THREE.Mesh( wallGeometry, wallMaterial2 );
+        this.wall2Mesh = new THREE.Mesh( wallGeometry, wallMaterial );
         this.wall2Mesh.rotation.y = Math.PI / 2;
         this.wall2Mesh.position.set(5, 2.5, 0);
         this.app.scene.add( this.wall2Mesh );
 
         // Add window to wall 2
         if (this.window === null) {
-            this.window = new MyWindow(this.app, 'textures/window.jpg', 3, 2.5);
-            this.window.position.set(4.97, 2.5, 0);
+            this.window = new MyWindow(this.app, 'textures/landscape.png', 4, 3);
+            this.window.position.set(4.94, 2.8, 0);
             this.window.rotation.y = -Math.PI / 2;
             this.app.scene.add(this.window);
         }
