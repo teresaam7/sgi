@@ -7,6 +7,7 @@ import { MyNotebook } from './MyNotebook.js';
 import { MyPen } from './MyPen.js';
 import { MyPainting } from './MyPainting.js';
 import { MyWindow } from './MyWindow.js';
+import { MyCat } from './MyCat.js';
 
 /**
  *  This class contains the contents of out application
@@ -59,6 +60,7 @@ class MyContents  {
         this.painting2 = null
         // window
         this.window = null
+        this.cat = null
         // Lights
         this.spotLight = null
         this.spotLightHelper = null
@@ -148,6 +150,8 @@ class MyContents  {
         this.buildNotebook()
         this.buildPen()
         this.buildPaintings()
+        this.buildCat()
+
     }
     
     /**
@@ -310,6 +314,14 @@ class MyContents  {
             this.app.scene.add(this.painting2);
         }
     }
+    buildCat() {
+    if (this.cat === null) {
+        this.cat = new MyCat(this.app);
+        this.cat.position.set(-2, 0, 2); 
+        this.cat.rotation.y = Math.PI / 4; 
+        this.app.scene.add(this.cat);
+    }
+}
 
 }
 
