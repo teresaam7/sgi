@@ -5,6 +5,7 @@ import { MyLaptop } from './MyLaptop.js';
 import { MyMug } from './MyMug.js';
 import { MyNotebook } from './MyNotebook.js';
 import { MyPen } from './MyPen.js';
+import { MyCat } from './MyCat.js';
 
 /**
  *  This class contains the contents of out application
@@ -59,6 +60,8 @@ class MyContents  {
         this.notebook = null
 
         this.pen = null
+
+        this.cat = null
     }
 
     /**
@@ -101,6 +104,8 @@ class MyContents  {
         this.buildMug()
         this.buildNotebook()
         this.buildPen()
+        this.buildCat()
+
     }
     
     /**
@@ -239,6 +244,15 @@ class MyContents  {
             this.app.scene.add(this.pen);
         }
     }
+
+    buildCat() {
+    if (this.cat === null) {
+        this.cat = new MyCat(this.app);
+        this.cat.position.set(-2, 0, 2); 
+        this.cat.rotation.y = Math.PI / 4; 
+        this.app.scene.add(this.cat);
+    }
+}
 
 }
 
