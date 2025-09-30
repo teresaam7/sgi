@@ -253,13 +253,13 @@ class MyContents  {
 
     buildPaintings() {
         if (this.painting1 === null) {
-            this.painting1 = new MyPainting(this.app, 'textures/keyboard.png', 2.5, 2);
+            this.painting1 = new MyPainting(this.app, 'textures/grouppic.jpeg', 2, 2);
             this.painting1.position.set(-2, 3, -4.97);
             this.app.scene.add(this.painting1);
         }
 
         if (this.painting2 === null) {
-            this.painting2 = new MyPainting(this.app, 'textures/spotify.png', 2.5, 2);
+            this.painting2 = new MyPainting(this.app, 'textures/girls.png', 3, 2);
             this.painting2.position.set(2, 3, -4.97);
             this.app.scene.add(this.painting2);
         }

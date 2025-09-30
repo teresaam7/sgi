@@ -21,7 +21,7 @@ class MyPainting extends THREE.Object3D {
         
         this.materials = {
             frame: new THREE.MeshStandardMaterial({ color: 0xFFD700, roughness: 0.2, metalness: 0.8 }),
-            painting: new THREE.MeshStandardMaterial({ map: this.paintingTexture, roughness: 0.5, metalness: 0.3})
+            painting: new THREE.MeshStandardMaterial({ map: this.paintingTexture })
         };
 
         this.buildFrame();
