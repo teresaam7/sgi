@@ -18,24 +18,24 @@ class MyPlant extends THREE.Object3D {
     
     createMaterials() {
         this.materials = {
-            body: this.leafTexture 
-                ? new THREE.MeshStandardMaterial({map: this.leafTexture, roughness: 0.3, metalness: 0.0})
-                : new THREE.MeshStandardMaterial({color: 0x2c3e50, roughness: 0.3, metalness: 0.4}),
-
             pot: new THREE.MeshStandardMaterial({color: 0xd4a574, roughness: 0.8}),
             dirt: new THREE.MeshStandardMaterial({color: 0x4d2f1f, roughness: 0.9}),
-            trunk: new THREE.MeshStandardMaterial({color: 0x3d5a3d, roughness: 0.9})
+            trunk: new THREE.MeshStandardMaterial({color: 0x3d5a3d, roughness: 0.9}), 
+            leaf: this.leafTexture 
+                ? new THREE.MeshStandardMaterial({map: this.leafTexture, color: 0x999999, roughness: 0.9})
+                : new THREE.MeshStandardMaterial({color: 0x3d5a3d, roughness: 0.9})
         };
     }
 
     loadTexture() {
         const textureLoader = new THREE.TextureLoader();
         this.leafTexture = textureLoader.load(
-            'textures/pen.png',
+            'textures/leaf.png',
             (texture) => {
-                this.penTexture.wrapS = THREE.MirroredRepeatWrapping;
-                this.penTexture.wrapT = THREE.MirroredRepeatWrapping;
-                this.penTexture.repeat.set(10, 1);
+                this.leafTexture = texture;
+                this.leafTexture.wrapS = THREE.MirroredRepeatWrapping;
+                this.leafTexture.wrapT = THREE.MirroredRepeatWrapping;
+                this.leafTexture.repeat.set(5, 5);
                 this.buildPlant();
             },
             undefined,
@@ -103,31 +103,32 @@ class MyPlant extends THREE.Object3D {
 
     
 
-    createLeaf () {
-        const shape = this.createLeafShape(0.03);
+    createLeaf(scale) {
+        const shape = this.createLeafShape(scale);
         const geometry = new THREE.ShapeGeometry(shape);
 
-        const leafBackMaterial = this.materials.trunk.clone();
+        const leafBackMaterial = this.materials.leaf.clone();
         leafBackMaterial.side = THREE.BackSide;
 
-        const leaf = new THREE.Mesh(geometry, this.materials.trunk);
+        const leaf = new THREE.Mesh(geometry, this.materials.leaf);
         const leafBack = new THREE.Mesh(geometry, leafBackMaterial);
         return {leaf, leafBack};
     }
 
     buildLeaves() {
+        
         const leafPositions = [
-            { x: 0, y: 0.3, z: 0, rotX: 0, rotY: 0, rotZ: 0.3 },
-            { x: 0.8, y: 1, z: 0, rotX: 0, rotY: 0.5, rotZ: -0.5 },
-            { x: -0.8, y: 0.8, z: 0, rotX: 0, rotY: -0.5, rotZ: 0.5 },
-            { x: 0, y: 0.5, z: 0.8, rotX: 0.5, rotY: 0, rotZ: -0.3 },
-            { x: 0, y: 0.2, z: -0.8, rotX: -0.5, rotY: 0, rotZ: 0.3 },
-            { x: 0.6, y: 1, z: 0.6, rotX: 0.4, rotY: 0.4, rotZ: -0.4 },
-            { x: -0.6, y: 0.8, z: -0.6, rotX: -0.4, rotY: -0.4, rotZ: 0.4 }
+            {x: 0, y: 0.3, z: 0, rotX: 0, rotY: 0, rotZ: 0, scale: 0.03},
+            {x: 0, y: 0.3, z: 0, rotX: 0, rotY: 0.4, rotZ: 0, scale: 0.03},
+            {x: 0, y: 0.3, z: 0, rotX: 0, rotY: 0.8, rotZ: 0, scale: 0.03},
+            {x: 0, y: 0.3, z: 0, rotX: 0, rotY: 1.2, rotZ: 0, scale: 0.03},
+            {x: 0, y: 0.3, z: 0, rotX: 0, rotY: 1.6, rotZ: 0, scale: 0.03},
+            {x: 0, y: 0.3, z: 0, rotX: 0, rotY: 2, rotZ: 0, scale: 0.03},
+            {x: 0, y: 0.3, z: 0, rotX: 0, rotY: 2.4, rotZ: 0, scale: 0.03}
         ];
 
         leafPositions.forEach(pos => {
-            const {leaf, leafBack} = this.createLeaf();
+            const {leaf, leafBack} = this.createLeaf(pos.scale);
             leaf.position.set(pos.x, pos.y, pos.z);
             leaf.rotation.set(pos.rotX, pos.rotY, pos.rotZ);
             this.add(leaf);
