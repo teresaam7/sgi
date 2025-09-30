@@ -81,7 +81,7 @@ class MyCat extends THREE.Object3D {
         bodyGeometry.rotateX(Math.PI / 2);
         bodyGeometry.rotateY(Math.PI);
         const bodyMesh = new THREE.Mesh(bodyGeometry, this.catMaterial);
-        bodyMesh.position.set(0, 0.3, 0);
+        bodyMesh.position.set(0, 0.3, 0); 
         this.add(bodyMesh);
 
         const backCapGeometry = new THREE.SphereGeometry(0.26, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -101,14 +101,16 @@ class MyCat extends THREE.Object3D {
         // Ears (left) 
         const earGeometry = new THREE.ConeGeometry(0.1, 0.18, 3);
         const leftEarMesh = new THREE.Mesh(earGeometry, this.brownMaterial);
-        leftEarMesh.position.set(-0.19, 0.7, 0.8);
-        leftEarMesh.rotation.z = 0.5;
+        //leftEarMesh.position.set(-0.19, 0.7, 0.8);
+        leftEarMesh.position.set(0, 0.7, 0.6);
+        leftEarMesh.rotation.x = -0.5;
         this.add(leftEarMesh);
 
         // Ears (right)
         const rightEarMesh = new THREE.Mesh(earGeometry, this.brownMaterial);
-        rightEarMesh.position.set(0.19, 0.7, 0.8);
-        rightEarMesh.rotation.z = -0.5;
+        //rightEarMesh.position.set(0.19, 0.7, 0.8);
+        rightEarMesh.position.set(0, 0.7, 1);
+        rightEarMesh.rotation.x = 0.5;
         this.add(rightEarMesh);
     }
 
@@ -133,26 +135,39 @@ class MyCat extends THREE.Object3D {
     }
 
     buildLegs() {
-        const legGeometry = new THREE.CylinderGeometry(0.06, 0.05, 0.3, 5);
+        //const legGeometry = new THREE.CylinderGeometry(0.06, 0.05, 0.3, 5);
+        const legGeometry = new THREE.CylinderGeometry(0.06, 0.05, 0.5, 5);
         
         // Front left leg
         const frontLeftLeg = new THREE.Mesh(legGeometry, this.brownMaterial);
-        frontLeftLeg.position.set(-0.13, 0.05, 0.5);
+        //frontLeftLeg.position.set(-0.13, 0.05, 0.5);
+        frontLeftLeg.position.set(-0.13, 0.1, 0.8);
+        frontLeftLeg.rotation.x = Math.PI/2;
+        frontLeftLeg.rotation.z = Math.PI/8;
         this.add(frontLeftLeg);
 
         // Front right leg
         const frontRightLeg = new THREE.Mesh(legGeometry, this.brownMaterial);
-        frontRightLeg.position.set(0.13, 0.05, 0.5);
+        //frontRightLeg.position.set(0.13, 0.05, 0.5);
+        frontRightLeg.position.set(0.13, 0.1, 0.8);
+        frontRightLeg.rotation.x = Math.PI/2;
+        frontRightLeg.rotation.z = -Math.PI/8;
         this.add(frontRightLeg);
 
         // Back left leg
         const backLeftLeg = new THREE.Mesh(legGeometry, this.brownMaterial);
-        backLeftLeg.position.set(-0.13, 0.05, -0.1);
+        //backLeftLeg.position.set(-0.13, 0.05, -0.1);
+        backLeftLeg.position.set(-0.13, 0.1, -0.2);
+        backLeftLeg.rotation.x = Math.PI/2;
+        backLeftLeg.rotation.z = -Math.PI/8;
         this.add(backLeftLeg);
 
         // Back right leg
         const backRightLeg = new THREE.Mesh(legGeometry, this.brownMaterial);
-        backRightLeg.position.set(0.13, 0.05, -0.1);
+        //backRightLeg.position.set(0.13, 0.05, -0.1);
+        backRightLeg.position.set(0.13, 0.1, -0.2);
+        backRightLeg.rotation.x = Math.PI/2;
+        backRightLeg.rotation.z = Math.PI/8;
         this.add(backRightLeg);
     }
 
