@@ -5,6 +5,7 @@ import { MyLaptop } from './MyLaptop.js';
 import { MyMug } from './MyMug.js';
 import { MyNotebook } from './MyNotebook.js';
 import { MyPen } from './MyPen.js';
+import { MyPainting } from './MyPainting.js';
 
 /**
  *  This class contains the contents of out application
@@ -59,6 +60,10 @@ class MyContents  {
         this.notebook = null
 
         this.pen = null
+
+        // paintings
+        this.painting1 = null
+        this.painting2 = null
     }
 
     /**
@@ -101,6 +106,7 @@ class MyContents  {
         this.buildMug()
         this.buildNotebook()
         this.buildPen()
+        this.buildPaintings()
     }
     
     /**
@@ -159,6 +165,10 @@ class MyContents  {
             color: this.diffusePlaneColor, specular: this.specularPlaneColor, emissive: "#000000", 
             shininess: this.planeShininess, side: THREE.DoubleSide });
 
+        const frontWallMaterial = new THREE.MeshPhongMaterial({ 
+            color: "#00ff7f", specular: "#FFFFFF", emissive: "#000000", 
+            shininess: this.planeShininess, side: THREE.DoubleSide });
+
         // Wall 1
         this.wall1Mesh = new THREE.Mesh( wallGeometry, this.windowMaterial );
         this.wall1Mesh.rotation.y = -Math.PI / 2;
@@ -176,7 +186,7 @@ class MyContents  {
         this.wall2Mesh.position.set(5, 2.5, 0);
         this.app.scene.add( this.wall2Mesh );
         // Wall 3
-        this.wall3Mesh = new THREE.Mesh( wallGeometry, wallMaterial );
+        this.wall3Mesh = new THREE.Mesh( wallGeometry, frontWallMaterial );
         this.wall3Mesh.position.set(0, 2.5, -5);
         this.app.scene.add( this.wall3Mesh );
 
@@ -238,6 +248,20 @@ class MyContents  {
         if (this.pen === null) {
             this.pen = new MyPen(this.app);
             this.app.scene.add(this.pen);
+        }
+    }
+
+    buildPaintings() {
+        if (this.painting1 === null) {
+            this.painting1 = new MyPainting(this.app, 'textures/keyboard.png', 2.5, 2);
+            this.painting1.position.set(-2, 3, -4.97);
+            this.app.scene.add(this.painting1);
+        }
+
+        if (this.painting2 === null) {
+            this.painting2 = new MyPainting(this.app, 'textures/spotify.png', 2.5, 2);
+            this.painting2.position.set(2, 3, -4.97);
+            this.app.scene.add(this.painting2);
         }
     }
 
