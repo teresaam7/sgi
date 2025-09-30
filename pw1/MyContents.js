@@ -44,6 +44,7 @@ class MyContents  {
             shininess: this.planeShininess,
              side: THREE.DoubleSide
         });
+        this.windowWrapMode = 'Clamp to Edge';
 
         // table object
         this.table = null
@@ -126,6 +127,17 @@ class MyContents  {
         this.planeShininess = value
         this.planeMaterial.shininess = this.planeShininess
     }
+
+
+    updateWindowWrapMode(value) {
+        this.windowWrapMode = value;
+        if (this.windowMaterial && this.windowMaterial.map) {
+            const wrapMode = value === 'Repeat' ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+            this.windowMaterial.map.wrapS = wrapMode;
+            this.windowMaterial.map.wrapT = wrapMode;
+            this.windowMaterial.map.needsUpdate = true;
+        }
+    }
     
 
     update() {
@@ -148,9 +160,11 @@ class MyContents  {
             shininess: this.planeShininess, side: THREE.DoubleSide });
 
         // Wall 1
-        this.wall1Mesh = new THREE.Mesh( wallGeometry, this.windowMaterial );
+        this.wall1Mesh = new THREE.Mesh( wallGeometry, wallMaterial );
         this.wall1Mesh.rotation.y = -Math.PI / 2;
         this.wall1Mesh.position.set(-5, 2.5, 0);
+        this.app.scene.add( this.wall1Mesh );
+
 
         // Wall 2 - with window 
         this.wall2Mesh = new THREE.Mesh( wallGeometry, this.windowMaterial );

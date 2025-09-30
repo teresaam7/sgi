@@ -65,6 +65,17 @@ class MyGuiInterface  {
         laptopFolder.add(this.contents.laptop.rotation, 'y', 0, Math.PI * 2).name("Rotation");
         laptopFolder.open();
 
+        const windowFolder = this.datgui.addFolder('Window');
+        windowFolder.add(this.contents, 'windowWrapMode', ['Clamp to Edge', 'Repeat']).name("Wrap Mode").onChange((value) => {
+            this.contents.updateWindowWrapMode(value);
+        });
+        windowFolder.open();
+        const windowRotationData = { rotation: 0 };
+        windowFolder.add(windowRotationData, 'rotation', 0, 360).name("Rotation (degrees)").onChange((value) => {
+            this.contents.windowMaterial.map.rotation = value * (Math.PI / 180);
+            this.contents.windowMaterial.map.needsUpdate = true;
+        });
+
     }
 }
 
