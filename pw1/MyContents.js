@@ -8,6 +8,7 @@ import { MyPen } from './MyPen.js';
 import { MyPainting } from './MyPainting.js';
 import { MyWindow } from './MyWindow.js';
 import { MyCat } from './MyCat.js';
+import { MyBookshelf } from './MyBookshelf.js';
 
 /**
  *  This class contains the contents of out application
@@ -66,6 +67,8 @@ class MyContents  {
         // Lights
         this.spotLight = null
         this.spotLightHelper = null
+        // bookshelf
+        this.bookshelves = [];
     }
 
     /**
@@ -153,6 +156,7 @@ class MyContents  {
         this.buildPen()
         this.buildPaintings()
         this.buildCat()
+        this.buildBookshelves()
 
     }
     
@@ -332,15 +336,31 @@ class MyContents  {
         }
     }
     buildCat() {
-    if (this.cat === null) {
-        this.cat = new MyCat(this.app);
-        this.cat.position.set(4.7, 1.3, 0.6); 
-        this.cat.scale.set(0.6, 0.6, 0.6);
+        if (this.cat === null) {
+            this.cat = new MyCat(this.app);
+            this.cat.position.set(4.7, 1.3, 0.6); 
+            this.cat.scale.set(0.6, 0.6, 0.6);
 
-        this.cat.rotation.y = Math.PI; 
-        this.app.scene.add(this.cat);
+            this.cat.rotation.y = Math.PI; 
+            this.app.scene.add(this.cat);
+        }
     }
-}
+
+    buildBookshelves() {
+        // Left 
+        const bookshelf1 = new MyBookshelf(this.app);
+        bookshelf1.position.set(-4.7, 1.5, -2.5);
+        bookshelf1.rotation.y = Math.PI / 2;
+        this.app.scene.add(bookshelf1);
+        this.bookshelves.push(bookshelf1);
+
+        // Right 
+        const bookshelf2 = new MyBookshelf(this.app);
+        bookshelf2.position.set(-4.7, 1.5, 2.5);
+        bookshelf2.rotation.y = Math.PI / 2;
+        this.app.scene.add(bookshelf2);
+        this.bookshelves.push(bookshelf2);
+    }
 
 }
 
