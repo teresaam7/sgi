@@ -11,15 +11,65 @@ class MyCat extends THREE.Object3D {
         this.type = 'Group';
 
         this.catMaterial = new THREE.MeshPhongMaterial({
-            color: "#8B4513",
-            specular: "#443322",
+            color: "#c66300",
             emissive: "#000000",
-            shininess: 30,
+            flatShading: true,
+            map: this.catTexture
+        });
+        
+        this.tailMaterial = new THREE.MeshPhongMaterial({
+            color: "#c66300",
+            emissive: "#000000",
+            flatShading: true,
+            map: this.tailTexture
+        });
+        this.brownMaterial = new THREE.MeshPhongMaterial({
+            color: "#641502",
+            emissive: "#000000",
             flatShading: true
         });
 
+
+        this.loadTexture();
+
+
         this.buildCat();
     }
+
+    loadTexture() {
+            const textureLoader = new THREE.TextureLoader();
+            this.catTexture = textureLoader.load(
+                'textures/cat.png',
+                (texture) => {
+                    this.catTexture.wrapS = THREE.MirroredRepeatWrapping;
+                    this.catTexture.wrapT = THREE.MirroredRepeatWrapping;
+                    this.catTexture.repeat.set(1, 1);
+                    this.catMaterial.map = this.catTexture;
+                    this.catMaterial.needsUpdate = true;
+                },
+                undefined,
+                (error) => {
+                    console.warn('Cat texture not found, building cat with default material');
+                    this.buildCat();
+                }
+            );
+            this.tailTexture = textureLoader.load(
+                'textures/tail.png',
+                (texture) => {
+                    this.tailTexture.wrapS = THREE.MirroredRepeatWrapping;
+                    this.tailTexture.wrapT = THREE.MirroredRepeatWrapping;
+                    this.tailTexture.repeat.set(1, 1);
+                    this.tailMaterial.map = this.tailTexture;
+                    this.tailMaterial.needsUpdate = true;
+                },
+                undefined,
+                (error) => {
+                    console.warn('Cat texture not found, building cat with default material');
+                    this.buildCat();
+                }
+            );
+            
+        }
 
     buildBody() {
         const bodyPoints = [];
@@ -50,13 +100,13 @@ class MyCat extends THREE.Object3D {
 
         // Ears (left) 
         const earGeometry = new THREE.ConeGeometry(0.1, 0.18, 3);
-        const leftEarMesh = new THREE.Mesh(earGeometry, this.catMaterial);
+        const leftEarMesh = new THREE.Mesh(earGeometry, this.brownMaterial);
         leftEarMesh.position.set(-0.19, 0.7, 0.8);
         leftEarMesh.rotation.z = 0.5;
         this.add(leftEarMesh);
 
         // Ears (right)
-        const rightEarMesh = new THREE.Mesh(earGeometry, this.catMaterial);
+        const rightEarMesh = new THREE.Mesh(earGeometry, this.brownMaterial);
         rightEarMesh.position.set(0.19, 0.7, 0.8);
         rightEarMesh.rotation.z = -0.5;
         this.add(rightEarMesh);
@@ -70,12 +120,12 @@ class MyCat extends THREE.Object3D {
             new THREE.Vector3(0, 0.6, -0.8)
         ]);
         const tailGeometry = new THREE.TubeGeometry(tailCurve, 8, 0.06, 5, false);
-        const tailMesh = new THREE.Mesh(tailGeometry, this.catMaterial);
+        const tailMesh = new THREE.Mesh(tailGeometry, this.tailMaterial);
         this.add(tailMesh);
 
 
         const tailCapGeometry = new THREE.SphereGeometry(0.06, 5, 5, 0, Math.PI * 2, 0, Math.PI / 2);
-        const tailCapMesh = new THREE.Mesh(tailCapGeometry, this.catMaterial);
+        const tailCapMesh = new THREE.Mesh(tailCapGeometry, this.tailMaterial);
         tailCapMesh.position.set(0, 0.6, -0.8);
         tailCapMesh.rotation.y = Math.PI;
         tailCapMesh.rotation.x = -Math.PI/6.65;
@@ -86,22 +136,22 @@ class MyCat extends THREE.Object3D {
         const legGeometry = new THREE.CylinderGeometry(0.06, 0.05, 0.3, 5);
         
         // Front left leg
-        const frontLeftLeg = new THREE.Mesh(legGeometry, this.catMaterial);
+        const frontLeftLeg = new THREE.Mesh(legGeometry, this.brownMaterial);
         frontLeftLeg.position.set(-0.13, 0.05, 0.5);
         this.add(frontLeftLeg);
 
         // Front right leg
-        const frontRightLeg = new THREE.Mesh(legGeometry, this.catMaterial);
+        const frontRightLeg = new THREE.Mesh(legGeometry, this.brownMaterial);
         frontRightLeg.position.set(0.13, 0.05, 0.5);
         this.add(frontRightLeg);
 
         // Back left leg
-        const backLeftLeg = new THREE.Mesh(legGeometry, this.catMaterial);
+        const backLeftLeg = new THREE.Mesh(legGeometry, this.brownMaterial);
         backLeftLeg.position.set(-0.13, 0.05, -0.1);
         this.add(backLeftLeg);
 
         // Back right leg
-        const backRightLeg = new THREE.Mesh(legGeometry, this.catMaterial);
+        const backRightLeg = new THREE.Mesh(legGeometry, this.brownMaterial);
         backRightLeg.position.set(0.13, 0.05, -0.1);
         this.add(backRightLeg);
     }
