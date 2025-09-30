@@ -60,6 +60,7 @@ class MyContents  {
         this.painting2 = null
         // window
         this.window = null
+        //friendly cat
         this.cat = null
         // Lights
         this.spotLight = null
@@ -317,8 +318,10 @@ class MyContents  {
     buildCat() {
     if (this.cat === null) {
         this.cat = new MyCat(this.app);
-        this.cat.position.set(-2, 0, 2); 
-        this.cat.rotation.y = Math.PI / 4; 
+        this.cat.position.set(4.7, 1.3, 0.6); 
+        this.cat.scale.set(0.6, 0.6, 0.6);
+
+        this.cat.rotation.y = Math.PI; 
         this.app.scene.add(this.cat);
     }
 }

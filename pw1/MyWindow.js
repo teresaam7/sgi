@@ -11,7 +11,7 @@ class MyWindow extends THREE.Object3D {
         this.height = height;
         this.frameThickness = 0.07;
         this.frameDepth = 0.05;
-        this.sillDepth = 0.2;
+        this.sillDepth = 0.5;
         this.sillHeight = 0.08;
         
         // Materials
