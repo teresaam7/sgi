@@ -1,8 +1,5 @@
 import * as THREE from 'three';
 
-/**
- * 3D mug with handle 
- */
 class MyMug extends THREE.Object3D {
     constructor(app) {
         super();

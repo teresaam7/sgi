@@ -6,6 +6,7 @@ import { MyMug } from './MyMug.js';
 import { MyNotebook } from './MyNotebook.js';
 import { MyPen } from './MyPen.js';
 import { MyPainting } from './MyPainting.js';
+import { MyWindow } from './MyWindow.js';
 
 /**
  *  This class contains the contents of out application
@@ -56,6 +57,8 @@ class MyContents  {
         // paintings
         this.painting1 = null
         this.painting2 = null
+        // window
+        this.window = null
         // Lights
         this.spotLight = null
         this.spotLightHelper = null
@@ -221,6 +224,14 @@ class MyContents  {
         this.wall2Mesh.rotation.y = Math.PI / 2;
         this.wall2Mesh.position.set(5, 2.5, 0);
         this.app.scene.add( this.wall2Mesh );
+
+        // Add window to wall 2
+        if (this.window === null) {
+            this.window = new MyWindow(this.app, 'textures/window.jpg', 3, 2.5);
+            this.window.position.set(4.97, 2.5, 0);
+            this.window.rotation.y = -Math.PI / 2;
+            this.app.scene.add(this.window);
+        }
         // Wall 3
         this.wall3Mesh = new THREE.Mesh( wallGeometry, wallMaterial );
         this.wall3Mesh.position.set(0, 2.5, -5);

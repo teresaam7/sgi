@@ -1,8 +1,5 @@
 import * as THREE from 'three';
 
-/**
- * This class represents a 3D table object
- */
 class MyTable extends THREE.Object3D {
    
     constructor(app, diffuseColor = "#876856", specularColor = "#000000", shininess = 90) {

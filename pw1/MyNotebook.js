@@ -1,8 +1,5 @@
 import * as THREE from 'three';
 
-/**
- *  notebook 
- */
 class MyNotebook extends THREE.Object3D {
     constructor(app) {
         super();

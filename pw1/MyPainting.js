@@ -1,8 +1,5 @@
 import * as THREE from 'three';
 
-/**
- * A framed painting with a 3D frame
- */
 class MyPainting extends THREE.Object3D {
     constructor(app, texture, width = 1, height = 0.7) {
         super();

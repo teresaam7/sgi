@@ -1,8 +1,5 @@
 import * as THREE from 'three';
 
-/**
- * 3D laptop with rounded corners and improved design
- */
 class MyLaptop extends THREE.Object3D {
     constructor(app) {
         super();
