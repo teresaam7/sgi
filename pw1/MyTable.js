@@ -5,7 +5,7 @@ import * as THREE from 'three';
  */
 class MyTable extends THREE.Object3D {
    
-    constructor(app, diffuseColor = "#49382E", specularColor = "#000000", shininess = 90) {
+    constructor(app, diffuseColor = "#876856", specularColor = "#000000", shininess = 90) {
         super();
         this.app = app;
         this.type = 'Group';
@@ -28,9 +28,28 @@ class MyTable extends THREE.Object3D {
         this.tableTopMesh = null;
         this.tableLegs = [];
 
+        this.loadTexture();
         // Build the table
         this.buildTable();
     }
+
+    loadTexture() {
+            const textureLoader = new THREE.TextureLoader();
+            this.tableTopTexture = textureLoader.load(
+                'textures/table_top.png',
+                (texture) => {
+                    this.tableTopTexture.wrapS = THREE.MirroredRepeatWrapping;
+                    this.tableTopTexture.wrapT = THREE.MirroredRepeatWrapping;
+                    this.tableTopTexture.repeat.set(1, 1);
+                    this.buildTable();
+                },
+                undefined,
+                (error) => {
+                    console.warn('Table top texture not found, building table with default material');
+                    this.buildTable();
+                }
+            );
+        }
 
     /**
      * Creates the table with its components
@@ -39,7 +58,10 @@ class MyTable extends THREE.Object3D {
         // Create materials
         this.tableTopMaterial = new THREE.MeshPhongMaterial({ 
             color: this.diffuseColor, 
+            map: this.tableTopTexture,
             specular: this.specularColor, 
+            roughness: 0.3,
+            metalness: 0.0,
             emissive: "#000000", 
             shininess: this.shininess 
         });

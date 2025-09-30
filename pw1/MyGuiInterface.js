@@ -33,7 +33,7 @@ class MyGuiInterface  {
         const data = {  
             'diffuse color': this.contents.diffusePlaneColor,
             'specular color': this.contents.specularPlaneColor,
-            'table diffuse color': this.contents.table ? this.contents.table.diffuseColor : "#8B4513",
+            'table diffuse color': this.contents.table ? this.contents.table.diffuseColor : "#876856",
             'table specular color': this.contents.table ? this.contents.table.specularColor : "#000000",
         };
 
