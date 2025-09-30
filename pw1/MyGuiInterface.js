@@ -64,6 +64,23 @@ class MyGuiInterface  {
         laptopFolder.add(this.contents.laptop.position, 'z', -1, 1).name("Z Position");
         laptopFolder.add(this.contents.laptop.rotation, 'y', 0, Math.PI * 2).name("Rotation");
         laptopFolder.open();
+
+        // adds a folder to the gui interface for the laptop
+        const spotlightFolder = this.datgui.addFolder('Spotlight');
+        spotlightFolder.addColor(this.contents.spotLight, 'color').name("Color");
+        spotlightFolder.add(this.contents.spotLight, 'intensity', 0, 50).name("Intensity");
+        spotlightFolder.add(this.contents.spotLight, 'distance', 0, 20).name("Limit distance");
+        const spotLightAngle = { angle: 20 };
+        spotlightFolder.add(spotLightAngle, 'angle', 0, 90).name("Angle(°)")
+        .onChange((value) => {
+            const rad_angle = value / (180 / Math.PI);
+            this.contents.spotLight.angle = rad_angle;
+            this.contents.spotLightHelper.update();
+        });
+        spotlightFolder.add(this.contents.spotLight, 'penumbra', 0, 1).step(0.01).name("Penumbra");
+        spotlightFolder.add(this.contents.spotLight, 'decay', 0, 4).step(0.1).name("Decay");
+
+        spotlightFolder.open();
     }
 }
 

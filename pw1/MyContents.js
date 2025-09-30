@@ -32,6 +32,11 @@ class MyContents  {
 
         // mug object
         this.mug = null
+
+
+        // Lights
+        this.spotLight = null
+        this.spotLightHelper = null
     }
 
     /**
@@ -94,14 +99,14 @@ class MyContents  {
 
         
         // Spotlight                        (intensity, distance, angle, penumbra, decay)
-        const spotLight = new THREE.SpotLight(0xffffff, 15, 14, Math.PI/9, 0, 0);
-        spotLight.position.set(5, 10, 2);
-        spotLight.target.position.set(1, 0, 1);
-        this.app.scene.add(spotLight);
-        this.app.scene.add(spotLight.target);
+        this.spotLight = new THREE.SpotLight(0xffffff, 15, 14, Math.PI/9, 0, 0);
+        this.spotLight.position.set(5, 10, 2);
+        this.spotLight.target.position.set(1, 0, 1);
+        this.app.scene.add(this.spotLight);
+        this.app.scene.add(this.spotLight.target);
 
-        const spotlightHelper = new THREE.SpotLightHelper( spotLight );
-        this.app.scene.add( spotlightHelper );
+        this.spotLightHelper = new THREE.SpotLightHelper( this.spotLight );
+        this.app.scene.add( this.spotLightHelper );
         
 
         // Create a Plane Mesh with basic material
