@@ -46,6 +46,7 @@ class MyContents  {
             this.app.scene.add(this.axis)
         }
 
+        /*
         // add a point light on top of the model
         const pointLight = new THREE.PointLight( 0xffffff, 500, 0 );
         pointLight.position.set( 0, -20, 0 );
@@ -55,13 +56,36 @@ class MyContents  {
         const sphereSize = 0.5;
         const pointLightHelper = new THREE.PointLightHelper( pointLight, sphereSize );
         this.app.scene.add( pointLightHelper );
+        */
 
         // add an ambient light
-        const ambientLight = new THREE.AmbientLight( 0xff0000 ); //  0x555555
+        const ambientLight = new THREE.AmbientLight( 0x444444 ); //  0x555555
         this.app.scene.add( ambientLight );
+
+
+        // White directional light
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+        directionalLight.position.set(0, 10, 0);
+        this.app.scene.add( directionalLight );
+
+        const directionalHelper = new THREE.DirectionalLightHelper( directionalLight, 3 );
+        this.app.scene.add( directionalHelper );
+
+        // 4.2
+        // 1) Change intensity
+        // directionalLight.intensity = 4;
+        // directionalLight.intensity = 0;
+
+        // 2) Change light source position
+        directionalLight.position.set(5, 10, 2);
+
+        // 3) Change light source target
+        directionalLight.target.position.set(1, 0, 1);
+        this.app.scene.add( directionalLight.target );
+        directionalHelper.update();
         
+
         // Create a Plane Mesh with basic material
-        
         let plane = new THREE.PlaneGeometry( 10, 10 );
         this.planeMesh = new THREE.Mesh( plane, this.planeMaterial );
         this.planeMesh.rotation.x = -Math.PI / 2;
