@@ -46,9 +46,12 @@ class MyTable extends THREE.Object3D {
 
         this.tableLegMaterial = new THREE.MeshStandardMaterial({ 
             color: this.legDiffuseColor,
+            specular: this.legSpecularColor, 
             metalness: 1.0,   
             roughness: 0.2,   
-            emissive: "#000000"
+            emissive: "#000000",
+            shininess: this.legShininess
+
         });
 
         // Table top
