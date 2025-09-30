@@ -66,12 +66,17 @@ class MyGuiInterface  {
         laptopFolder.open();
 
         // adds a folder to the gui interface for the laptop
+        const paramsSpotlight = {visible: true, angle: 20};
         const spotlightFolder = this.datgui.addFolder('Spotlight');
+        spotlightFolder.add(paramsSpotlight, 'visible').name('Visible')
+        .onChange((value) => {
+            this.contents.spotLight.visible = value;
+            this.contents.spotLightHelper.visible = value;
+        });
         spotlightFolder.addColor(this.contents.spotLight, 'color').name("Color");
         spotlightFolder.add(this.contents.spotLight, 'intensity', 0, 50).name("Intensity");
         spotlightFolder.add(this.contents.spotLight, 'distance', 0, 20).name("Limit distance");
-        const spotLightAngle = { angle: 20 };
-        spotlightFolder.add(spotLightAngle, 'angle', 0, 90).name("Angle(°)")
+        spotlightFolder.add(paramsSpotlight, 'angle', 0, 90).name("Angle (°)")
         .onChange((value) => {
             const rad_angle = value / (180 / Math.PI);
             this.contents.spotLight.angle = rad_angle;
@@ -79,7 +84,8 @@ class MyGuiInterface  {
         });
         spotlightFolder.add(this.contents.spotLight, 'penumbra', 0, 1).step(0.01).name("Penumbra");
         spotlightFolder.add(this.contents.spotLight, 'decay', 0, 4).step(0.1).name("Decay");
-
+        spotlightFolder.add(this.contents.spotLight.position, 'y', 0, 10).name("Y Position").onChange(() => { this.contents.spotLightHelper.update(); });
+        spotlightFolder.add(this.contents.spotLight.target.position, 'y', -10, 10).name("Y Position - Target").onChange(() => { this.contents.spotLightHelper.update(); });
         spotlightFolder.open();
     }
 }
