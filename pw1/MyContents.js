@@ -5,6 +5,7 @@ import { MyLaptop } from './MyLaptop.js';
 import { MyMug } from './MyMug.js';
 import { MyNotebook } from './MyNotebook.js';
 import { MyPen } from './MyPen.js';
+import { MyPlant } from './MyPlant.js';
 
 /**
  *  This class contains the contents of out application
@@ -51,6 +52,7 @@ class MyContents  {
         this.mug = null
         this.notebook = null
         this.pen = null
+        this.plant = null;
 
         // Lights
         this.spotLight = null
@@ -140,6 +142,7 @@ class MyContents  {
         this.buildMug()
         this.buildNotebook()
         this.buildPen()
+        this.buildPlant()
     }
     
     /**
@@ -278,6 +281,14 @@ class MyContents  {
             this.app.scene.add(this.pen);
         }
     }
+
+    buildPlant() {
+        if (this.plant === null) {
+            this.plant = new MyPlant(this.app);
+            this.app.scene.add(this.plant);
+        }
+    }
+
 
 }
 
