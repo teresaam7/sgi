@@ -8,6 +8,7 @@ import { MyPen } from './MyPen.js';
 import { MyPainting } from './MyPainting.js';
 import { MyWindow } from './MyWindow.js';
 import { MyCat } from './MyCat.js';
+import { MyChair } from './MyChair.js';
 
 /**
  *  This class contains the contents of out application
@@ -62,6 +63,8 @@ class MyContents  {
         this.window = null
         //friendly cat
         this.cat = null
+        // gaming chair
+        this.chair = null
         // Lights
         this.spotLight = null
         this.spotLightHelper = null
@@ -152,6 +155,7 @@ class MyContents  {
         this.buildPen()
         this.buildPaintings()
         this.buildCat()
+        this.buildChair()
 
     }
     
@@ -325,6 +329,13 @@ class MyContents  {
         this.app.scene.add(this.cat);
     }
 }
+
+    buildChair() {
+        if (this.chair === null) {
+            this.chair = new MyChair();
+            this.app.scene.add(this.chair);
+        }
+    }
 
 }
 
