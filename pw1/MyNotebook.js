@@ -1,8 +1,5 @@
 import * as THREE from 'three';
 
-/**
- *  notebook 
- */
 class MyNotebook extends THREE.Object3D {
     constructor(app) {
         super();
@@ -73,15 +70,6 @@ class MyNotebook extends THREE.Object3D {
         this.add(this.rightPageMesh);
     }
     
-    dispose() {
-        this.traverse((child) => {
-            if (child.geometry) child.geometry.dispose();
-            if (child.material) {
-                if (child.material.map) child.material.map.dispose();
-                child.material.dispose();
-            }
-        });
-    }
 }
 
 MyNotebook.prototype.isGroup = true;
