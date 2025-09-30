@@ -48,6 +48,7 @@ class MyContents  {
              side: THREE.DoubleSide
         });
         this.windowWrapMode = 'Clamp to Edge';
+        this.useWindowTexture = false;
 
         this.table = null
         this.laptop = null
@@ -190,6 +191,21 @@ class MyContents  {
             this.windowMaterial.map.needsUpdate = true;
         }
     }
+
+    updateUseWindowTexture(value) {
+        this.useWindowTexture = value;
+        if (this.wall1Mesh) {
+            if (value) {
+                this.wall1Mesh.material = this.windowMaterial;
+            } else {
+                const wallMaterial = new THREE.MeshPhongMaterial({ 
+                    color: this.diffusePlaneColor, 
+                    side: THREE.DoubleSide 
+                });
+                this.wall1Mesh.material = wallMaterial;
+            }
+        }
+    }
     
 
     update() {
@@ -213,7 +229,7 @@ class MyContents  {
     
 
         // Wall 1
-        this.wall1Mesh = new THREE.Mesh( wallGeometry, this.windowMaterial );
+        this.wall1Mesh = new THREE.Mesh( wallGeometry, wallMaterial );
         this.wall1Mesh.rotation.y = -Math.PI / 2;
         this.wall1Mesh.position.set(-5, 2.5, 0);
         const windowSize = 1;
