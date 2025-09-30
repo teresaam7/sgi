@@ -10,8 +10,9 @@ class MyLaptop extends THREE.Object3D {
         this.type = 'Group';
         
         // Material properties
-        this.screenTexture = null;
-        this.keyboardTexture = null;
+        this.textureLoader = new THREE.TextureLoader();
+        this.screenTexture = this.textureLoader.load('textures/spotify.png');
+        this.keyboardTexture = this.textureLoader.load('textures/keyboard.png');
         this.materials = {};
         
         // Meshes
@@ -19,49 +20,9 @@ class MyLaptop extends THREE.Object3D {
         this.baseMesh = null;
         this.keyboardSurface = null;
         
-        this.loadTextures();
+        this.buildLaptop();
     }
     
-    loadTextures() {
-        const textureLoader = new THREE.TextureLoader();
-        let texturesLoaded = 0;
-        
-        // Load screen texture
-        textureLoader.load(
-            'textures/spotify.png',
-            (texture) => {
-                this.screenTexture = texture;
-                this.screenTexture.wrapS = THREE.ClampToEdgeWrapping;
-                this.screenTexture.wrapT = THREE.ClampToEdgeWrapping;
-                texturesLoaded++;
-                if (texturesLoaded === 2) this.buildLaptop();
-            },
-            undefined,
-            (error) => {
-                console.warn('Screen texture not found, using default screen');
-                texturesLoaded++;
-                if (texturesLoaded === 2) this.buildLaptop();
-            }
-        );
-
-        // Load keyboard texture
-        textureLoader.load(
-            'textures/keyboard.png',
-            (texture) => {
-                this.keyboardTexture = texture;
-                this.keyboardTexture.wrapS = THREE.ClampToEdgeWrapping;
-                this.keyboardTexture.wrapT = THREE.ClampToEdgeWrapping;
-                texturesLoaded++;
-                if (texturesLoaded === 2) this.buildLaptop();
-            },
-            undefined,
-            (error) => {
-                console.warn('Keyboard texture not found, using default keyboard');
-                texturesLoaded++;
-                if (texturesLoaded === 2) this.buildLaptop();
-            }
-        );
-    }
     
     createRoundedBoxGeometry(width, height, depth, radius) {
         const shape = new THREE.Shape();
