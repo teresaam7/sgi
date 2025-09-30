@@ -156,8 +156,7 @@ class MyContents  {
         let wallGeometry = new THREE.PlaneGeometry( 10, 5 );
 
         const wallMaterial = new THREE.MeshPhongMaterial({ 
-            color: this.diffusePlaneColor, specular: this.specularPlaneColor, emissive: "#000000", 
-            shininess: this.planeShininess, side: THREE.DoubleSide });
+            color: this.diffusePlaneColor, side: THREE.DoubleSide });
 
         // Wall 1
         this.wall1Mesh = new THREE.Mesh( wallGeometry, this.windowMaterial );
