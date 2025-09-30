@@ -1,8 +1,5 @@
 import * as THREE from 'three';
 
-/**
- *  pen object
- */
 class MyPen extends THREE.Object3D {
     constructor(app) {
         super();
@@ -96,12 +93,6 @@ class MyPen extends THREE.Object3D {
         this.rotation.y = Math.PI / 3;
     }
     
-    dispose() {
-        this.traverse((child) => {
-            if (child.geometry) child.geometry.dispose();
-            if (child.material) child.material.dispose();
-        });
-    }
 }
 
 MyPen.prototype.isGroup = true;

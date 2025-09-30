@@ -75,6 +75,9 @@ class MyGuiInterface  {
             this.contents.windowMaterial.map.rotation = value * (Math.PI / 180);
             this.contents.windowMaterial.map.needsUpdate = true;
         });
+        windowFolder.add(this.contents, 'useWindowTexture').name("Use Window Texture").onChange((value) => {
+            this.contents.updateUseWindowTexture(value);
+        });
 
         // adds a folder to the gui interface for the laptop
         const paramsSpotlight = {visible: true, angle: 20};

@@ -6,6 +6,10 @@ import { MyMug } from './MyMug.js';
 import { MyNotebook } from './MyNotebook.js';
 import { MyPen } from './MyPen.js';
 import { MyPlant } from './MyPlant.js';
+import { MyPainting } from './MyPainting.js';
+import { MyWindow } from './MyWindow.js';
+import { MyCat } from './MyCat.js';
+
 
 /**
  *  This class contains the contents of out application
@@ -46,6 +50,7 @@ class MyContents  {
              side: THREE.DoubleSide
         });
         this.windowWrapMode = 'Clamp to Edge';
+        this.useWindowTexture = false;
 
         this.table = null
         this.laptop = null
@@ -54,6 +59,13 @@ class MyContents  {
         this.pen = null
         this.plant = null;
 
+        // paintings
+        this.painting1 = null
+        this.painting2 = null
+        // window
+        this.window = null
+        //friendly cat
+        this.cat = null
         // Lights
         this.spotLight = null
         this.spotLightHelper = null
@@ -84,7 +96,7 @@ class MyContents  {
         */
 
         // add an ambient light
-        const ambientLight = new THREE.AmbientLight( 0x444444 ); //  0x555555
+        const ambientLight = new THREE.AmbientLight( 0xffffff ); //  0x555555
         this.app.scene.add( ambientLight );
 
         /*
@@ -143,6 +155,9 @@ class MyContents  {
         this.buildNotebook()
         this.buildPen()
         this.buildPlant()
+        this.buildPaintings()
+        this.buildCat()
+
     }
     
     /**
@@ -180,6 +195,21 @@ class MyContents  {
             this.windowMaterial.map.needsUpdate = true;
         }
     }
+
+    updateUseWindowTexture(value) {
+        this.useWindowTexture = value;
+        if (this.wall1Mesh) {
+            if (value) {
+                this.wall1Mesh.material = this.windowMaterial;
+            } else {
+                const wallMaterial = new THREE.MeshPhongMaterial({ 
+                    color: this.diffusePlaneColor, 
+                    side: THREE.DoubleSide 
+                });
+                this.wall1Mesh.material = wallMaterial;
+            }
+        }
+    }
     
 
     update() {
@@ -200,8 +230,10 @@ class MyContents  {
         const wallMaterial = new THREE.MeshPhongMaterial({ 
             color: this.diffusePlaneColor, side: THREE.DoubleSide });
 
+    
+
         // Wall 1
-        this.wall1Mesh = new THREE.Mesh( wallGeometry, this.windowMaterial );
+        this.wall1Mesh = new THREE.Mesh( wallGeometry, wallMaterial );
         this.wall1Mesh.rotation.y = -Math.PI / 2;
         this.wall1Mesh.position.set(-5, 2.5, 0);
         const windowSize = 1;
@@ -216,6 +248,14 @@ class MyContents  {
         this.wall2Mesh.rotation.y = Math.PI / 2;
         this.wall2Mesh.position.set(5, 2.5, 0);
         this.app.scene.add( this.wall2Mesh );
+
+        // Add window to wall 2
+        if (this.window === null) {
+            this.window = new MyWindow(this.app, 'textures/landscape.png', 4, 3);
+            this.window.position.set(4.94, 2.8, 0);
+            this.window.rotation.y = -Math.PI / 2;
+            this.app.scene.add(this.window);
+        }
         // Wall 3
         this.wall3Mesh = new THREE.Mesh( wallGeometry, wallMaterial );
         this.wall3Mesh.position.set(0, 2.5, -5);
@@ -289,7 +329,30 @@ class MyContents  {
         }
     }
 
+    buildPaintings() {
+        if (this.painting1 === null) {
+            this.painting1 = new MyPainting(this.app, 'textures/grouppic.jpeg', 2, 2);
+            this.painting1.position.set(-2, 3, -4.97);
+            this.app.scene.add(this.painting1);
+        }
 
+        if (this.painting2 === null) {
+            this.painting2 = new MyPainting(this.app, 'textures/girls.png', 3, 2);
+            this.painting2.position.set(2, 3, -4.97);
+            this.app.scene.add(this.painting2);
+        }
+    }
+
+    buildCat() {
+    if (this.cat === null) {
+        this.cat = new MyCat(this.app);
+        this.cat.position.set(4.7, 1.3, 0.6); 
+        this.cat.scale.set(0.6, 0.6, 0.6);
+
+        this.cat.rotation.y = Math.PI; 
+        this.app.scene.add(this.cat);
+    }
+}
 }
 
 export { MyContents };
