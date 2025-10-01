@@ -6,6 +6,7 @@ import { MyMug } from './MyMug.js';
 import { MyNotebook } from './MyNotebook.js';
 import { MyPen } from './MyPen.js';
 import { MyPlant } from './MyPlant.js';
+import { MyLamp } from './MyLamp.js';
 import { MyPainting } from './MyPainting.js';
 import { MyWindow } from './MyWindow.js';
 import { MyCat } from './MyCat.js';
@@ -58,6 +59,7 @@ class MyContents  {
         this.notebook = null
         this.pen = null
         this.plant = null;
+        this.lamp = null;
 
         // paintings
         this.painting1 = null
@@ -96,7 +98,8 @@ class MyContents  {
         */
 
         // add an ambient light
-        const ambientLight = new THREE.AmbientLight( 0xffffff ); //  0x555555
+        const ambientLight = new THREE.AmbientLight( 0xffffff ); 
+        // const ambientLight = new THREE.AmbientLight(0x555555, 0.444444);
         this.app.scene.add( ambientLight );
 
         /*
@@ -155,6 +158,7 @@ class MyContents  {
         this.buildNotebook()
         this.buildPen()
         this.buildPlant()
+        this.buildLamp()
         this.buildPaintings()
         this.buildCat()
 
@@ -326,6 +330,13 @@ class MyContents  {
         if (this.plant === null) {
             this.plant = new MyPlant(this.app);
             this.app.scene.add(this.plant);
+        }
+    }
+
+    buildLamp() {
+        if (this.lamp === null) {
+            this.lamp = new MyLamp(this.app);
+            this.app.scene.add(this.lamp);
         }
     }
 
