@@ -33,7 +33,7 @@ class MyTable extends THREE.Object3D {
     loadTexture() {
             const textureLoader = new THREE.TextureLoader();
             this.tableTopTexture = textureLoader.load(
-                'textures/table_top.png',
+                'textures/wood.png',
                 (texture) => {
                     this.tableTopTexture.wrapS = THREE.MirroredRepeatWrapping;
                     this.tableTopTexture.wrapT = THREE.MirroredRepeatWrapping;

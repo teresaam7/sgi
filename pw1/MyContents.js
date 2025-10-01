@@ -9,6 +9,7 @@ import { MyPainting } from './MyPainting.js';
 import { MyWindow } from './MyWindow.js';
 import { MyCat } from './MyCat.js';
 import { MyChair } from './MyChair.js';
+import { MyBookshelf } from './MyBookshelf.js';
 
 /**
  *  This class contains the contents of out application
@@ -49,6 +50,7 @@ class MyContents  {
              side: THREE.DoubleSide
         });
         this.windowWrapMode = 'Clamp to Edge';
+        this.useWindowTexture = false;
 
         this.table = null
         this.laptop = null
@@ -68,6 +70,8 @@ class MyContents  {
         // Lights
         this.spotLight = null
         this.spotLightHelper = null
+        // bookshelf
+        this.bookshelves = [];
     }
 
     /**
@@ -156,6 +160,7 @@ class MyContents  {
         this.buildPaintings()
         this.buildCat()
         this.buildChair()
+        this.buildBookshelves()
 
     }
     
@@ -194,6 +199,21 @@ class MyContents  {
             this.windowMaterial.map.needsUpdate = true;
         }
     }
+
+    updateUseWindowTexture(value) {
+        this.useWindowTexture = value;
+        if (this.wall1Mesh) {
+            if (value) {
+                this.wall1Mesh.material = this.windowMaterial;
+            } else {
+                const wallMaterial = new THREE.MeshPhongMaterial({ 
+                    color: this.diffusePlaneColor, 
+                    side: THREE.DoubleSide 
+                });
+                this.wall1Mesh.material = wallMaterial;
+            }
+        }
+    }
     
 
     update() {
@@ -217,7 +237,7 @@ class MyContents  {
     
 
         // Wall 1
-        this.wall1Mesh = new THREE.Mesh( wallGeometry, this.windowMaterial );
+        this.wall1Mesh = new THREE.Mesh( wallGeometry, wallMaterial );
         this.wall1Mesh.rotation.y = -Math.PI / 2;
         this.wall1Mesh.position.set(-5, 2.5, 0);
         const windowSize = 1;
@@ -320,15 +340,31 @@ class MyContents  {
         }
     }
     buildCat() {
-    if (this.cat === null) {
-        this.cat = new MyCat(this.app);
-        this.cat.position.set(4.7, 1.3, 0.6); 
-        this.cat.scale.set(0.6, 0.6, 0.6);
+        if (this.cat === null) {
+            this.cat = new MyCat(this.app);
+            this.cat.position.set(4.7, 1.3, 0.6); 
+            this.cat.scale.set(0.6, 0.6, 0.6);
 
-        this.cat.rotation.y = Math.PI; 
-        this.app.scene.add(this.cat);
+            this.cat.rotation.y = Math.PI; 
+            this.app.scene.add(this.cat);
+        }
     }
-}
+
+    buildBookshelves() {
+        // Left 
+        const bookshelf1 = new MyBookshelf(this.app);
+        bookshelf1.position.set(-4.7, 1.5, -2.5);
+        bookshelf1.rotation.y = Math.PI / 2;
+        this.app.scene.add(bookshelf1);
+        this.bookshelves.push(bookshelf1);
+
+        // Right 
+        const bookshelf2 = new MyBookshelf(this.app);
+        bookshelf2.position.set(-4.7, 1.5, 2.5);
+        bookshelf2.rotation.y = Math.PI / 2;
+        this.app.scene.add(bookshelf2);
+        this.bookshelves.push(bookshelf2);
+    }
 
     buildChair() {
         if (this.chair === null) {
