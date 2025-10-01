@@ -22,10 +22,7 @@ class MyLamp extends THREE.Object3D {
             pole: new THREE.MeshStandardMaterial({color: 0x34495e, metalness: 0.8, roughness: 0.2}),
             cap: new THREE.MeshStandardMaterial({color: 0x34495e, metalness: 0.8, roughness: 0.2, side: THREE.DoubleSide}),
             capIn: new THREE.MeshStandardMaterial({color: 0xffffff, side: THREE.BackSide, emissive: 0xffffaa, emissiveIntensity: 0.3}),
-
-            leaf: this.leafTexture 
-                ? new THREE.MeshStandardMaterial({map: this.leafTexture, color: 0x999999, roughness: 0.9})
-                : new THREE.MeshStandardMaterial({color: 0x3d5a3d, roughness: 0.9})
+            light: new THREE.MeshStandardMaterial({color: 0xffffff, emissive: 0xffffcc, emissiveIntensity: 1.2})
         };
     }
 
@@ -50,11 +47,9 @@ class MyLamp extends THREE.Object3D {
 
 
     buildBase() {
-        const baseGeometry = new THREE.CylinderGeometry(0.08, 0.15, 0.03, 32);
+        const baseGeometry = new THREE.CylinderGeometry(0.08, 0.15, 0.05, 32);
         const baseMesh = new THREE.Mesh(baseGeometry, this.materials.base);
         baseMesh.position.y = 0.075;
-        baseMesh.castShadow = true;
-        baseMesh.receiveShadow = true;
         this.add(baseMesh);
     }
 
@@ -63,20 +58,17 @@ class MyLamp extends THREE.Object3D {
         const mainPoleGeometry = new THREE.CylinderGeometry(0.01, 0.01, 0.46, 16);
         const mainPoleMesh = new THREE.Mesh(mainPoleGeometry, this.materials.pole);
         mainPoleMesh.position.y = 0.25;
-        mainPoleMesh.castShadow = true;
         this.add(mainPoleMesh);
 
         const jointGeometry = new THREE.SphereGeometry(0.02, 16, 16);
         const jointMesh = new THREE.Mesh(jointGeometry, this.materials.pole);
         jointMesh.position.set(0, 0.49, 0);
-        jointMesh.castShadow = true;
         this.add(jointMesh);
 
         const armGeometry = new THREE.CylinderGeometry(0.008, 0.008, 0.25, 16);
         const armMesh = new THREE.Mesh(armGeometry, this.materials.pole);
         armMesh.rotation.z = Math.PI / 2 + Math.PI / 6;
         armMesh.position.set(0.125, 0.56, 0);
-        armMesh.castShadow = true;
         this.add(armMesh);
     }
 
@@ -86,14 +78,12 @@ class MyLamp extends THREE.Object3D {
         const capjointMesh = new THREE.Mesh(capjointGeometry, this.materials.pole);
         capjointMesh.rotation.z = Math.PI / 8;
         capjointMesh.position.set(0.24, 0.62, 0);
-        capjointMesh.castShadow = true;
         this.add(capjointMesh);
 
         const capGeometry = new THREE.SphereGeometry(0.13, 32, 32, 0, Math.PI * 2, 0, Math.PI / 2);
         const capMesh = new THREE.Mesh(capGeometry, this.materials.cap);
         capMesh.rotation.z = Math.PI / 8;
         capMesh.position.set(0.295, 0.49, 0);
-        capMesh.castShadow = true;
         this.add(capMesh);
 
         const rimGeometry = new THREE.TorusGeometry(0.13, 0.004, 16, 32);
@@ -113,6 +103,20 @@ class MyLamp extends THREE.Object3D {
 
 
     buildLight() {
+        const bulbGeometry = new THREE.SphereGeometry(0.06, 16, 16);
+        const bulbMesh = new THREE.Mesh(bulbGeometry, this.materials.light);
+        bulbMesh.position.set(0.255, 0.54, 0);
+        this.add(bulbMesh);
+
+        // Source light - spotlight
+        const spotLight = new THREE.SpotLight(0xffffdd, 3, 8, Math.PI / 6, 0.5, 2);
+        spotLight.position.set(0.255, 0.54, 0);
+        spotLight.target.position.set(0.5, 0, 0);
+        this.add(spotLight);
+        this.add(spotLight.target);
+
+        const spotLightHelper = new THREE.SpotLightHelper(spotLight);
+        this.add(spotLightHelper);
     }
 
     
@@ -122,6 +126,7 @@ class MyLamp extends THREE.Object3D {
         this.buildBase();
         this.buildPole();
         this.buildCap();
+        this.buildLight();
        
         this.position.set(1, 0.98, -0.7);
     }
