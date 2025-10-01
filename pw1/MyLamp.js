@@ -12,7 +12,6 @@ class MyLamp extends THREE.Object3D {
         this.materials = {};
         this.leafTexture = null;
 
-        this.loadTexture();
         this.buildLamp();
     }
     
@@ -26,25 +25,6 @@ class MyLamp extends THREE.Object3D {
         };
     }
 
-    loadTexture() {
-        const textureLoader = new THREE.TextureLoader();
-        this.leafTexture = textureLoader.load(
-            'textures/leaf.png',
-            (texture) => {
-                this.leafTexture = texture;
-                this.leafTexture.wrapS = THREE.MirroredRepeatWrapping;
-                this.leafTexture.wrapT = THREE.MirroredRepeatWrapping;
-                this.leafTexture.repeat.set(5, 5);
-                this.buildPlant();
-            },
-            undefined,
-            (error) => {
-                console.warn('Pen texture not found, building pen with default material');
-                this.buildPlant();
-            }
-        );
-    }
-
 
     buildBase() {
         const baseGeometry = new THREE.CylinderGeometry(0.08, 0.15, 0.05, 32);
@@ -55,7 +35,7 @@ class MyLamp extends THREE.Object3D {
 
 
     buildPole() {
-        const mainPoleGeometry = new THREE.CylinderGeometry(0.01, 0.01, 0.46, 16);
+        const mainPoleGeometry = new THREE.CylinderGeometry(0.015, 0.015, 0.46, 16);
         const mainPoleMesh = new THREE.Mesh(mainPoleGeometry, this.materials.pole);
         mainPoleMesh.position.y = 0.25;
         this.add(mainPoleMesh);
@@ -65,7 +45,7 @@ class MyLamp extends THREE.Object3D {
         jointMesh.position.set(0, 0.49, 0);
         this.add(jointMesh);
 
-        const armGeometry = new THREE.CylinderGeometry(0.008, 0.008, 0.25, 16);
+        const armGeometry = new THREE.CylinderGeometry(0.012, 0.012, 0.25, 16);
         const armMesh = new THREE.Mesh(armGeometry, this.materials.pole);
         armMesh.rotation.z = Math.PI / 2 + Math.PI / 6;
         armMesh.position.set(0.125, 0.56, 0);
@@ -74,7 +54,7 @@ class MyLamp extends THREE.Object3D {
 
 
     buildCap() {
-        const capjointGeometry = new THREE.CylinderGeometry(0.01, 0.01, 0.03, 16);
+        const capjointGeometry = new THREE.CylinderGeometry(0.015, 0.015, 0.05, 16);
         const capjointMesh = new THREE.Mesh(capjointGeometry, this.materials.pole);
         capjointMesh.rotation.z = Math.PI / 8;
         capjointMesh.position.set(0.24, 0.62, 0);
