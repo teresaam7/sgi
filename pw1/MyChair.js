@@ -1,15 +1,18 @@
-import * as THREE from '../../lib/three.module.min.js';
+import * as THREE from 'three';
 
-export class MyChair extends THREE.Object3D {
+class MyChair extends THREE.Object3D {
 
-    constructor() {
+    constructor(app) {
         super();
+        this.app = app;
+        this.type = 'Group';
         
+        this.chairMaterial = new THREE.MeshStandardMaterial({color: 0xdc143c,      roughness: 0.3,      metalness: 0.0,});
+        this.loadTexture();
+    }
+
+    buildChair() {
         // Materials
-        const redMaterial = new THREE.MeshPhongMaterial({ 
-            color: 0xDD0000,
-            shininess: 40
-        });
         const blackMaterial = new THREE.MeshPhongMaterial({ 
             color: 0x1a1a1a,
             shininess: 60
@@ -19,7 +22,7 @@ export class MyChair extends THREE.Object3D {
         const starBase = this.createBaseWithWheels(blackMaterial);
         this.add(starBase);
 
-        // Hydraulic cylinder
+        // Cylinder
         const hydraulicGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.5, 16);
         const hydraulic = new THREE.Mesh(hydraulicGeo, blackMaterial);
         hydraulic.position.y = 0.25;
@@ -36,25 +39,25 @@ export class MyChair extends THREE.Object3D {
         
         // Seat base (flat part)
         const seatBaseGeo = new THREE.BoxGeometry(0.55, 0.1, 0.55);
-        const seatBase = new THREE.Mesh(seatBaseGeo, redMaterial);
+        const seatBase = new THREE.Mesh(seatBaseGeo, this.chairMaterial);
         seatBase.position.y = 0;
         seatGroup.add(seatBase);
         
         // Raised seat sides (ergonomic)
         const seatSideGeo = new THREE.BoxGeometry(0.12, 0.2, 0.5);
-        const seatLeft = new THREE.Mesh(seatSideGeo, redMaterial);
+        const seatLeft = new THREE.Mesh(seatSideGeo, this.chairMaterial);
         seatLeft.position.set(-0.32, 0.05, 0);
         seatLeft.rotation.z = -0.3;
         seatGroup.add(seatLeft);
         
-        const seatRight = new THREE.Mesh(seatSideGeo, redMaterial);
+        const seatRight = new THREE.Mesh(seatSideGeo, this.chairMaterial);
         seatRight.position.set(0.32, 0.05, 0);
         seatRight.rotation.z = 0.3;
         seatGroup.add(seatRight);
         
         // Raised seat front
         const seatFrontGeo = new THREE.BoxGeometry(0.4, 0.15, 0.1);
-        const seatFront = new THREE.Mesh(seatFrontGeo, redMaterial);
+        const seatFront = new THREE.Mesh(seatFrontGeo, this.chairMaterial);
         seatFront.position.set(0, 0, 0.25);
         seatFront.rotation.x = 0.2;
         seatGroup.add(seatFront);
@@ -67,25 +70,25 @@ export class MyChair extends THREE.Object3D {
         
         // Central part of backrest
         const backCenterGeo = new THREE.BoxGeometry(0.4, 0.85, 0.12);
-        const backCenter = new THREE.Mesh(backCenterGeo, redMaterial);
+        const backCenter = new THREE.Mesh(backCenterGeo, this.chairMaterial);
         backCenter.position.set(0, 0.5, 0);
         backrestGroup.add(backCenter);
         
         // Backrest sides (wings)
         const backWingGeo = new THREE.BoxGeometry(0.15, 0.7, 0.15);
-        const backWingLeft = new THREE.Mesh(backWingGeo, redMaterial);
+        const backWingLeft = new THREE.Mesh(backWingGeo, this.chairMaterial);
         backWingLeft.position.set(-0.3, 0.45, 0.02);
         backWingLeft.rotation.y = 0.4;
         backrestGroup.add(backWingLeft);
         
-        const backWingRight = new THREE.Mesh(backWingGeo, redMaterial);
+        const backWingRight = new THREE.Mesh(backWingGeo, this.chairMaterial);
         backWingRight.position.set(0.3, 0.45, 0.02);
         backWingRight.rotation.y = -0.4;
         backrestGroup.add(backWingRight);
         
         // Headrest
         const headrestGeo = new THREE.BoxGeometry(0.35, 0.2, 0.12);
-        const headrest = new THREE.Mesh(headrestGeo, redMaterial);
+        const headrest = new THREE.Mesh(headrestGeo, this.chairMaterial);
         headrest.position.set(0, 0.95, 0.02);
         headrest.rotation.x = -0.15;
         backrestGroup.add(headrest);
@@ -126,6 +129,33 @@ export class MyChair extends THREE.Object3D {
 
         this.position.set(0, 0, 1.5);
         this.rotation.y = Math.PI; 
+    }
+
+    loadTexture() {
+        const textureLoader = new THREE.TextureLoader();
+        textureLoader.load(
+            'textures/chair.png',
+            (texture) => {
+                // Configure a textura para repetir
+                texture.wrapS = THREE.RepeatWrapping;
+                texture.wrapT = THREE.RepeatWrapping;
+                texture.repeat.set(5, 5); // Ajusta estes números para controlar quantas vezes a textura se repete
+                
+                // Configurações para melhorar a aparência da textura
+                texture.encoding = THREE.sRGBEncoding;  // Melhor reprodução de cores
+                
+                // Aplica a textura ao material
+                this.chairMaterial.map = texture;
+                this.chairMaterial.needsUpdate = true;
+                
+                this.buildChair();
+            },
+            undefined,
+            (error) => {
+                console.warn('Chair texture not found, using default material');
+                this.buildChair();
+            }
+        );
     }
 
     createBaseWithWheels(material) {
@@ -171,3 +201,4 @@ export class MyChair extends THREE.Object3D {
         return base;
     }
 }
+export { MyChair };
