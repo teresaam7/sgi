@@ -12,6 +12,9 @@ class MyLamp extends THREE.Object3D {
         this.materials = {};
         this.leafTexture = null;
 
+        this.spotLight = null;
+        this.spotLightHelper = null;
+
         this.buildLamp();
     }
     
@@ -89,14 +92,14 @@ class MyLamp extends THREE.Object3D {
         this.add(bulbMesh);
 
         // Source light - spotlight
-        const spotLight = new THREE.SpotLight(0xffffdd, 3, 8, Math.PI / 6, 0.5, 2);
-        spotLight.position.set(0.255, 0.54, 0);
-        spotLight.target.position.set(0.5, 0, 0);
-        this.add(spotLight);
-        this.add(spotLight.target);
+        this.spotLight = new THREE.SpotLight(0xffffdd, 3, 8, Math.PI / 6, 0.5, 2);
+        this.spotLight.position.set(0.255, 0.54, 0);
+        this.spotLight.target.position.set(0.5, 0, 0);
+        this.add(this.spotLight);
+        this.add(this.spotLight.target);
 
-        const spotLightHelper = new THREE.SpotLightHelper(spotLight);
-        this.add(spotLightHelper);
+        this.spotLightHelper = new THREE.SpotLightHelper(this.spotLight);
+        this.add(this.spotLightHelper);
     }
 
     
@@ -108,7 +111,9 @@ class MyLamp extends THREE.Object3D {
         this.buildCap();
         this.buildLight();
        
-        this.position.set(1, 0.98, -0.7);
+        this.position.set(0.8, 0.98, -0.6);
+        this.scale.set(1.5, 1.5, 1.5);
+        this.rotation.y = -Math.PI / 2;
     }
     
     dispose() {

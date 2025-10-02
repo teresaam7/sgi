@@ -68,9 +68,6 @@ class MyContents  {
         this.window = null
         //friendly cat
         this.cat = null
-        // Lights
-        this.spotLight = null
-        this.spotLightHelper = null
     }
 
     /**
@@ -130,9 +127,8 @@ class MyContents  {
         directionalLight.position.set(5, 10, 2);
         directionalLight.target.position.set(1, 0, 1);
         directionalHelper.update();
-        */
-
         
+
         // Spotlight                        (intensity, distance, angle, penumbra, decay)
         this.spotLight = new THREE.SpotLight(0xffffff, 15, 14, Math.PI/9, 0, 0);
         this.spotLight.position.set(5, 10, 2);
@@ -142,7 +138,7 @@ class MyContents  {
 
         this.spotLightHelper = new THREE.SpotLightHelper( this.spotLight );
         this.app.scene.add( this.spotLightHelper );
-        
+        */
 
         // Create a Plane Mesh with basic material
         let plane = new THREE.PlaneGeometry( 10, 10 );
