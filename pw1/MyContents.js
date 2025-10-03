@@ -5,11 +5,14 @@ import { MyLaptop } from './MyLaptop.js';
 import { MyMug } from './MyMug.js';
 import { MyNotebook } from './MyNotebook.js';
 import { MyPen } from './MyPen.js';
+import { MyPlant } from './MyPlant.js';
+import { MyLamp } from './MyLamp.js';
 import { MyPainting } from './MyPainting.js';
 import { MyWindow } from './MyWindow.js';
 import { MyCat } from './MyCat.js';
 import { MyChair } from './MyChair.js';
 import { MyBookshelf } from './MyBookshelf.js';
+
 
 /**
  *  This class contains the contents of out application
@@ -57,6 +60,8 @@ class MyContents  {
         this.mug = null
         this.notebook = null
         this.pen = null
+        this.plant = null;
+        this.lamp = null;
 
         // paintings
         this.painting1 = null
@@ -67,9 +72,6 @@ class MyContents  {
         this.cat = null
         // gaming chair
         this.chair = null
-        // Lights
-        this.spotLight = null
-        this.spotLightHelper = null
         // bookshelf
         this.bookshelves = [];
     }
@@ -99,7 +101,8 @@ class MyContents  {
         */
 
         // add an ambient light
-        const ambientLight = new THREE.AmbientLight( 0xffffff ); //  0x555555
+        const ambientLight = new THREE.AmbientLight( 0xffffff ); 
+        // const ambientLight = new THREE.AmbientLight(0x555555, 0.444444);
         this.app.scene.add( ambientLight );
 
         /*
@@ -130,9 +133,8 @@ class MyContents  {
         directionalLight.position.set(5, 10, 2);
         directionalLight.target.position.set(1, 0, 1);
         directionalHelper.update();
-        */
-
         
+
         // Spotlight                        (intensity, distance, angle, penumbra, decay)
         this.spotLight = new THREE.SpotLight(0xffffff, 15, 14, Math.PI/9, 0, 0);
         this.spotLight.position.set(5, 10, 2);
@@ -142,7 +144,7 @@ class MyContents  {
 
         this.spotLightHelper = new THREE.SpotLightHelper( this.spotLight );
         this.app.scene.add( this.spotLightHelper );
-        
+        */
 
         // Create a Plane Mesh with basic material
         let plane = new THREE.PlaneGeometry( 10, 10 );
@@ -157,6 +159,8 @@ class MyContents  {
         this.buildMug()
         this.buildNotebook()
         this.buildPen()
+        this.buildPlant()
+        this.buildLamp()
         this.buildPaintings()
         this.buildCat()
         this.buildChair()
@@ -326,6 +330,20 @@ class MyContents  {
         }
     }
 
+    buildPlant() {
+        if (this.plant === null) {
+            this.plant = new MyPlant(this.app);
+            this.app.scene.add(this.plant);
+        }
+    }
+
+    buildLamp() {
+        if (this.lamp === null) {
+            this.lamp = new MyLamp(this.app);
+            this.app.scene.add(this.lamp);
+        }
+    }
+
     buildPaintings() {
         if (this.painting1 === null) {
             this.painting1 = new MyPainting(this.app, 'textures/grouppic.jpeg', 2, 2);
@@ -339,6 +357,7 @@ class MyContents  {
             this.app.scene.add(this.painting2);
         }
     }
+
     buildCat() {
         if (this.cat === null) {
             this.cat = new MyCat(this.app);
@@ -372,7 +391,6 @@ class MyContents  {
             this.app.scene.add(this.chair);
         }
     }
-
 }
 
 export { MyContents };

@@ -61,8 +61,8 @@ class MyLaptop extends THREE.Object3D {
                 : new THREE.MeshBasicMaterial({ color: 0x001122 }),
                 
             keyboard: this.keyboardTexture
-                ? new THREE.MeshBasicMaterial({ map: this.keyboardTexture })
-                : new THREE.MeshBasicMaterial({ color: 0x333333 }),
+                ? new THREE.MeshStandardMaterial({ map: this.keyboardTexture })
+                : new THREE.MeshStandardMaterial({ color: 0x333333 }),
                 
             port: new THREE.MeshBasicMaterial({
                 color: 0x000000
