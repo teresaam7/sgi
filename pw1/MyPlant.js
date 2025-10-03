@@ -116,15 +116,34 @@ class MyPlant extends THREE.Object3D {
     }
 
     buildLeaves() {
-        
         const leafPositions = [
-            {x: 0, y: 0.3, z: 0, rotX: 0, rotY: 0, rotZ: 0, scale: 0.03},
-            {x: 0, y: 0.3, z: 0, rotX: 0, rotY: 0.4, rotZ: 0, scale: 0.03},
-            {x: 0, y: 0.3, z: 0, rotX: 0, rotY: 0.8, rotZ: 0, scale: 0.03},
-            {x: 0, y: 0.3, z: 0, rotX: 0, rotY: 1.2, rotZ: 0, scale: 0.03},
-            {x: 0, y: 0.3, z: 0, rotX: 0, rotY: 1.6, rotZ: 0, scale: 0.03},
-            {x: 0, y: 0.3, z: 0, rotX: 0, rotY: 2, rotZ: 0, scale: 0.03},
-            {x: 0, y: 0.3, z: 0, rotX: 0, rotY: 2.4, rotZ: 0, scale: 0.03}
+            // Top layer
+            { x: 0.03, y: 0.28, z: 0, rotX: Math.PI / 8, rotY: 0, rotZ: Math.PI / 5, scale: 0.008 },
+            { x: -0.03, y: 0.28, z: 0, rotX: Math.PI / 8, rotY: 0, rotZ: -Math.PI / 5, scale: 0.009 },
+            { x: 0, y: 0.27, z: 0.03, rotX: Math.PI / 8, rotY: Math.PI / 2, rotZ: 0, scale: 0.0085 },
+            { x: 0, y: 0.27, z: -0.03, rotX: Math.PI / 8, rotY: -Math.PI / 2, rotZ: 0, scale: 0.0082 },
+            { x: 0.025, y: 0.265, z: 0.025, rotX: Math.PI / 9, rotY: Math.PI / 4, rotZ: 0.15, scale: 0.0088 },
+            { x: -0.025, y: 0.265, z: -0.025, rotX: Math.PI / 9, rotY: -Math.PI / 4, rotZ: -0.15, scale: 0.0087 },
+            
+            // Middle layer
+            { x: 0.04, y: 0.22, z: 0.02, rotX: Math.PI / 5, rotY: 0.3, rotZ: Math.PI / 6, scale: 0.01 },
+            { x: -0.04, y: 0.22, z: 0.02, rotX: Math.PI / 5, rotY: -0.3, rotZ: -Math.PI / 6, scale: 0.0095 },
+            { x: 0.02, y: 0.21, z: -0.04, rotX: Math.PI / 5, rotY: -Math.PI / 2.5, rotZ: 0.2, scale: 0.011 },
+            { x: -0.02, y: 0.20, z: 0.04, rotX: Math.PI / 5, rotY: Math.PI / 2.5, rotZ: -0.2, scale: 0.009 },
+            { x: 0.045, y: 0.20, z: -0.02, rotX: Math.PI / 5.5, rotY: -0.4, rotZ: 0.25, scale: 0.0098 },
+            { x: -0.045, y: 0.19, z: -0.02, rotX: Math.PI / 5.5, rotY: 0.4, rotZ: -0.25, scale: 0.0092 },
+            { x: 0.03, y: 0.195, z: 0.035, rotX: Math.PI / 6, rotY: Math.PI / 3, rotZ: 0.18, scale: 0.0096 },
+            { x: -0.03, y: 0.195, z: 0.035, rotX: Math.PI / 6, rotY: -Math.PI / 3, rotZ: -0.18, scale: 0.0094 },
+            
+            // Bottom layer
+            { x: 0.05, y: 0.16, z: 0, rotX: Math.PI / 4, rotY: 0, rotZ: Math.PI / 4, scale: 0.012 },
+            { x: -0.05, y: 0.16, z: 0, rotX: Math.PI / 4, rotY: 0, rotZ: -Math.PI / 4, scale: 0.0115 },
+            { x: 0, y: 0.15, z: 0.05, rotX: Math.PI / 4, rotY: Math.PI / 2, rotZ: 0, scale: 0.011 },
+            { x: 0.04, y: 0.14, z: -0.04, rotX: Math.PI / 3, rotY: -Math.PI / 4, rotZ: 0.3, scale: 0.01 },
+            { x: -0.04, y: 0.14, z: -0.04, rotX: Math.PI / 3, rotY: Math.PI / 4, rotZ: -0.3, scale: 0.0105 },
+            { x: 0.038, y: 0.13, z: 0.038, rotX: Math.PI / 3.5, rotY: Math.PI / 4.5, rotZ: 0.28, scale: 0.0108 },
+            { x: -0.038, y: 0.13, z: 0.038, rotX: Math.PI / 3.5, rotY: -Math.PI / 4.5, rotZ: -0.28, scale: 0.0112 },
+            { x: 0.02, y: 0.12, z: -0.048, rotX: Math.PI / 3.2, rotY: -Math.PI / 2.2, rotZ: 0.22, scale: 0.011 }
         ];
 
         leafPositions.forEach(pos => {
