@@ -117,11 +117,16 @@ class MyLaptop extends THREE.Object3D {
         this.screenMesh.position.set(0, 0.3, -0.48);
         this.screenMesh.rotation.x = -Math.PI * 0.12;
 
-        // Webcam
-        const webcamGeometry = new THREE.SphereGeometry(0.01, 16, 16);
-        const webcamMaterial = new THREE.MeshBasicMaterial({ color: 0x666f88});
+        const webcamGeometry = new THREE.SphereGeometry(
+            0.01, 16, 16, 0, Math.PI * 2, Math.PI/2, Math.PI/2   
+        );
+        const webcamMaterial = new THREE.MeshBasicMaterial({ 
+            color: 0x666f88,
+            side: THREE.DoubleSide
+        });
         const webcamMesh = new THREE.Mesh(webcamGeometry, webcamMaterial);
         webcamMesh.position.set(0, 0.28, 0.02);
+        webcamMesh.rotation.x = -Math.PI/2;
         this.screenMesh.add(webcamMesh);
         
         this.add(this.screenMesh);
