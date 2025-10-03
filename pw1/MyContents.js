@@ -8,6 +8,7 @@ import { MyPen } from './MyPen.js';
 import { MyPainting } from './MyPainting.js';
 import { MyWindow } from './MyWindow.js';
 import { MyCat } from './MyCat.js';
+import { MyChair } from './MyChair.js';
 import { MyBookshelf } from './MyBookshelf.js';
 
 /**
@@ -64,6 +65,8 @@ class MyContents  {
         this.window = null
         //friendly cat
         this.cat = null
+        // gaming chair
+        this.chair = null
         // Lights
         this.spotLight = null
         this.spotLightHelper = null
@@ -156,6 +159,7 @@ class MyContents  {
         this.buildPen()
         this.buildPaintings()
         this.buildCat()
+        this.buildChair()
         this.buildBookshelves()
 
     }
@@ -360,6 +364,13 @@ class MyContents  {
         bookshelf2.rotation.y = Math.PI / 2;
         this.app.scene.add(bookshelf2);
         this.bookshelves.push(bookshelf2);
+    }
+
+    buildChair() {
+        if (this.chair === null) {
+            this.chair = new MyChair();
+            this.app.scene.add(this.chair);
+        }
     }
 
 }
