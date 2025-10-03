@@ -84,22 +84,22 @@ class MyGuiInterface  {
         const spotlightFolder = this.datgui.addFolder('Spotlight');
         spotlightFolder.add(paramsSpotlight, 'visible').name('Visible')
         .onChange((value) => {
-            this.contents.spotLight.visible = value;
-            this.contents.spotLightHelper.visible = value;
+            this.contents.lamp.spotLight.visible = value;
+            this.contents.lamp.spotLightHelper.visible = value;
         });
-        spotlightFolder.addColor(this.contents.spotLight, 'color').name("Color");
-        spotlightFolder.add(this.contents.spotLight, 'intensity', 0, 50).name("Intensity");
-        spotlightFolder.add(this.contents.spotLight, 'distance', 0, 20).name("Limit distance");
-        spotlightFolder.add(paramsSpotlight, 'angle', 0, 90).name("Angle (°)")
+        spotlightFolder.addColor(this.contents.lamp.spotLight, 'color').name("Color");
+        spotlightFolder.add(this.contents.lamp.spotLight, 'intensity', 0, 30).name("Intensity");
+        spotlightFolder.add(this.contents.lamp.spotLight, 'distance', 0, 5).name("Limit distance");
+        spotlightFolder.add(paramsSpotlight, 'angle', 0, 50).name("Angle (°)")
         .onChange((value) => {
             const rad_angle = value / (180 / Math.PI);
-            this.contents.spotLight.angle = rad_angle;
-            this.contents.spotLightHelper.update();
+            this.contents.lamp.spotLight.angle = rad_angle;
+            this.contents.lamp.spotLightHelper.update();
         });
-        spotlightFolder.add(this.contents.spotLight, 'penumbra', 0, 1).step(0.01).name("Penumbra");
-        spotlightFolder.add(this.contents.spotLight, 'decay', 0, 4).step(0.1).name("Decay");
-        spotlightFolder.add(this.contents.spotLight.position, 'y', 0, 10).name("Y Position").onChange(() => { this.contents.spotLightHelper.update(); });
-        spotlightFolder.add(this.contents.spotLight.target.position, 'y', -10, 10).name("Y Position - Target").onChange(() => { this.contents.spotLightHelper.update(); });
+        spotlightFolder.add(this.contents.lamp.spotLight, 'penumbra', 0, 1).step(0.01).name("Penumbra");
+        spotlightFolder.add(this.contents.lamp.spotLight, 'decay', 0, 4).step(0.1).name("Decay");
+        //spotlightFolder.add(this.contents.lamp.spotLight.position, 'y', 0, 10).name("Y Position").onChange(() => { this.contents.lamp.spotLightHelper.update(); });
+        //spotlightFolder.add(this.contents.lamp.spotLight.target.position, 'y', -10, 10).name("Y Position - Target").onChange(() => { this.contents.lamp.spotLightHelper.update(); });
         spotlightFolder.open();
     }
 }
