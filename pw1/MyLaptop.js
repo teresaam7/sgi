@@ -117,6 +117,7 @@ class MyLaptop extends THREE.Object3D {
         this.screenMesh.position.set(0, 0.3, -0.48);
         this.screenMesh.rotation.x = -Math.PI * 0.12;
 
+        // partial sphere for webcam
         const webcamGeometry = new THREE.SphereGeometry(
             0.01, 16, 16, 0, Math.PI * 2, Math.PI/2, Math.PI/2   
         );
