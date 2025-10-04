@@ -19,59 +19,80 @@ class MyWindow extends THREE.Object3D {
         this.landscapeTexture = this.textureLoader.load(landscapeTexture);
         
         this.materials = {
-            frame: new THREE.MeshStandardMaterial({ color: 0xFFFFFF,  roughness: 0.2, metalness: 0.3 }),
-            glass: new THREE.MeshPhysicalMaterial({color: 0xFFFFFF, transparent: true, opacity: 0.3, roughness: 0,transmission: 0.9,thickness: 0.05 }),
-            landscape: new THREE.MeshStandardMaterial({ map: this.landscapeTexture }),
-            sill: new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.3, metalness: 0.1 })
+            frame: new THREE.MeshStandardMaterial({ 
+                color: 0xFFFFFF, 
+                roughness: 0.2, 
+                metalness: 0.3 
+            }),
+            glass: new THREE.MeshPhysicalMaterial({
+                color: 0xFFFFFF, 
+                transparent: true, 
+                opacity: 0.3, 
+                roughness: 0,
+                transmission: 0.9,
+                thickness: 0.05 
+            }),
+            landscape: new THREE.MeshStandardMaterial({ 
+                map: this.landscapeTexture,
+                side: THREE.DoubleSide 
+            }),
+            sill: new THREE.MeshStandardMaterial({ 
+                color: 0xFFFFFF, 
+                roughness: 0.3, 
+                metalness: 0.1 
+            })
         };
-
+        
         this.buildWindow();
     }
-
+    
     buildWindow() {
-        // landscape
+        // Landscape
+        const landscapeScale = 3;
+        const landscapeDistance = 1.3; 
+        
         const landscapeGeometry = new THREE.PlaneGeometry(
-            this.width - 2 * this.frameThickness, 
-            this.height - 2 * this.frameThickness
+            (this.width - 2 * this.frameThickness) * landscapeScale,
+            (this.height - 2 * this.frameThickness) * landscapeScale
         );
+        
         const landscapeMesh = new THREE.Mesh(landscapeGeometry, this.materials.landscape);
-        landscapeMesh.position.z = -this.frameDepth;
+        landscapeMesh.position.z = -landscapeDistance;
         this.add(landscapeMesh);
-
-        // Glass
-        const glassGeometry = new THREE.PlaneGeometry(
-            this.width - 2 * this.frameThickness, 
-            this.height - 2 * this.frameThickness
-        );
-        const glassMesh = new THREE.Mesh(glassGeometry, this.materials.glass);
-        glassMesh.position.z = -this.frameDepth/2;
-        this.add(glassMesh);
-
-        // Window
+        
+        // Window Frame
         // Top frame
-        const topFrameGeometry = new THREE.BoxGeometry(this.width, this.frameThickness, this.frameDepth);
+        const topFrameGeometry = new THREE.BoxGeometry(
+            this.width, 
+            this.frameThickness, 
+            this.frameDepth
+        );
         const topFrame = new THREE.Mesh(topFrameGeometry, this.materials.frame);
         topFrame.position.y = (this.height - this.frameThickness) / 2;
         this.add(topFrame);
-
+        
         // Bottom frame
         const bottomFrame = new THREE.Mesh(topFrameGeometry, this.materials.frame);
         bottomFrame.position.y = -(this.height - this.frameThickness) / 2;
         this.add(bottomFrame);
-
+        
         // Side frames
-        const sideFrameGeometry = new THREE.BoxGeometry( this.frameThickness, this.height, this.frameDepth );
+        const sideFrameGeometry = new THREE.BoxGeometry(
+            this.frameThickness, 
+            this.height, 
+            this.frameDepth
+        );
         
         // Left frame
         const leftFrame = new THREE.Mesh(sideFrameGeometry, this.materials.frame);
         leftFrame.position.x = -(this.width - this.frameThickness) / 2;
         this.add(leftFrame);
-
+        
         // Right frame
         const rightFrame = new THREE.Mesh(sideFrameGeometry, this.materials.frame);
         rightFrame.position.x = (this.width - this.frameThickness) / 2;
         this.add(rightFrame);
-
+        
         // Windowsill
         const sillGeometry = new THREE.BoxGeometry(
             this.width + this.frameThickness * 10,

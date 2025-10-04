@@ -136,15 +136,12 @@ class MyChair extends THREE.Object3D {
         textureLoader.load(
             'textures/chair.png',
             (texture) => {
-                // Configure a textura para repetir
                 texture.wrapS = THREE.RepeatWrapping;
                 texture.wrapT = THREE.RepeatWrapping;
-                texture.repeat.set(5, 5); // Ajusta estes números para controlar quantas vezes a textura se repete
+                texture.repeat.set(5, 5);
                 
-                // Configurações para melhorar a aparência da textura
-                texture.encoding = THREE.sRGBEncoding;  // Melhor reprodução de cores
+                texture.encoding = THREE.sRGBEncoding; 
                 
-                // Aplica a textura ao material
                 this.chairMaterial.map = texture;
                 this.chairMaterial.needsUpdate = true;
                 

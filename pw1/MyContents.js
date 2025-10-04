@@ -12,6 +12,7 @@ import { MyWindow } from './MyWindow.js';
 import { MyCat } from './MyCat.js';
 import { MyChair } from './MyChair.js';
 import { MyBookshelf } from './MyBookshelf.js';
+import { MyLofiGirl } from './MyLofiGirl.js';
 
 
 /**
@@ -74,6 +75,8 @@ class MyContents  {
         this.chair = null
         // bookshelf
         this.bookshelves = [];
+        // lofigirl
+        this.lofiGirl = null;
     }
 
     /**
@@ -165,6 +168,7 @@ class MyContents  {
         this.buildCat()
         this.buildChair()
         this.buildBookshelves()
+        this.buildLofiGirl()
 
     }
     
@@ -232,50 +236,6 @@ class MyContents  {
         */
     }
 
-    buildWalls() {
-        let wallGeometry = new THREE.PlaneGeometry( 10, 5 );
-
-        const wallMaterial = new THREE.MeshPhongMaterial({ 
-            color: this.diffusePlaneColor, side: THREE.DoubleSide });
-
-    
-
-        // Wall 1
-        this.wall1Mesh = new THREE.Mesh( wallGeometry, wallMaterial );
-        this.wall1Mesh.rotation.y = -Math.PI / 2;
-        this.wall1Mesh.position.set(-5, 2.5, 0);
-        const windowSize = 1;
-        this.windowMaterial.map.repeat.set(windowSize*4, windowSize*2);
-        this.windowMaterial.map.offset.set((1 - windowSize * 4) / 2, (1 - windowSize * 2) / 2);
-        
-        this.app.scene.add( this.wall1Mesh );
-
-
-        // Wall 2 - with window 
-        this.wall2Mesh = new THREE.Mesh( wallGeometry, wallMaterial );
-        this.wall2Mesh.rotation.y = Math.PI / 2;
-        this.wall2Mesh.position.set(5, 2.5, 0);
-        this.app.scene.add( this.wall2Mesh );
-
-        // Add window to wall 2
-        if (this.window === null) {
-            this.window = new MyWindow(this.app, 'textures/landscape.png', 4, 3);
-            this.window.position.set(4.94, 2.8, 0);
-            this.window.rotation.y = -Math.PI / 2;
-            this.app.scene.add(this.window);
-        }
-        // Wall 3
-        this.wall3Mesh = new THREE.Mesh( wallGeometry, wallMaterial );
-        this.wall3Mesh.position.set(0, 2.5, -5);
-        this.app.scene.add( this.wall3Mesh );
-
-        // Wall 4
-        this.wall4Mesh = new THREE.Mesh( wallGeometry, wallMaterial );
-        this.wall4Mesh.rotation.y = Math.PI;
-        this.wall4Mesh.position.set(0, 2.5, 5);
-        this.app.scene.add( this.wall4Mesh );
-    }
-
     updateTableDiffuseColor(value) {
         if (this.table) {
             this.table.updateDiffuseColor(value);
@@ -292,6 +252,90 @@ class MyContents  {
         if (this.table) {
             this.table.updateShininess(value);
         }
+    }
+
+    buildWalls() {
+        let wallGeometry = new THREE.PlaneGeometry(10, 5);
+
+        const wallMaterial = new THREE.MeshPhongMaterial({ 
+            color: this.diffusePlaneColor, 
+            side: THREE.DoubleSide 
+        });
+
+        // Wall 1
+        this.wall1Mesh = new THREE.Mesh(wallGeometry, wallMaterial);
+        this.wall1Mesh.rotation.y = -Math.PI / 2;
+        this.wall1Mesh.position.set(-5, 2.5, 0);
+        const windowSize = 1;
+        this.windowMaterial.map.repeat.set(windowSize*4, windowSize*2);
+        this.windowMaterial.map.offset.set((1 - windowSize * 4) / 2, (1 - windowSize * 2) / 2);
+        this.app.scene.add(this.wall1Mesh);
+
+        
+        const windowWidth = 4;
+        const windowHeight = 3;
+        const windowPosY = 2.8;
+
+        // Wall 2
+        
+        // above the window
+        const topWallHeight = 5 - (windowPosY + windowHeight/2);
+        if (topWallHeight > 0) {
+            const topWallGeometry = new THREE.PlaneGeometry(10, topWallHeight);
+            const topWallMesh = new THREE.Mesh(topWallGeometry, wallMaterial);
+            topWallMesh.rotation.y = Math.PI / 2;
+            topWallMesh.position.set(5, 5 - topWallHeight/2, 0);
+            this.app.scene.add(topWallMesh);
+        }
+
+        // below the window
+        const bottomWallHeight = windowPosY - windowHeight/2;
+        if (bottomWallHeight > 0) {
+            const bottomWallGeometry = new THREE.PlaneGeometry(10, bottomWallHeight);
+            const bottomWallMesh = new THREE.Mesh(bottomWallGeometry, wallMaterial);
+            bottomWallMesh.rotation.y = Math.PI / 2;
+            bottomWallMesh.position.set(5, bottomWallHeight/2, 0);
+            this.app.scene.add(bottomWallMesh);
+        }
+
+        // left wall
+        const leftWallWidth = 5 - windowWidth/2;
+        if (leftWallWidth > 0) {
+            const leftWallGeometry = new THREE.PlaneGeometry(leftWallWidth, windowHeight);
+            const leftWallMesh = new THREE.Mesh(leftWallGeometry, wallMaterial);
+            leftWallMesh.rotation.y = Math.PI / 2;
+            leftWallMesh.position.set(5, windowPosY, -5 + leftWallWidth/2);
+            this.app.scene.add(leftWallMesh);
+        }
+
+        // right wall
+        const rightWallWidth = 5 - windowWidth/2;
+        if (rightWallWidth > 0) {
+            const rightWallGeometry = new THREE.PlaneGeometry(rightWallWidth, windowHeight);
+            const rightWallMesh = new THREE.Mesh(rightWallGeometry, wallMaterial);
+            rightWallMesh.rotation.y = Math.PI / 2;
+            rightWallMesh.position.set(5, windowPosY, 5 - rightWallWidth/2);
+            this.app.scene.add(rightWallMesh);
+        }
+
+        // Landscape outside the window -- Wall 2
+        if (this.window === null) {
+            this.window = new MyWindow(this.app, 'textures/landscape.png', 4, 3);
+            this.window.position.set(4.95, 2.8, 0);
+            this.window.rotation.y = -Math.PI / 2;
+            this.app.scene.add(this.window);
+        }
+
+        // Wall 3
+        this.wall3Mesh = new THREE.Mesh(wallGeometry, wallMaterial);
+        this.wall3Mesh.position.set(0, 2.5, -5);
+        this.app.scene.add(this.wall3Mesh);
+
+        // Wall 4
+        this.wall4Mesh = new THREE.Mesh(wallGeometry, wallMaterial);
+        this.wall4Mesh.rotation.y = Math.PI;
+        this.wall4Mesh.position.set(0, 2.5, 5);
+        this.app.scene.add(this.wall4Mesh);
     }
 
     buildTable() {
@@ -389,6 +433,16 @@ class MyContents  {
         if (this.chair === null) {
             this.chair = new MyChair();
             this.app.scene.add(this.chair);
+        }
+    }
+
+    buildLofiGirl() {
+        if (this.lofiGirl === null) {
+            this.lofiGirl = new MyLofiGirl();
+            this.lofiGirl.position.set(0, 0.5, 1.3);
+            this.lofiGirl.rotation.y = Math.PI;
+            this.lofiGirl.scale.set(0.7, 0.7, 0.7);
+            this.app.scene.add(this.lofiGirl);
         }
     }
 }
