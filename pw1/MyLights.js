@@ -34,19 +34,17 @@ class MyLights extends THREE.Object3D {
             const z = -0.4;
             stringPoints.push(new THREE.Vector3(x, y, z));
         }
-
         this.stringCurve = new THREE.CatmullRomCurve3(stringPoints);
     }
 
 
     buildString() {
-        const stringGeometry = new THREE.TubeGeometry(this.stringCurve, 100, 0.05, 8, false);
+        const stringGeometry = new THREE.TubeGeometry(this.stringCurve, 100, 0.02, 8, false);
         const stringMesh = new THREE.Mesh(stringGeometry, this.materials.string);
         this.add(stringMesh);
     }
 
     buildBulbs() {
-        const lights = [];
         const numLights = 15;
         const colors = [0xff6b6b, 0x4ecdc4, 0xffe66d, 0xa8e6cf, 0xff8c94, 0xc7ceea];
 
@@ -58,27 +56,22 @@ class MyLights extends THREE.Object3D {
             0, 2, 4,  0, 4, 3,  0, 3, 5,  0, 5, 2,
             1, 2, 5,  1, 5, 3,  1, 3, 4,  1, 4, 2
         ];
+        const bulbGeometry = new THREE.PolyhedronGeometry(vertices, indices, 0.08, 0);
 
-        for (let i = 0; i < numLights; i++) {
+        for (let i = 1; i < numLights-1; i++) {
             const t = i / (numLights - 1);
             const point = this.stringCurve.getPoint(t);
-
-            const bulbGeometry = new THREE.PolyhedronGeometry(vertices, indices, 0.08, 0);
-            bulbGeometry.scale.y = 0.1;
-            
             const color = colors[i % colors.length];
-            const bulbMaterial = new THREE.MeshStandardMaterial({color: color, emissive: color, emissiveIntensity: 0.5, roughness: 0.3, metalness: 0.1});
-            const bulb = new THREE.Mesh(bulbGeometry, bulbMaterial);
-            bulb.position.copy(point);
-            bulb.position.y -= 0.2;
-            this.add(bulb);
 
-            // Add point light for glow effect
-            const pointLight = new THREE.PointLight(color, 0.5, 3);
-            pointLight.position.copy(bulb.position);
+            const bulbMaterial = new THREE.MeshStandardMaterial({color: color, emissive: color, emissiveIntensity: 0.3, roughness: 0.5, metalness: 0.2});
+            const bulbMesh = new THREE.Mesh(bulbGeometry, bulbMaterial);
+            bulbMesh.position.copy(point);
+            bulbMesh.position.y -= 0.18;
+            this.add(bulbMesh);
+
+            const pointLight = new THREE.PointLight(color, 0.1, 3);
+            pointLight.position.copy(bulbMesh.position);
             this.add(pointLight);
-
-            lights.push({ bulb, light: pointLight, color, phase: Math.random() * Math.PI * 2 });
         }
     }
 
@@ -90,7 +83,8 @@ class MyLights extends THREE.Object3D {
         this.buildCurve();
         this.buildString();
         this.buildBulbs();
-        this.position.set(-4.3, 1.4, 0);
+        
+        this.position.set(-4.3, 2, 0);
         this.scale.set(1.2, 1, 1);
         this.rotation.y = Math.PI / 2;
     }
