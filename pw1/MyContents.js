@@ -13,6 +13,7 @@ import { MyCat } from './MyCat.js';
 import { MyChair } from './MyChair.js';
 import { MyBookshelf } from './MyBookshelf.js';
 import { MyLofiGirl } from './MyLofiGirl.js';
+import { MyLights} from './MyLights.js';
 
 
 /**
@@ -77,6 +78,7 @@ class MyContents  {
         this.bookshelves = [];
         // lofigirl
         this.lofiGirl = null;
+        this.lights = null;
     }
 
     /**
@@ -169,7 +171,7 @@ class MyContents  {
         this.buildChair()
         this.buildBookshelves()
         this.buildLofiGirl()
-
+        this.buildLights()
     }
     
     /**
@@ -443,6 +445,13 @@ class MyContents  {
             this.lofiGirl.rotation.y = Math.PI;
             this.lofiGirl.scale.set(0.7, 0.7, 0.7);
             this.app.scene.add(this.lofiGirl);
+        }
+    }
+
+    buildLights() {
+        if (this.lights === null) {
+            this.lights = new MyLights();
+            this.app.scene.add(this.lights);
         }
     }
 }
