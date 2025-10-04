@@ -12,6 +12,7 @@ import { MyWindow } from './MyWindow.js';
 import { MyCat } from './MyCat.js';
 import { MyChair } from './MyChair.js';
 import { MyBookshelf } from './MyBookshelf.js';
+import { MyLofiGirl } from './MyLofiGirl.js';
 
 
 /**
@@ -74,6 +75,8 @@ class MyContents  {
         this.chair = null
         // bookshelf
         this.bookshelves = [];
+        // lofigirl
+        this.lofiGirl = null;
     }
 
     /**
@@ -165,6 +168,7 @@ class MyContents  {
         this.buildCat()
         this.buildChair()
         this.buildBookshelves()
+        this.buildLofiGirl()
 
     }
     
@@ -230,6 +234,24 @@ class MyContents  {
         this.boxMesh.position.y = this.boxDisplacement.y
         this.boxMesh.position.z = this.boxDisplacement.z
         */
+    }
+
+    updateTableDiffuseColor(value) {
+        if (this.table) {
+            this.table.updateDiffuseColor(value);
+        }
+    }
+
+    updateTableSpecularColor(value) {
+        if (this.table) {
+            this.table.updateSpecularColor(value);
+        }
+    }
+
+    updateTableShininess(value) {
+        if (this.table) {
+            this.table.updateShininess(value);
+        }
     }
 
     buildWalls() {
@@ -314,24 +336,6 @@ class MyContents  {
         this.wall4Mesh.rotation.y = Math.PI;
         this.wall4Mesh.position.set(0, 2.5, 5);
         this.app.scene.add(this.wall4Mesh);
-    }
-
-    updateTableDiffuseColor(value) {
-        if (this.table) {
-            this.table.updateDiffuseColor(value);
-        }
-    }
-
-    updateTableSpecularColor(value) {
-        if (this.table) {
-            this.table.updateSpecularColor(value);
-        }
-    }
-
-    updateTableShininess(value) {
-        if (this.table) {
-            this.table.updateShininess(value);
-        }
     }
 
     buildTable() {
@@ -429,6 +433,16 @@ class MyContents  {
         if (this.chair === null) {
             this.chair = new MyChair();
             this.app.scene.add(this.chair);
+        }
+    }
+
+    buildLofiGirl() {
+        if (this.lofiGirl === null) {
+            this.lofiGirl = new MyLofiGirl();
+            this.lofiGirl.position.set(0, 0.5, 1.3);
+            this.lofiGirl.rotation.y = Math.PI;
+            this.lofiGirl.scale.set(0.7, 0.7, 0.7);
+            this.app.scene.add(this.lofiGirl);
         }
     }
 }
