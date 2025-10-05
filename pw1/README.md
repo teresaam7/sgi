@@ -44,4 +44,7 @@
 ----
 ## Issues/Problems
 
-- (items describing unimplemented features, bugs, problems, etc.)
+- Creating the window required careful consideration of geometry and creative thinking to make a "hole" in the wall, which was achieved by strategically placing wall segments around the window frame
+- Maintaining consistent scale and proportions between different objects was challenging
+- Complex objects like the Lo-fi girl and the cat required breaking down the geometry into simpler shapes while keeping a cohesive appearance
+
