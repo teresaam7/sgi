@@ -57,6 +57,7 @@ class MyContents  {
         this.windowWrapMode = 'Clamp to Edge';
         this.useWindowTexture = false;
 
+        // At the desk
         this.table = null
         this.laptop = null
         this.mug = null
@@ -64,20 +65,19 @@ class MyContents  {
         this.pen = null
         this.plant = null;
         this.lamp = null;
+        this.chair = null;
+        this.lofiGirl = null;
 
-        // paintings
+        // Paintings
         this.painting1 = null
         this.painting2 = null
-        // window
+
+        // Window and friendly cat
         this.window = null
-        //friendly cat
         this.cat = null
-        // gaming chair
-        this.chair = null
-        // bookshelf
+
+        // Decorations
         this.bookshelves = [];
-        // lofigirl
-        this.lofiGirl = null;
         this.lights = null;
     }
 
@@ -93,63 +93,9 @@ class MyContents  {
             this.app.scene.add(this.axis)
         }
 
-        /*
-        // add a point light on top of the model
-        const pointLight = new THREE.PointLight( 0xffffff, 500, 0 );
-        pointLight.position.set( 0, -20, 0 );
-        this.app.scene.add( pointLight );
-
-        // add a point light helper for the previous point light
-        const sphereSize = 0.5;
-        const pointLightHelper = new THREE.PointLightHelper( pointLight, sphereSize );
-        this.app.scene.add( pointLightHelper );
-        */
-
-        // add an ambient light
+        // Add an ambient light
         const ambientLight = new THREE.AmbientLight( 0xffffff ); 
-        // const ambientLight = new THREE.AmbientLight(0x555555, 0.444444);
         this.app.scene.add( ambientLight );
-
-        /*
-        // Directional light
-        const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
-        directionalLight.position.set(0, 10, 0);
-        this.app.scene.add( directionalLight );
-
-        const directionalHelper = new THREE.DirectionalLightHelper( directionalLight, 3 );
-        this.app.scene.add( directionalHelper );
-
-        
-        // 4.2
-        // 1) Change intensity
-        // directionalLight.intensity = 4;
-        // directionalLight.intensity = 0;
-
-        // 2) Change light source position
-        directionalLight.position.set(5, 10, 2);
-
-        // 3) Change light source target
-        directionalLight.target.position.set(1, 0, 1);
-        this.app.scene.add( directionalLight.target );
-        directionalHelper.update();
-        
-
-        directionalLight.intensity = 15;
-        directionalLight.position.set(5, 10, 2);
-        directionalLight.target.position.set(1, 0, 1);
-        directionalHelper.update();
-        
-
-        // Spotlight                        (intensity, distance, angle, penumbra, decay)
-        this.spotLight = new THREE.SpotLight(0xffffff, 15, 14, Math.PI/9, 0, 0);
-        this.spotLight.position.set(5, 10, 2);
-        this.spotLight.target.position.set(1, 0, 1);
-        this.app.scene.add(this.spotLight);
-        this.app.scene.add(this.spotLight.target);
-
-        this.spotLightHelper = new THREE.SpotLightHelper( this.spotLight );
-        this.app.scene.add( this.spotLightHelper );
-        */
 
         // Create a Plane Mesh with basic material
         let plane = new THREE.PlaneGeometry( 10, 10 );
@@ -158,6 +104,7 @@ class MyContents  {
         this.planeMesh.position.y = -0;
         this.app.scene.add( this.planeMesh );
 
+        // Build scene
         this.buildWalls()
         this.buildTable()
         this.buildLaptop()
@@ -226,17 +173,7 @@ class MyContents  {
     }
     
 
-    update() {
-        // check if box mesh needs to be updated
-        // this.updateBoxIfRequired()
-
-        // sets the box mesh position based on the displacement vector
-        /*
-        this.boxMesh.position.x = this.boxDisplacement.x
-        this.boxMesh.position.y = this.boxDisplacement.y
-        this.boxMesh.position.z = this.boxDisplacement.z
-        */
-    }
+    update() {}
 
     updateTableDiffuseColor(value) {
         if (this.table) {
@@ -256,6 +193,7 @@ class MyContents  {
         }
     }
 
+
     buildWalls() {
         let wallGeometry = new THREE.PlaneGeometry(10, 5);
 
@@ -273,7 +211,6 @@ class MyContents  {
         this.windowMaterial.map.offset.set((1 - windowSize * 4) / 2, (1 - windowSize * 2) / 2);
         this.app.scene.add(this.wall1Mesh);
 
-        
         const windowWidth = 4;
         const windowHeight = 3;
         const windowPosY = 2.8;

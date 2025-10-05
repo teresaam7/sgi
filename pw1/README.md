@@ -1,19 +1,46 @@
 # SGI 2025/2026 - PW1
 
-## Group: T0xG0y
-
+## Group T06G05
 | Name             | Number    | E-Mail             |
 | ---------------- | --------- | ------------------ |
-| John Doe         | 202201010 | ...                |
-| Jane Doe         | 202201011 | ...                |
+| Diana Nunes         | 202208247 | up202208247@up.pt                |
+| Sofia Gonçalves         | 202205020 | up202205020@up.pt                |
+| Teresa Mascarenhas         | 202206828 | up202206828@up.pt                |
+
 
 ----
-## Project information
+## Project Information
 
-- (items describing main strong points)
-- Scene
-  - (Brief description of the created scene)
-  - (relative link to the scene)
+- Implementation of a 3D scene inspired by the "Lo-fi Girl".
+- Interactive GUI to control scene properties.
+- **Scene**: 
+  - **Desk area**: A desk with a gaming chair, where a girl is sitting with headphones. On the desk there is a plant, a notebook with a pen, a computer with an illuminated screen, a study lamp and a mug.
+
+  - **Walls and decorations**: One wall has a window showing an city landscape, with a cat sitting on the windowsill. Another wall features two framed pictures. There's also two bookshelves filled with books and a string of lights hanging between them.
+
+  - Relative link to the scene:
+  http://127.0.0.1:5500/pw1/ 
+
+  ![Final 1](./screenshots/final1.png)
+  ![Final 2](./screenshots/final2.png)
+
+
+----
+## Pratical Work 1 Information
+
+### 2. Geometric Transformations
+  ![2.1](./screenshots/2.1.png)
+  ![2.2](./screenshots/2.2.png)
+
+### 3. Illumination
+  ![4.1](./screenshots/4.1.png)
+  ![4.2](./screenshots/4.2.png)
+  ![4.3](./screenshots/4.3.png)
+  ![4.4](./screenshots/4.4.png)
+  ![4.5](./screenshots/4.5.png)
+  ![4.6](./screenshots/4.6.png)
+
+
 ----
 ## Issues/Problems
 
