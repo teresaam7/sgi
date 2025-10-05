@@ -72,7 +72,7 @@ class MyApp  {
         perspective1.position.set(10,10,3)
         this.cameras['Perspective'] = perspective1
 
-        const perspective2 = new THREE.PerspectiveCamera( 50, aspect, 18, 25 )
+        const perspective2 = new THREE.PerspectiveCamera( 50, aspect, 0.1, 1000 )
         perspective2.position.set(15,15,5)
         this.cameras['Perspective2'] = perspective2
 

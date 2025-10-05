@@ -92,13 +92,14 @@ class MyLamp extends THREE.Object3D {
         this.add(bulbMesh);
 
         // Source light - spotlight
-        this.spotLight = new THREE.SpotLight(0xffffdd, 3, 8, Math.PI / 6, 0.5, 2);
+        this.spotLight = new THREE.SpotLight(0xffffdd, 5, 1.5, Math.PI / 6, 0.5, 2);
         this.spotLight.position.set(0.255, 0.54, 0);
         this.spotLight.target.position.set(0.5, 0, 0);
         this.add(this.spotLight);
         this.add(this.spotLight.target);
 
         this.spotLightHelper = new THREE.SpotLightHelper(this.spotLight);
+        this.spotLightHelper.visible = false;
         this.add(this.spotLightHelper);
     }
 
