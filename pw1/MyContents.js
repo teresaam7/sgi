@@ -57,6 +57,20 @@ class MyContents  {
         this.windowWrapMode = 'Clamp to Edge';
         this.useWindowTexture = false;
 
+        const wallTexture = textureLoader.load("textures/wall1.png");
+        wallTexture.wrapS = THREE.RepeatWrapping;
+        wallTexture.wrapT = THREE.RepeatWrapping;
+        wallTexture.repeat.set(20, 10); 
+        wallTexture.center.set(0.5, 0.5); 
+
+        this.wallMaterial = new THREE.MeshPhongMaterial({ 
+            color: this.diffusePlaneColor, 
+            map: wallTexture,
+            specular: this.specularPlaneColor, 
+            shininess: this.planeShininess,
+            side: THREE.DoubleSide 
+        });
+
         // At the desk
         this.table = null
         this.laptop = null
@@ -197,10 +211,16 @@ class MyContents  {
     buildWalls() {
         let wallGeometry = new THREE.PlaneGeometry(10, 5);
 
-        const wallMaterial = new THREE.MeshPhongMaterial({ 
-            color: this.diffusePlaneColor, 
+        const wallMaterial = this.wallMaterial;
+
+        const pinkWallMaterial = new THREE.MeshPhongMaterial({ 
+            color: "#C37D92", 
+            specular: this.specularPlaneColor, 
+            emissive: "#000000", 
+            shininess: this.planeShininess,
             side: THREE.DoubleSide 
         });
+
 
         // Wall 1
         this.wall1Mesh = new THREE.Mesh(wallGeometry, wallMaterial);
@@ -221,7 +241,7 @@ class MyContents  {
         const topWallHeight = 5 - (windowPosY + windowHeight/2);
         if (topWallHeight > 0) {
             const topWallGeometry = new THREE.PlaneGeometry(10, topWallHeight);
-            const topWallMesh = new THREE.Mesh(topWallGeometry, wallMaterial);
+            const topWallMesh = new THREE.Mesh(topWallGeometry, pinkWallMaterial);
             topWallMesh.rotation.y = Math.PI / 2;
             topWallMesh.position.set(5, 5 - topWallHeight/2, 0);
             this.app.scene.add(topWallMesh);
@@ -231,7 +251,7 @@ class MyContents  {
         const bottomWallHeight = windowPosY - windowHeight/2;
         if (bottomWallHeight > 0) {
             const bottomWallGeometry = new THREE.PlaneGeometry(10, bottomWallHeight);
-            const bottomWallMesh = new THREE.Mesh(bottomWallGeometry, wallMaterial);
+            const bottomWallMesh = new THREE.Mesh(bottomWallGeometry, pinkWallMaterial);
             bottomWallMesh.rotation.y = Math.PI / 2;
             bottomWallMesh.position.set(5, bottomWallHeight/2, 0);
             this.app.scene.add(bottomWallMesh);
@@ -241,7 +261,7 @@ class MyContents  {
         const leftWallWidth = 5 - windowWidth/2;
         if (leftWallWidth > 0) {
             const leftWallGeometry = new THREE.PlaneGeometry(leftWallWidth, windowHeight);
-            const leftWallMesh = new THREE.Mesh(leftWallGeometry, wallMaterial);
+            const leftWallMesh = new THREE.Mesh(leftWallGeometry, pinkWallMaterial);
             leftWallMesh.rotation.y = Math.PI / 2;
             leftWallMesh.position.set(5, windowPosY, -5 + leftWallWidth/2);
             this.app.scene.add(leftWallMesh);
@@ -251,7 +271,7 @@ class MyContents  {
         const rightWallWidth = 5 - windowWidth/2;
         if (rightWallWidth > 0) {
             const rightWallGeometry = new THREE.PlaneGeometry(rightWallWidth, windowHeight);
-            const rightWallMesh = new THREE.Mesh(rightWallGeometry, wallMaterial);
+            const rightWallMesh = new THREE.Mesh(rightWallGeometry, pinkWallMaterial);
             rightWallMesh.rotation.y = Math.PI / 2;
             rightWallMesh.position.set(5, windowPosY, 5 - rightWallWidth/2);
             this.app.scene.add(rightWallMesh);

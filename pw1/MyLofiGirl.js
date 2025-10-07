@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export class MyLofiGirl extends THREE.Object3D {
+class MyLofiGirl extends THREE.Object3D {
     constructor() {
         super();
         this.createLofiGirl();
@@ -236,3 +236,5 @@ export class MyLofiGirl extends THREE.Object3D {
     }
 
 }
+
+export { MyLofiGirl};
