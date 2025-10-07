@@ -57,7 +57,7 @@ class MyContents  {
         this.windowWrapMode = 'Clamp to Edge';
         this.useWindowTexture = false;
 
-        const wallTexture = textureLoader.load("textures/wall1.png");
+        const wallTexture = textureLoader.load("textures/wall.png");
         wallTexture.wrapS = THREE.RepeatWrapping;
         wallTexture.wrapT = THREE.RepeatWrapping;
         wallTexture.repeat.set(20, 10); 
