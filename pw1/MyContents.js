@@ -57,15 +57,38 @@ class MyContents  {
         this.windowWrapMode = 'Clamp to Edge';
         this.useWindowTexture = false;
 
+
+        this.columnsMaterial = new THREE.MeshStandardMaterial({ 
+                        color: 0xc87b48,
+                        specular: this.specularPlaneColor, 
+                        shininess: this.planeShininess
+                    });
+
         const wallTexture = textureLoader.load("textures/wall.png");
         wallTexture.wrapS = THREE.RepeatWrapping;
         wallTexture.wrapT = THREE.RepeatWrapping;
         wallTexture.repeat.set(20, 10); 
         wallTexture.center.set(0.5, 0.5); 
 
+        const wallTexture2 = textureLoader.load("textures/wall2.png");
+        wallTexture.wrapS = THREE.RepeatWrapping;
+        wallTexture.wrapT = THREE.RepeatWrapping;
+        wallTexture.repeat.set(20, 10); 
+        wallTexture.center.set(0.5, 0.5); 
+
         this.wallMaterial = new THREE.MeshPhongMaterial({ 
-            color: this.diffusePlaneColor, 
+            color: "#ffffff", 
             map: wallTexture,
+            specular: this.specularPlaneColor, 
+            shininess: this.planeShininess,
+            side: THREE.DoubleSide 
+        });
+        this.wallTextureRepeatX = 20;
+        this.wallTextureRepeatY = 10;
+
+        this.wallMaterial2 = new THREE.MeshPhongMaterial({ 
+            color: "#ffffff", 
+            map: wallTexture2,
             specular: this.specularPlaneColor, 
             shininess: this.planeShininess,
             side: THREE.DoubleSide 
@@ -210,8 +233,12 @@ class MyContents  {
 
     buildWalls() {
         let wallGeometry = new THREE.PlaneGeometry(10, 5);
+        const columnGeometry = new THREE.BoxGeometry(0.2, 5, 0.2);
+
+
 
         const wallMaterial = this.wallMaterial;
+        const wallMaterial2 = this.wallMaterial2;
 
         const pinkWallMaterial = new THREE.MeshPhongMaterial({ 
             color: "#C37D92", 
@@ -241,7 +268,15 @@ class MyContents  {
         const topWallHeight = 5 - (windowPosY + windowHeight/2);
         if (topWallHeight > 0) {
             const topWallGeometry = new THREE.PlaneGeometry(10, topWallHeight);
-            const topWallMesh = new THREE.Mesh(topWallGeometry, pinkWallMaterial);
+            // Adjust UVs based on the portion of the wall
+            const uvAttribute = topWallGeometry.attributes.uv;
+            for (let i = 0; i < uvAttribute.count; i++) {
+                uvAttribute.setXY(i, 
+                    uvAttribute.getX(i) * (10/10), 
+                    uvAttribute.getY(i) * (topWallHeight/5)
+                );
+            }
+            const topWallMesh = new THREE.Mesh(topWallGeometry, wallMaterial);
             topWallMesh.rotation.y = Math.PI / 2;
             topWallMesh.position.set(5, 5 - topWallHeight/2, 0);
             this.app.scene.add(topWallMesh);
@@ -251,7 +286,14 @@ class MyContents  {
         const bottomWallHeight = windowPosY - windowHeight/2;
         if (bottomWallHeight > 0) {
             const bottomWallGeometry = new THREE.PlaneGeometry(10, bottomWallHeight);
-            const bottomWallMesh = new THREE.Mesh(bottomWallGeometry, pinkWallMaterial);
+            const uvAttribute = bottomWallGeometry.attributes.uv;
+            for (let i = 0; i < uvAttribute.count; i++) {
+                uvAttribute.setXY(i, 
+                    uvAttribute.getX(i) * (10/10), 
+                    uvAttribute.getY(i) * (bottomWallHeight/5)
+                );
+            }
+            const bottomWallMesh = new THREE.Mesh(bottomWallGeometry, wallMaterial2);
             bottomWallMesh.rotation.y = Math.PI / 2;
             bottomWallMesh.position.set(5, bottomWallHeight/2, 0);
             this.app.scene.add(bottomWallMesh);
@@ -261,7 +303,14 @@ class MyContents  {
         const leftWallWidth = 5 - windowWidth/2;
         if (leftWallWidth > 0) {
             const leftWallGeometry = new THREE.PlaneGeometry(leftWallWidth, windowHeight);
-            const leftWallMesh = new THREE.Mesh(leftWallGeometry, pinkWallMaterial);
+            const uvAttribute = leftWallGeometry.attributes.uv;
+            for (let i = 0; i < uvAttribute.count; i++) {
+                uvAttribute.setXY(i, 
+                    uvAttribute.getX(i) * (leftWallWidth/10), 
+                    uvAttribute.getY(i) * (windowHeight/5)
+                );
+            }
+            const leftWallMesh = new THREE.Mesh(leftWallGeometry, wallMaterial);
             leftWallMesh.rotation.y = Math.PI / 2;
             leftWallMesh.position.set(5, windowPosY, -5 + leftWallWidth/2);
             this.app.scene.add(leftWallMesh);
@@ -271,11 +320,18 @@ class MyContents  {
         const rightWallWidth = 5 - windowWidth/2;
         if (rightWallWidth > 0) {
             const rightWallGeometry = new THREE.PlaneGeometry(rightWallWidth, windowHeight);
-            const rightWallMesh = new THREE.Mesh(rightWallGeometry, pinkWallMaterial);
+            const uvAttribute = rightWallGeometry.attributes.uv;
+            for (let i = 0; i < uvAttribute.count; i++) {
+                uvAttribute.setXY(i, 
+                    uvAttribute.getX(i) * (rightWallWidth/10), 
+                    uvAttribute.getY(i) * (windowHeight/5)
+                );
+            }
+            const rightWallMesh = new THREE.Mesh(rightWallGeometry, wallMaterial);
             rightWallMesh.rotation.y = Math.PI / 2;
             rightWallMesh.position.set(5, windowPosY, 5 - rightWallWidth/2);
             this.app.scene.add(rightWallMesh);
-        }
+
 
         // Landscape outside the window -- Wall 2
         if (this.window === null) {
@@ -295,6 +351,24 @@ class MyContents  {
         this.wall4Mesh.rotation.y = Math.PI;
         this.wall4Mesh.position.set(0, 2.5, 5);
         this.app.scene.add(this.wall4Mesh);
+
+        //Columns
+        const column1 = new THREE.Mesh(columnGeometry, this.columnsMaterial);
+        column1.position.set(4.88, 2.5, -4.88);
+        this.app.scene.add(column1);
+
+        const column2 = new THREE.Mesh(columnGeometry, this.columnsMaterial);
+        column2.position.set(-4.88, 2.5, -4.88);
+        this.app.scene.add(column2);
+
+        const column3 = new THREE.Mesh(columnGeometry, this.columnsMaterial);
+        column3.position.set(-4.88, 2.5, 4.88);
+        this.app.scene.add(column3);
+
+        const column4 = new THREE.Mesh(columnGeometry, this.columnsMaterial);
+        column4.position.set(4.88, 2.5, 4.88);
+        this.app.scene.add(column4);
+        }
     }
 
     buildTable() {
