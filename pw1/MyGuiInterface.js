@@ -37,6 +37,15 @@ class MyGuiInterface  {
             'table specular color': this.contents.table ? this.contents.table.specularColor : "#000000",
         };
 
+        // Se já o adicionaste antes
+        const paramsAxis = {visible: false};
+        const axisFolder = this.datgui.addFolder('Axis');
+        axisFolder.add(paramsAxis, 'visible').name('Visible')
+        .onChange((value) => {
+            this.contents.axis.visible = value;
+        });
+
+
         // adds a folder to the gui interface for the plane
         const planeFolder = this.datgui.addFolder( 'Plane' );
         planeFolder.addColor( data, 'diffuse color' ).onChange( (value) => { this.contents.updateDiffusePlaneColor(value) } );
