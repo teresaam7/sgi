@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MyAxis } from './MyAxis.js';
+import { UnderwaterWorld } from './objects/UnderwaterWorld.js';
 
 /**
  *  This class contains the contents of out application
@@ -27,6 +28,8 @@ class MyContents  {
         this.planeShininess = 30
         this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, 
             specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
+        // Add world root
+        this.world = null
     }
 
     /**
@@ -78,6 +81,19 @@ class MyContents  {
         this.planeMesh.rotation.x = -Math.PI / 2;
         this.planeMesh.position.y = -0;
         this.app.scene.add( this.planeMesh );
+
+        // underwater world (scene graph)
+        if (!this.world) {
+            this.world = new UnderwaterWorld({
+                terrainCount: 6,
+                rockCount: 12,
+                coralCount: 10,
+                fishCount: 14,
+                bubbleCount: 30,
+                spread: 8,
+            })
+            this.app.scene.add(this.world)
+        }
     }
     
     /**
@@ -148,6 +164,9 @@ class MyContents  {
         this.boxMesh.position.x = this.boxDisplacement.x
         this.boxMesh.position.y = this.boxDisplacement.y
         this.boxMesh.position.z = this.boxDisplacement.z
+
+        // Optionally animate world here (kept static as placeholders)
+        // if (this.world && this.world.update) this.world.update()
         
     }
 
