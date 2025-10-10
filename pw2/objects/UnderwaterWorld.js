@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import { TerrainSegment } from './TerrainSegment.js';
 import { Rock } from './Rock.js';
-import { Coral } from './Coral.js';
-// import { Fish } from './Fish.js';
+import { Coral } from './Coral.js';import { Fish } from './Fish.js';
 import { Bubble } from './Bubble.js';
 
 class UnderwaterWorld extends THREE.Object3D {
@@ -10,25 +9,24 @@ class UnderwaterWorld extends THREE.Object3D {
         terrainCount = 6,
         rockCount = 12,
         coralCount = 10,
-        // fishCount = 14,
+        fishCount = 14,
         bubbleCount = 30,
         spread = 8,
     } = {}) {
         super();
 
-        // Group nodes (scene graph structure)
         this.terrainGroup = new THREE.Group();
         this.terrainGroup.name = 'TerrainGroup';
         this.rocksGroup = new THREE.Group();
         this.rocksGroup.name = 'RocksGroup';
         this.coralsGroup = new THREE.Group();
         this.coralsGroup.name = 'CoralsGroup';
-        // this.fishGroup = new THREE.Group();
-        // this.fishGroup.name = 'FishGroup';
+        this.fishGroup = new THREE.Group();
+        this.fishGroup.name = 'FishGroup';
         this.bubblesGroup = new THREE.Group();
         this.bubblesGroup.name = 'BubblesGroup';
 
-        this.add(this.terrainGroup, this.rocksGroup, this.coralsGroup, this.bubblesGroup);
+        this.add(this.terrainGroup, this.rocksGroup, this.coralsGroup, this.fishGroup, this.bubblesGroup);
 
         // Populate terrain
         for (let i = 0; i < terrainCount; i++) {
@@ -74,7 +72,7 @@ class UnderwaterWorld extends THREE.Object3D {
 
         // Populate fish
 
-        /*
+        
         const fishColors = [0xffcc33, 0x33ccff, 0xff6699, 0x99ff66, 0xffffff];
         for (let i = 0; i < fishCount; i++) {
             const fish = new Fish({
@@ -89,7 +87,7 @@ class UnderwaterWorld extends THREE.Object3D {
             fish.rotation.y = Math.random() * Math.PI * 2;
             this.fishGroup.add(fish);
         }
-        */
+        
 
         // Populate bubbles
         for (let i = 0; i < bubbleCount; i++) {
