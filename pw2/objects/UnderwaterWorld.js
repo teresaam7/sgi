@@ -71,8 +71,6 @@ class UnderwaterWorld extends THREE.Object3D {
         }
 
         // Populate fish
-
-        
         const fishColors = [0xffcc33, 0x33ccff, 0xff6699, 0x99ff66, 0xffffff];
         for (let i = 0; i < fishCount; i++) {
             const fish = new Fish({

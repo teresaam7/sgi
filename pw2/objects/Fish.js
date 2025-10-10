@@ -4,12 +4,12 @@ class Fish extends THREE.Object3D {
     constructor({ size = 0.2, color = 0xff6600 } = {}) {
         super();
 
-        // Cfish
+        // fish
         const points = [];
         points.push(new THREE.Vector2(0, 0));
         points.push(new THREE.Vector2(size * 0.5, size * 0.3));
-        points.push(new THREE.Vector2(size * 0.7, size * 0.5));
-        points.push(new THREE.Vector2(size * 0.3, size * 0.7));
+        points.push(new THREE.Vector2(size * 0.6, size * 0.6));
+        points.push(new THREE.Vector2(size * 0.2, size * 0.8));
         points.push(new THREE.Vector2(0, size * 0.8));
 
         const bodyGeometry = new THREE.LatheGeometry(points, 16);
@@ -44,6 +44,35 @@ class Fish extends THREE.Object3D {
         
         tail.rotation.y = -Math.PI*2 ;
         this.add(tail);
+
+        // Add eyes
+        const eyeGeometry = new THREE.SphereGeometry(size * 0.1);
+        const eyeMaterial = new THREE.MeshPhongMaterial({
+            color: 0xffffff,
+            shininess: 100
+        });
+        
+        const pupilGeometry = new THREE.SphereGeometry(size * 0.07);
+        const pupilMaterial = new THREE.MeshPhongMaterial({
+            color: 0x000000
+        });
+
+        // Left eye
+        const leftEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+        const leftPupil = new THREE.Mesh(pupilGeometry, pupilMaterial);
+        leftEye.position.set(-size * 0.3, size * 0.1, size * 0.4);
+        leftPupil.position.set(-size * 0.25, size * 0.1, size * 0.4);
+
+        // Right eye
+        const rightEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+        const rightPupil = new THREE.Mesh(pupilGeometry, pupilMaterial);
+        rightEye.position.set(-size * 0.3, size * 0.1, -size * 0.4);
+        rightPupil.position.set(-size * 0.25, size * 0.1, -size * 0.4); 
+
+        this.add(leftEye);
+        this.add(leftPupil);
+        this.add(rightEye);
+        this.add(rightPupil);
     }
 }
 
