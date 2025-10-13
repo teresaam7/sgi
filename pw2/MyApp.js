@@ -21,7 +21,6 @@ class MyApp  {
         this.activeCamera = null
         this.activeCameraName = null
         this.lastCameraName = null
-        this.generalCamera = null;
         this.cameras = []
         this.frustumSize = 20
 
@@ -67,13 +66,21 @@ class MyApp  {
      */
     initCameras() {
         const aspect = window.innerWidth / window.innerHeight;
-        // Create a basic perspective camera
-        this.generalCamera = new THREE.PerspectiveCamera( 75, aspect, 0.1, 1000 )
-        this.generalCamera.position.set(3,3,3)
 
-        this.cameras['Free Fly'] = new MoveCamera(this.generalCamera, this.renderer.domElement, false);
-        this.cameras['Swim View'] = new MoveCamera(this.generalCamera, this.renderer.domElement, true);
+        const baseCam = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
+        baseCam.position.set(0, 1.5, 3);
+        this.cameras['Free Fly'] = new MoveCamera(baseCam, this.renderer.domElement, false);
+        this.cameras['Swim View'] = new MoveCamera(baseCam, this.renderer.domElement, true);
+
+        const aquariumCam = new THREE.PerspectiveCamera(50, aspect, 0.1, 1000);
+        aquariumCam.position.set(0, 3, 12);
+        aquariumCam.lookAt(0, 1.5, 0);
+        this.cameras['Fixed Aquarium View'] = aquariumCam;
+
+        this.activeCameraName = 'Free Fly';
+        this.activeCamera = this.cameras[this.activeCameraName].camera ?? this.cameras[this.activeCameraName];
     }
+
 
     /**
      * sets the active camera by name
@@ -121,10 +128,11 @@ class MyApp  {
      * the window resize handler
      */
     onResize() {
-        if (this.generalCamera !== undefined && this.generalCamera !== null) {
-            this.generalCamera.aspect = window.innerWidth / window.innerHeight;
-            this.generalCamera.updateProjectionMatrix();
-            this.renderer.setSize( window.innerWidth, window.innerHeight );
+        if (this.activeCamera) {
+            const cam = this.activeCamera.camera ?? this.activeCamera;
+            cam.aspect = window.innerWidth / window.innerHeight;
+            cam.updateProjectionMatrix();
+            this.renderer.setSize(window.innerWidth, window.innerHeight);
         }
     }
     /**
@@ -152,15 +160,18 @@ class MyApp  {
         // update the animation if contents were provided
         if (this.activeCamera !== undefined && this.activeCamera !== null) {
             this.contents.update()
-            this.activeCamera.update(0.016);
-            this.renderer.render(this.scene, this.activeCamera.camera);
+
+            if (this.activeCameraName == 'Free Fly' || this.activeCameraName == 'Swim View') {
+                this.activeCamera.update(0.016);
+                this.renderer.render(this.scene, this.activeCamera.camera);
+            }
         }
 
         // required if controls.enableDamping or controls.autoRotate are set to true
         //this.controls.update();
 
         // render the scene
-        this.renderer.render(this.scene, this.generalCamera);
+        this.renderer.render(this.scene, this.activeCamera.camera ?? this.activeCamera);
 
         // subsequent async calls to the render loop
         requestAnimationFrame( this.render.bind(this) );

@@ -29,11 +29,11 @@ class MyGuiInterface  {
      * Initialize the gui interface
      */
     init() {
-        
         const data = {  
             'diffuse color': this.contents.diffusePlaneColor,
             'specular color': this.contents.specularPlaneColor,
         };
+
         const viewFolder = this.datgui.addFolder( 'View' );
         viewFolder.add(this.contents, 'wireframe').name("wireframe").onChange( (value) => { this.contents.updateWireframe(value) } );
 
@@ -47,7 +47,7 @@ class MyGuiInterface  {
 
         // adds a folder to the gui interface for the camera
         const cameraFolder = this.datgui.addFolder('Camera')
-        cameraFolder.add(this.app, 'activeCameraName', [ 'Free Fly', 'Swim View' ] ).name("Active camera");
+        cameraFolder.add(this.app, 'activeCameraName', [ 'Free Fly', 'Swim View', 'Fixed Aquarium View' ] ).name("Active camera");
         cameraFolder.open()
     }
 }
