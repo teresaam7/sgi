@@ -4,10 +4,11 @@
  * Permite voo livre com controlos WASD + rato
  */
 
-class FreeFly {
-    constructor(camera, domElement) {
+class MoveCamera {
+    constructor(camera, domElement, swimView) {
         this.camera = camera;
         this.domElement = domElement || document.body;
+        this.swimView = swimView;
         
         // Movement
         this.moveSpeed = 5.0;
@@ -148,8 +149,8 @@ class FreeFly {
         if (this.keys['KeyS'] || this.keys['ArrowDown']) dirZ += 1;
         if (this.keys['KeyA'] || this.keys['ArrowLeft']) dirX -= 1;
         if (this.keys['KeyD'] || this.keys['ArrowRight']) dirX += 1;
-        if (this.keys['KeyQ']) dirY += 1;
-        if (this.keys['KeyE']) dirY -= 1;
+        if (this.keys['KeyQ']) dirY -= 1;
+        if (this.keys['KeyE']) dirY += 1;
 
         const isControl = this.keys['ShiftRight'] || this.keys['ShiftLeft'];
         const speedMultiplier = isControl ? 2.0 : 1.0;
@@ -177,6 +178,19 @@ class FreeFly {
         this.camera.position.x += this.velocity.x * deltaTime;
         this.camera.position.y += this.velocity.y * deltaTime;
         this.camera.position.z += this.velocity.z * deltaTime;
+
+
+        if (this.swimView) {
+            this.limits = {
+                x: { min: -5, max: 5 },
+                y: { min: 0.5, max: 5 },
+                z: { min: -5, max: 5 }
+            };
+
+            this.camera.position.x = Math.max(this.limits.x.min, Math.min(this.limits.x.max, this.camera.position.x));
+            this.camera.position.y = Math.max(this.limits.y.min, Math.min(this.limits.y.max, this.camera.position.y));
+            this.camera.position.z = Math.max(this.limits.z.min, Math.min(this.limits.z.max, this.camera.position.z));
+        }
     }
 
     setMoveSpeed(speed) { this.moveSpeed = speed; }
@@ -202,4 +216,4 @@ class FreeFly {
     }
 }
 
-export { FreeFly };
+export { MoveCamera };
