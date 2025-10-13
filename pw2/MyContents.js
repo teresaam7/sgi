@@ -105,8 +105,7 @@ class MyContents  {
      * 
      */
     update() {
-        
-        
+
     }
 
 }
