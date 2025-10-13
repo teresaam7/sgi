@@ -34,6 +34,9 @@ class MyGuiInterface  {
             'diffuse color': this.contents.diffusePlaneColor,
             'specular color': this.contents.specularPlaneColor,
         };
+        const viewFolder = this.datgui.addFolder( 'View' );
+        viewFolder.add(this.contents, 'wireframe').name("wireframe").onChange( (value) => { this.contents.updateWireframe(value) } );
+
 
         // adds a folder to the gui interface for the plane
         const planeFolder = this.datgui.addFolder( 'Plane' );

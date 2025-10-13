@@ -14,6 +14,7 @@ class MyContents  {
     constructor(app) {
         this.app = app
         this.axis = null
+        this.wireframe = false
 
         // plane related attributes
         this.diffusePlaneColor = "#00ffff"
@@ -72,6 +73,19 @@ class MyContents  {
             this.app.scene.add(this.world)
         }
     }
+
+    updateWireframe(value) {
+        this.wireframe = value
+        this.planeMaterial.wireframe = this.wireframe
+        if (this.world) {
+            this.world.traverse((child) => {
+                if (child.isMesh && child.material) {
+                    child.material.wireframe = this.wireframe
+                }
+            })
+        }
+    }
+    
     
     /**
      * updates the diffuse plane color and the material
