@@ -73,18 +73,29 @@ class UnderwaterWorld extends THREE.Object3D {
 
         // Populate fish
         const fishColors = [0xffcc33, 0x33ccff, 0xff6699, 0x99ff66, 0xffffff];
+        const lodDistances = [0, 5]; // isto aqui secalhar depois ajustamos pus 5 pa testar
+
         for (let i = 0; i < fishCount; i++) {
-            const fish = new Fish({
-                bodyLength: 0.18 + Math.random() * 0.15,
-                color: fishColors[Math.floor(Math.random() * fishColors.length)],
+            const lod = new THREE.LOD();
+            const color = fishColors[Math.floor(Math.random() * fishColors.length)];
+            const bodyLength = 0.18 + Math.random() * 0.15;
+            
+            const detailedFish = new Fish({
+                bodyLength: bodyLength,
+                color: color,
             });
-            fish.position.set(
+            lod.addLevel(detailedFish, lodDistances[0]);
+            
+            const simpleFish = Fish.createSimpleLOD(color, bodyLength, 0.15, 0.1);
+            lod.addLevel(simpleFish, lodDistances[1]);
+            
+            lod.position.set(
                 (Math.random() - 0.5) * spread,
                 0.8 + Math.random() * 1.5,
                 (Math.random() - 0.5) * spread
             );
-            fish.rotation.y = Math.random() * Math.PI * 2;
-            this.fishGroup.add(fish);
+            lod.rotation.y = Math.random() * Math.PI * 2;
+            this.fishGroup.add(lod);
         }
         
 

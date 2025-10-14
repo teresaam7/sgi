@@ -28,7 +28,7 @@ class Fish extends THREE.Object3D {
 
         const fishMaterial = new THREE.MeshPhongMaterial(materialOptions);
 
-        
+
         const bodyGeometry = this.createBodyGeometry(bodyLength, bodyHeight, bodyWidth);
         const body = new THREE.Mesh(bodyGeometry, fishMaterial);
         this.add(body);
@@ -182,6 +182,15 @@ class Fish extends THREE.Object3D {
             normals[i + 1] = normal.y;
             normals[i + 2] = normal.z;
         }
+    }
+
+    static createSimpleLOD(color = 0xff6600, bodyLength = this.bodyLength, bodyHeight = this.bodyHeight, bodyWidth = this.bodyWidth) {
+        const geometry = new THREE.BoxGeometry(bodyLength, bodyHeight, bodyWidth);
+        const material = new THREE.MeshPhongMaterial({
+            color: color,
+            shininess: 70
+        });
+        return new THREE.Mesh(geometry, material);
     }
 }
 
