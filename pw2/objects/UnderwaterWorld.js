@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { TerrainSegment } from './TerrainSegment.js';
 import { Rock } from './Rock.js';
-import { Coral } from './Coral.js';import { Fish } from './Fish.js';
+import { Coral } from './Coral.js';
+import { Fish } from './Fish.js';
 import { Bubble } from './Bubble.js';
 
 class UnderwaterWorld extends THREE.Object3D {
@@ -74,7 +75,7 @@ class UnderwaterWorld extends THREE.Object3D {
         const fishColors = [0xffcc33, 0x33ccff, 0xff6699, 0x99ff66, 0xffffff];
         for (let i = 0; i < fishCount; i++) {
             const fish = new Fish({
-                size: 0.18 + Math.random() * 0.15,
+                bodyLength: 0.18 + Math.random() * 0.15,
                 color: fishColors[Math.floor(Math.random() * fishColors.length)],
             });
             fish.position.set(
