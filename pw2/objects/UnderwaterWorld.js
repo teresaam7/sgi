@@ -59,9 +59,29 @@ class UnderwaterWorld extends THREE.Object3D {
         }
 
         // Populate corals
+        const stochasticRules = {
+            'X': [
+                { prob: 0.55, rule: 'F&[+X]F[-X]^X' },
+                { prob: 0.25, rule: 'F[+X][-X]FX' },
+                { prob: 0.15, rule: 'F&[+X]X' },
+                { prob: 0.05, rule: 'F' }
+            ],
+            'F': [
+                { prob: 0.7, rule: 'FF' },
+                { prob: 0.2, rule: 'F' },
+                { prob: 0.1, rule: 'F[+F][-F]' }
+            ]
+        };
+        const axiom = 'X';
+
         for (let i = 0; i < coralCount; i++) {
-            const height = 0.5 + Math.random() * 1.0;
-            const coral = new Coral({ height, color: 0xff7f50 });
+            const coral = new Coral({
+                iterations: 3 + Math.floor(Math.random() * 3),
+                rules: stochasticRules,
+                axiom: axiom,
+                color: 0xff9966
+            });
+
             coral.position.set(
                 (Math.random() - 0.5) * spread,
                 0,
