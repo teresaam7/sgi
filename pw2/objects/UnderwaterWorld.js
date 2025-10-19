@@ -29,6 +29,8 @@ class UnderwaterWorld extends THREE.Object3D {
 
         this.add(this.terrainGroup, this.rocksGroup, this.coralsGroup, this.fishGroup, this.bubblesGroup);
 
+        const lodDistances = [0, 5]; // isto aqui secalhar depois ajustamos pus 5 pa testar
+
         // Populate terrain
         for (let i = 0; i < terrainCount; i++) {
             const seg = new TerrainSegment({
@@ -75,25 +77,32 @@ class UnderwaterWorld extends THREE.Object3D {
         const axiom = 'X';
 
         for (let i = 0; i < coralCount; i++) {
-            const coral = new Coral({
-                iterations: 3 + Math.floor(Math.random() * 3),
+            const lod = new THREE.LOD();
+            const color = 0xff9966;
+            const iterations = 3 + Math.floor(Math.random() * 3);
+            
+            const detailedCoral = new Coral({
+                iterations: iterations,
                 rules: stochasticRules,
                 axiom: axiom,
-                color: 0xff9966
+                color: color
             });
-
-            coral.position.set(
+            lod.addLevel(detailedCoral, lodDistances[0]);
+            
+            const simpleCoral = Coral.createSimpleLOD(detailedCoral.actualHeight);
+            lod.addLevel(simpleCoral, lodDistances[1]);
+            
+            lod.position.set(
                 (Math.random() - 0.5) * spread,
                 0,
                 (Math.random() - 0.5) * spread
             );
-            coral.rotation.y = Math.random() * Math.PI;
-            this.coralsGroup.add(coral);
+            lod.rotation.y = Math.random() * Math.PI;
+            this.coralsGroup.add(lod);
         }
 
         // Populate fish
         const fishColors = [0xffcc33, 0x33ccff, 0xff6699, 0x99ff66, 0xffffff];
-        const lodDistances = [0, 5]; // isto aqui secalhar depois ajustamos pus 5 pa testar
 
         for (let i = 0; i < fishCount; i++) {
             const lod = new THREE.LOD();

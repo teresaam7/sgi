@@ -68,6 +68,7 @@ class Coral extends THREE.Object3D {
 
         const branchMatrices = [];
         const coralMatrices = [];
+        let maxHeight = 0; 
 
         const axisX = new THREE.Vector3(1, 0, 0);
         const axisY = new THREE.Vector3(0, 1, 0);
@@ -84,6 +85,8 @@ class Coral extends THREE.Object3D {
                         .applyQuaternion(turtle.quaternion)
                         .multiplyScalar(this.branchLength);
                     turtle.position.add(forward);
+
+                    maxHeight = Math.max(maxHeight, turtle.position.y);
 
                     const instanceMatrix = new THREE.Matrix4();
                     const orientation = new THREE.Quaternion().setFromUnitVectors(axisY, forward.clone().normalize());
@@ -136,6 +139,8 @@ class Coral extends THREE.Object3D {
             }
         }
 
+        this.actualHeight = maxHeight * 0.5;
+
         // Coral skeleton (branches)
         const branchGeo = new THREE.CylinderGeometry(0.05, 0.05, 1, 6);
         branchGeo.translate(0, 0.5, 0);
@@ -159,7 +164,21 @@ class Coral extends THREE.Object3D {
         }
 
         this.scale.setScalar(0.5);
-        this.position.y = -2;
+    }
+
+    static createSimpleLOD(height) {
+        const geometry = new THREE.CylinderGeometry(0.05, 0.05, height, 6);
+        geometry.translate(0, height / 2, 0); 
+        
+        const material = new THREE.MeshStandardMaterial({
+            color: 0xD2691E,
+            metalness: 0.05,
+            roughness: 0.9
+        });
+        
+        const cylinder = new THREE.Mesh(geometry, material);
+        
+        return cylinder;
     }
 }
 
