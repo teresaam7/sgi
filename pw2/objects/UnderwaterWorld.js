@@ -75,10 +75,12 @@ class UnderwaterWorld extends THREE.Object3D {
             ]
         };
         const axiom = 'X';
+        const coralColors = [0xC27AD2, 0x25E1F7, 0xFAD997, 0xA45DB6];
+
 
         for (let i = 0; i < coralCount; i++) {
             const lod = new THREE.LOD();
-            const color = 0xff9966;
+            const color = coralColors[Math.floor(Math.random() * coralColors.length)];
             const iterations = 3 + Math.floor(Math.random() * 3);
             
             const detailedCoral = new Coral({
@@ -89,7 +91,7 @@ class UnderwaterWorld extends THREE.Object3D {
             });
             lod.addLevel(detailedCoral, lodDistances[0]);
             
-            const simpleCoral = Coral.createSimpleLOD(detailedCoral.actualHeight);
+            const simpleCoral = Coral.createSimpleLOD(detailedCoral.actualHeight, color);
             lod.addLevel(simpleCoral, lodDistances[1]);
             
             lod.position.set(

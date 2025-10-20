@@ -22,9 +22,7 @@ class Coral extends THREE.Object3D {
 
      createMaterials() {
         this.materials = {
-            branch: new THREE.MeshStandardMaterial({color: 0xD2691E, metalness: 0.05, roughness: 0.9}),
-            polyp: new THREE.MeshStandardMaterial({color: this.color, metalness: 0, roughness: 0.7, 
-                                                          emissive: 0xFFAAAA, emissiveIntensity: 0.3})
+            branch: new THREE.MeshStandardMaterial({color: this.color, emissive: this.color, emissiveIntensity: 0.8, roughness: 0.6, metalness: 0.05})
         };
       }
     
@@ -166,14 +164,16 @@ class Coral extends THREE.Object3D {
         this.scale.setScalar(0.5);
     }
 
-    static createSimpleLOD(height) {
+    static createSimpleLOD(height, color) {
         const geometry = new THREE.CylinderGeometry(0.05, 0.05, height, 6);
         geometry.translate(0, height / 2, 0); 
         
         const material = new THREE.MeshStandardMaterial({
-            color: 0xD2691E,
-            metalness: 0.05,
-            roughness: 0.9
+            color: color,
+            emissive: color, 
+            emissiveIntensity: 0.8, 
+            roughness: 0.6, 
+            metalness: 0.05
         });
         
         const cylinder = new THREE.Mesh(geometry, material);
