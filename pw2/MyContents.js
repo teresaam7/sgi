@@ -17,7 +17,7 @@ class MyContents  {
         this.wireframe = false
 
         // plane related attributes
-        this.diffusePlaneColor = "#C2B280"
+        this.diffusePlaneColor = "#FFFFFF"
         this.specularPlaneColor = "#777777"
         this.planeShininess = 30
         this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, 
@@ -54,7 +54,36 @@ class MyContents  {
         
         // Create a Plane Mesh with basic material
         
-        let plane = new THREE.PlaneGeometry( 10, 10 );
+        let plane = new THREE.PlaneGeometry( 10, 10, 40, 40 );
+
+        //wave plane
+        const pos = plane.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i);
+            const y = pos.getY(i);
+            
+            const wave = Math.sin(x * 4) * 0.02 + Math.sin(y * 5) * 0.015 + Math.cos(x * 3 + y * 2) * 0.01;
+            
+            pos.setZ(i, wave + (Math.random() - 0.5) * 0.01);
+        }
+        plane.computeVertexNormals();
+
+        // Load sand texture
+        const textureLoader = new THREE.TextureLoader();
+        const sandTexture = textureLoader.load('textures/sand.jpg');
+        sandTexture.wrapS = THREE.RepeatWrapping;
+        sandTexture.wrapT = THREE.RepeatWrapping;
+        sandTexture.repeat.set(5, 5);
+
+        // Update plane material to use texture
+        this.planeMaterial = new THREE.MeshPhongMaterial({ 
+            map: sandTexture,
+            color: this.diffusePlaneColor, 
+            specular: this.specularPlaneColor, 
+            emissive: "#000000", 
+            shininess: this.planeShininess 
+        });
+
         this.planeMesh = new THREE.Mesh( plane, this.planeMaterial );
         this.planeMesh.rotation.x = -Math.PI / 2;
         this.planeMesh.position.y = -0;

@@ -13,6 +13,7 @@ class UnderwaterWorld extends THREE.Object3D {
         fishCount = 14,
         bubbleCount = 30,
         spread = 8,
+        plane_size = 10
     } = {}) {
         super();
 
@@ -29,19 +30,25 @@ class UnderwaterWorld extends THREE.Object3D {
 
         this.add(this.terrainGroup, this.rocksGroup, this.coralsGroup, this.fishGroup, this.bubblesGroup);
 
-        const lodDistances = [0, 5]; // isto aqui secalhar depois ajustamos pus 5 pa testar
+        const lodDistances = [0, 10]; // isto aqui secalhar depois ajustamos pus 5 pa testar
 
         // Populate terrain
         for (let i = 0; i < terrainCount; i++) {
+            const width = 2 + Math.random() * 2;
+            const depth = 2 + Math.random() * 2;
             const seg = new TerrainSegment({
-                width: 2 + Math.random() * 2,
-                depth: 2 + Math.random() * 2,
+                width: width,
+                depth: depth,
                 color: 0x355c45,
             });
+            
+            const maxX = (plane_size - width) / 2;
+            const maxZ = (plane_size - depth) / 2;
+            
             seg.position.set(
-                (Math.random() - 0.5) * spread,
+                (Math.random() - 0.5) * (plane_size - width),
                 0.001,
-                (Math.random() - 0.5) * spread
+                (Math.random() - 0.5) * (plane_size - depth)
             );
             seg.rotation.y = Math.random() * Math.PI;
             this.terrainGroup.add(seg);
@@ -49,14 +56,19 @@ class UnderwaterWorld extends THREE.Object3D {
 
         // Populate rocks
         for (let i = 0; i < rockCount; i++) {
-            const size = 0.3 + Math.random() * 0.7;
-            const rock = new Rock({ size, color: 0x6a6a6a });
-            rock.position.set(
-                (Math.random() - 0.5) * spread,
-                size / 2,
-                (Math.random() - 0.5) * spread
+            const size = 0.15 + Math.random() * 0.25;
+            const rock = new Rock({ size, color: 0x8b7d6b });
+            const x = (Math.random() - 0.5) * plane_size;
+            const z = (Math.random() - 0.5) * plane_size;
+            
+            const terrainHeight = Math.sin(x * 1.5) * Math.cos(z * 1.5) * 0.3 + Math.sin(x * 0.8) * 0.2;
+            
+            rock.position.set(x, terrainHeight + size * 0.4, z);
+            rock.rotation.set(
+                (Math.random() - 0.5) * 0.3,
+                Math.random() * Math.PI,
+                (Math.random() - 0.5) * 0.3
             );
-            rock.rotation.y = Math.random() * Math.PI;
             this.rocksGroup.add(rock);
         }
 
