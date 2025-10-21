@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 
 export const FishSpecies = {
-
     CLOWNFISH: {
         name: 'Clownfish',
         bodyLength: 0.30,
@@ -12,7 +11,6 @@ export const FishSpecies = {
         finSize: 0.12,
         pectoralFinSize: 0.10,
         color: 0xff4500,
-        //texturePath: 'textures/fish_clownfish.jpg',
         tags: ['tropical', 'small', 'round']
     },
 
@@ -26,7 +24,6 @@ export const FishSpecies = {
         finSize: 0,
         pectoralFinSize: 0.10,
         color: 0x1e90ff,
-       // texturePath: 'textures/fish_tang.jpg',
         tags: ['tropical', 'blue', 'oval']
     },
 
@@ -39,7 +36,6 @@ export const FishSpecies = {
         tailFinHeight: 0.06,
         finSize: 0.06,
         color: 0x2f4f4f,
-       // texturePath: 'textures/fish_swordfish.jpg',
         tags: ['elongated']
     },
 
@@ -52,7 +48,6 @@ export const FishSpecies = {
         tailFinHeight: 0.10,
         finSize: 0.10,
         color: 0x98fb98,
-       // texturePath: 'textures/fish_pufferfish.jpg',
         tags: ['tropical', 'round', 'spiky']
     }
 };
@@ -85,7 +80,7 @@ class Fish extends THREE.Object3D {
             pectoralFinSize = species.pectoralFinSize;
             color = species.color;
             if(species.texturePath){
-            texture = new THREE.TextureLoader().load(species.texturePath);
+                texture = new THREE.TextureLoader().load(species.texturePath);
             }
         }
         
@@ -105,11 +100,20 @@ class Fish extends THREE.Object3D {
 
         const fishMaterial = new THREE.MeshPhongMaterial(materialOptions);
 
+        this.skeleton = this.createSkeleton();
 
         const bodyGeometry = this.createBodyGeometry(bodyLength, bodyHeight, bodyWidth);
-        const body = new THREE.Mesh(bodyGeometry, fishMaterial);
-        this.add(body);
+        this.body = new THREE.SkinnedMesh(bodyGeometry, fishMaterial);
+        
+        const rootBone = this.skeleton.bones[0];
+        this.body.add(rootBone);
+        
+        // Bind skeleton to mesh
+        this.body.bind(this.skeleton);
+        
+        this.add(this.body);
 
+        // Fins 
         const dorsalFinGeometry = this.createDorsalFinGeometry(finSize);
         this.dorsalFin = new THREE.Mesh(dorsalFinGeometry, fishMaterial);
         this.dorsalFin.position.set(-bodyLength * 0.1, bodyHeight * 0.4, 0);
@@ -140,32 +144,59 @@ class Fish extends THREE.Object3D {
         this.add(this.lowerTailFin);
     }
 
+
+    createSkeleton() {
+        const bones = [];
+        // Bone 0: Head 
+        const headBone = new THREE.Bone();
+        headBone.position.set(this.bodyLength / 6, 0, 0);
+        bones.push(headBone);
+
+        // Bone 1: Middle 
+        const middleBone = new THREE.Bone();
+        middleBone.position.set(-this.bodyLength / 3, 0, 0);
+        bones.push(middleBone);
+
+        // Bone 2: Tail 
+        const tailBone = new THREE.Bone();
+        tailBone.position.set(-this.bodyLength / 2, 0, 0);
+        bones.push(tailBone);
+
+        headBone.add(middleBone);
+        middleBone.add(tailBone);
+
+        const skeleton = new THREE.Skeleton(bones);
+        
+        return skeleton;
+    }
+
     createBodyGeometry(length, height, width) {
         const geometry = new THREE.BufferGeometry();
         
+        // Vértices do corpo (mantendo a mesma estrutura, mas com mais pontos para melhor deformação)
         const vertices = new Float32Array([
             length/6, 0, 0,                             // 0: nose
             
-            0, height/2, 0,                             // 1:top
-            0, 0, width/2,                              //2:l
-            0, -height/2, 0,                            // 3:bot
-            0, 0, -width/2,                             // 4:r
+            0, height/2, 0,                             // 1: top
+            0, 0, width/2,                              // 2: left
+            0, -height/2, 0,                            // 3: bottom
+            0, 0, -width/2,                             // 4: right
             
-            -(length*5)/6, 0, 0,                        // 5:but
+            -(length*5)/6, 0, 0,                        // 5: tail base
         ]);
 
         const indices = [
-            // front 
-            0, 1, 2,    // top-l
-            0, 2, 3,    // bot-l
-            0, 3, 4,    // bot-r
-            0, 4, 1,    // top-r
+            // front faces
+            0, 1, 2,    // top-left
+            0, 2, 3,    // bottom-left
+            0, 3, 4,    // bottom-right
+            0, 4, 1,    // top-right
             
-            // back 
-            1, 5, 2,    // top-l
-            2, 5, 3,    // bot-l
-            3, 5, 4,    // bot-r
-            4, 5, 1,    // top-r
+            // back faces
+            1, 5, 2,    // top-left
+            2, 5, 3,    // bottom-left
+            3, 5, 4,    // bottom-right
+            4, 5, 1,    // top-right
         ];
 
         const uvs = new Float32Array([
@@ -185,6 +216,47 @@ class Fish extends THREE.Object3D {
         geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
         geometry.setIndex(indices);
 
+        // skin and weights
+        const skinIndices = [];
+        const skinWeights = [];
+        
+        const position = geometry.attributes.position;
+        const vertexCount = position.count;
+        const vertex = new THREE.Vector3();
+
+        const headPos = length / 6;
+        const middlePos = -length / 6;
+        const tailPos = -(length * 5) / 6;
+
+        for (let i = 0; i < vertexCount; i++) {
+            vertex.fromBufferAttribute(position, i);
+            const x = vertex.x;
+
+            let bone0 = 0, bone1 = 0, bone2 = 0;
+            let weight0 = 0, weight1 = 0, weight2 = 0;
+
+            if (x >= middlePos) {
+                const ratio = (x - middlePos) / (headPos - middlePos);
+                bone0 = 0;  // head bone
+                bone1 = 1;  // middle bone
+                weight0 = ratio;
+                weight1 = 1 - ratio;
+            } else {
+                const ratio = (x - tailPos) / (middlePos - tailPos);
+                bone0 = 1;  // middle bone
+                bone1 = 2;  // tail bone
+                weight0 = ratio;
+                weight1 = 1 - ratio;
+            }
+
+            // Cada vértice pode ter até 4 bones (usando 2 neste caso)
+            skinIndices.push(bone0, bone1, bone2, 0);
+            skinWeights.push(weight0, weight1, weight2, 0);
+        }
+
+        geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
+        geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
+
         return geometry;
     }
 
@@ -196,7 +268,7 @@ class Fish extends THREE.Object3D {
         const vertices = new Float32Array([
             0, 0, 0,                                              // 0: base 
             -tailFinLength * 0.5, 0, 0,                           // 1: mid point
-            -tailFinLength, tailFinHeight * 0.5 * yDirection, 0,  // 2:tip (up or down)
+            -tailFinLength, tailFinHeight * 0.5 * yDirection, 0,  // 2: tip
         ]);
 
         const indices = [
@@ -266,7 +338,6 @@ class Fish extends THREE.Object3D {
         
         const frontY = 0;  
         const backY = 0;
-
         
         const vertices = new Float32Array([
             frontX, frontY, 0,              // 0: base front
@@ -296,7 +367,6 @@ class Fish extends THREE.Object3D {
         return geometry;
     }
 
-    
     computeNormals(vertices, indices, normals) {
         for (let i = 0; i < normals.length; i++) {
             normals[i] = 0;
@@ -337,7 +407,7 @@ class Fish extends THREE.Object3D {
         }
     }
 
-    static createSimpleLOD(color = 0xff6600, bodyLength = this.bodyLength, bodyHeight = this.bodyHeight, bodyWidth = this.bodyWidth) {
+    static createSimpleLOD(color = 0xff6600, bodyLength = 0.35, bodyHeight = 0.15, bodyWidth = 0.1) {
         const geometry = new THREE.BoxGeometry(bodyLength, bodyHeight, bodyWidth);
         const material = new THREE.MeshPhongMaterial({
             color: color,
