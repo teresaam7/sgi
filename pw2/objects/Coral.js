@@ -1,18 +1,94 @@
 import * as THREE from 'three';
 
+
+export const CoralSpecies = {
+    STAGHORN: {
+        name: 'Staghorn',
+        rules: {
+            'X': [
+                { prob: 0.55, rule: 'F&[+X]F[-X]^X' },
+                { prob: 0.25, rule: 'F[+X][-X]FX' },
+                { prob: 0.15, rule: 'F&[+X]X' },
+                { prob: 0.05, rule: 'F' }
+            ],
+            'F': [
+                { prob: 0.7, rule: 'FF' },
+                { prob: 0.2, rule: 'F' },
+                { prob: 0.1, rule: 'F[+F][-F]' }
+            ]
+        },
+        axiom: 'X',
+        baseAngle: 30,
+        variableAngle: 8,
+        branchLength: 0.2,
+        lengthFactor: 0.7,
+        color: 0xD4AF37,
+        tags: ['staghorn']
+    },
+
+    FAN_LOWER: {
+    name: 'Fan_lower',
+    rules: {
+        'X': [
+            { prob: 0.5, rule: 'F[+X][-X]' },
+            { prob: 0.3, rule: 'FF[++X][--X]' },
+            { prob: 0.15, rule: 'FFF[+X][-X]' },
+            { prob: 0.05, rule: 'F' }
+        ],
+        'F': [
+            { prob: 0.9, rule: 'FF' },
+            { prob: 0.1, rule: 'F' }
+        ]
+    },
+    axiom: '[X][+X][++X][+++X][-X][--X][---X]',  
+    baseAngle: 18,       
+    variableAngle: 6,       
+    branchLength: 0.08,     
+    lengthFactor: 0.70,      
+    color: 0xFF7F50,
+    tags: ['fan']
+},
+    
+    
+FAN: {
+    name: 'Fan',
+    rules: {
+        'X': [
+            { prob: 0.6, rule: 'F[+X][-X]' },    
+            { prob: 0.3, rule: 'FF[++X][--X]' },   
+            { prob: 0.1, rule: 'FFF' }             
+        ],
+        'F': [
+            { prob: 1, rule: 'F' }
+        ]
+    },
+    axiom: '++++X----X++X--X+++X---X+X-X',  
+    baseAngle: 22,        
+    variableAngle: 5,        
+    branchLength: 0.14,      
+    lengthFactor: 0.90,    
+    color: 0xFF7900,
+    tags: ['fan']
+}
+
+};
+
+
 class Coral extends THREE.Object3D {
-    constructor({ iterations = 3, rules = {}, axiom = 'X', baseAngle = 30, variableAngle = 8, 
-                                  branchLength = 0.25, lengthFactor = 0.7, color = 0xFF7F50 } = {}) {
+    constructor({ species = CoralSpecies.STAGHORN, iterations = 3 } = {}) {
         super();
-        
+
+        this.speciesName = species.name;
+        this.tags = [...species.tags];
+
         this.iterations = iterations;
-        this.rules = rules;
-        this.axiom = axiom;
-        this.baseAngle = baseAngle * THREE.MathUtils.DEG2RAD;
-        this.variableAngle = variableAngle * THREE.MathUtils.DEG2RAD;
-        this.branchLength = branchLength;
-        this.lengthFactor = lengthFactor;
-        this.color = color;
+        this.rules = species.rules;
+        this.axiom = species.axiom;
+        this.baseAngle = species.baseAngle * THREE.MathUtils.DEG2RAD;
+        this.variableAngle = species.variableAngle * THREE.MathUtils.DEG2RAD;
+        this.branchLength = species.branchLength;
+        this.lengthFactor = species.lengthFactor;
+        this.color = species.color;
 
         this.materials = {};
         this.createMaterials();
@@ -43,7 +119,6 @@ class Coral extends THREE.Object3D {
 
 
     buildCoral() {
-        // Expand L-System string with rules for organic coral growth
         let currentString = this.axiom;
         for (let i = 0; i < this.iterations; i++) {
             let nextString = '';

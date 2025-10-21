@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { TerrainSegment } from './TerrainSegment.js';
 import { Rock } from './Rock.js';
-import { Coral } from './Coral.js';
+import { Coral, CoralSpecies } from './Coral.js';  
 import { Fish } from './Fish.js';
 import { Bubble } from './Bubble.js';
 
@@ -61,37 +61,21 @@ class UnderwaterWorld extends THREE.Object3D {
         }
 
         // Populate corals
-        const stochasticRules = {
-            'X': [
-                { prob: 0.55, rule: 'F&[+X]F[-X]^X' },
-                { prob: 0.25, rule: 'F[+X][-X]FX' },
-                { prob: 0.15, rule: 'F&[+X]X' },
-                { prob: 0.05, rule: 'F' }
-            ],
-            'F': [
-                { prob: 0.7, rule: 'FF' },
-                { prob: 0.2, rule: 'F' },
-                { prob: 0.1, rule: 'F[+F][-F]' }
-            ]
-        };
-        const axiom = 'X';
-        const coralColors = [0xC27AD2, 0x25E1F7, 0xFAD997, 0xA45DB6];
-
+        
+        const speciesArray = Object.values(CoralSpecies);
 
         for (let i = 0; i < coralCount; i++) {
             const lod = new THREE.LOD();
-            const color = coralColors[Math.floor(Math.random() * coralColors.length)];
+            const species = speciesArray[Math.floor(Math.random() * speciesArray.length)];
             const iterations = 3 + Math.floor(Math.random() * 3);
             
             const detailedCoral = new Coral({
-                iterations: iterations,
-                rules: stochasticRules,
-                axiom: axiom,
-                color: color
+                species: species,
+                iterations: iterations
             });
             lod.addLevel(detailedCoral, lodDistances[0]);
             
-            const simpleCoral = Coral.createSimpleLOD(detailedCoral.actualHeight, color);
+            const simpleCoral = Coral.createSimpleLOD(detailedCoral.actualHeight, species.color);
             lod.addLevel(simpleCoral, lodDistances[1]);
             
             lod.position.set(
