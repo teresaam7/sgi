@@ -1,17 +1,94 @@
 import * as THREE from 'three';
 
+export const FishSpecies = {
+
+    CLOWNFISH: {
+        name: 'Clownfish',
+        bodyLength: 0.30,
+        bodyHeight: 0.18,
+        bodyWidth: 0.15,  
+        tailFinLength: 0.12,
+        tailFinHeight: 0.15,
+        finSize: 0.12,
+        pectoralFinSize: 0.10,
+        color: 0xff4500,
+        //texturePath: 'textures/fish_clownfish.jpg',
+        tags: ['tropical', 'small', 'round']
+    },
+
+    TANG: {
+        name: 'Tang',
+        bodyLength: 0.45, 
+        bodyHeight: 0.30,
+        bodyWidth: 0.10,
+        tailFinLength: 0.08,
+        tailFinHeight: 0.20,
+        finSize: 0,
+        pectoralFinSize: 0.10,
+        color: 0x1e90ff,
+       // texturePath: 'textures/fish_tang.jpg',
+        tags: ['tropical', 'blue', 'oval']
+    },
+
+    SWORDFISH: {
+        name: 'swordfish',
+        bodyLength: 1, 
+        bodyHeight: 0.08,
+        bodyWidth: 0.08,
+        tailFinLength: 0.05,
+        tailFinHeight: 0.06,
+        finSize: 0.06,
+        color: 0x2f4f4f,
+       // texturePath: 'textures/fish_swordfish.jpg',
+        tags: ['elongated']
+    },
+
+    PUFFERFISH: {
+        name: 'Pufferfish',
+        bodyLength: 0.25,
+        bodyHeight: 0.25,
+        bodyWidth: 0.25,  
+        tailFinLength: 0.08,
+        tailFinHeight: 0.10,
+        finSize: 0.10,
+        color: 0x98fb98,
+       // texturePath: 'textures/fish_pufferfish.jpg',
+        tags: ['tropical', 'round', 'spiky']
+    }
+};
+
+
 class Fish extends THREE.Object3D {
     constructor({ 
+        species = null,
         bodyLength = 0.35,
         bodyHeight = 0.15,
         bodyWidth = 0.1,
         tailFinLength = 0.1,
         tailFinHeight = 0.15,
         finSize = 0.12,
+        pectoralFinSize = 0.1,
         color = 0xff6600,
         texture = null 
     } = {}) {
         super();
+        
+        if (species) {
+            this.speciesName = species.name;
+            this.tags = [...species.tags];
+            bodyLength = species.bodyLength;
+            bodyHeight = species.bodyHeight;
+            bodyWidth = species.bodyWidth;
+            tailFinLength = species.tailFinLength;
+            tailFinHeight = species.tailFinHeight;
+            finSize = species.finSize;
+            pectoralFinSize = species.pectoralFinSize;
+            color = species.color;
+            if(species.texturePath){
+            texture = new THREE.TextureLoader().load(species.texturePath);
+            }
+        }
+        
         this.bodyLength = bodyLength;
         this.bodyHeight = bodyHeight;
         this.bodyWidth = bodyWidth;
@@ -37,6 +114,20 @@ class Fish extends THREE.Object3D {
         this.dorsalFin = new THREE.Mesh(dorsalFinGeometry, fishMaterial);
         this.dorsalFin.position.set(-bodyLength * 0.1, bodyHeight * 0.4, 0);
         this.add(this.dorsalFin);
+
+        const pecturalFinGeometryL = this.createPectoralFinGeometry(finSize);
+        this.pecturalFinL = new THREE.Mesh(pecturalFinGeometryL, fishMaterial);
+        this.pecturalFinL.position.set(0, 0, bodyWidth * 0.5);
+        this.pecturalFinL.scale.set(0.5, 0.5, 1);
+        this.pecturalFinL.rotation.set(0, Math.PI / 6, Math.PI / 6);
+        this.add(this.pecturalFinL);
+
+        const pecturalFinGeometryR = this.createPectoralFinGeometry(finSize);
+        this.pecturalFinR = new THREE.Mesh(pecturalFinGeometryR, fishMaterial);
+        this.pecturalFinR.position.set(0, 0, -bodyWidth * 0.5);
+        this.pecturalFinR.scale.set(0.5, 0.5, 1);
+        this.pecturalFinR.rotation.set(0, -Math.PI / 6, Math.PI / 6);
+        this.add(this.pecturalFinR);
 
         const upperTailFinGeometry = this.createTailFinGeometry(tailFinLength, tailFinHeight, true);
         this.upperTailFin = new THREE.Mesh(upperTailFinGeometry, fishMaterial);
@@ -77,11 +168,21 @@ class Fish extends THREE.Object3D {
             4, 5, 1,    // top-r
         ];
 
+        const uvs = new Float32Array([
+            1, 0.5,     // 0: nose
+            0.5, 1,     // 1: top
+            0.5, 0.5,   // 2: left
+            0.5, 0,     // 3: bottom
+            0.5, 0.5,   // 4: right
+            0, 0.5,     // 5: tail
+        ]);
+
         const normals = new Float32Array(vertices.length);
         this.computeNormals(vertices, indices, normals);
 
         geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
         geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+        geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
         geometry.setIndex(indices);
 
         return geometry;
@@ -103,11 +204,18 @@ class Fish extends THREE.Object3D {
             0, 2, 1,  // back 
         ];
 
+        const uvs = new Float32Array([
+            1, 0.5,     // 0: base
+            0.5, 0.5,   // 1: mid
+            0, isUpper ? 1 : 0,  // 2: tip
+        ]);
+
         const normals = new Float32Array(vertices.length);
         this.computeNormals(vertices, indices, normals);
 
         geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
         geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+        geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
         geometry.setIndex(indices);
 
         return geometry;
@@ -133,11 +241,56 @@ class Fish extends THREE.Object3D {
             0, 2, 1,  // back 
         ];
 
+        const uvs = new Float32Array([
+            1, 0,       // 0: base front
+            0, 0,       // 1: base back
+            0.5, 1,     // 2: tip
+        ]);
+
         const normals = new Float32Array(vertices.length);
         this.computeNormals(vertices, indices, normals);
 
         geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
         geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+        geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+        geometry.setIndex(indices);
+
+        return geometry;
+    }
+
+    createPectoralFinGeometry(size) {
+        const geometry = new THREE.BufferGeometry();
+
+        const frontX = 0;
+        const backX = -size;
+        
+        const frontY = 0;  
+        const backY = 0;
+
+        
+        const vertices = new Float32Array([
+            frontX, frontY, 0,              // 0: base front
+            backX, backY, 0,                // 1: base back
+            -size * 0.5, size, 0,           // 2: tip
+        ]);
+
+        const indices = [
+            0, 1, 2,  // front 
+            0, 2, 1,  // back 
+        ];
+
+        const uvs = new Float32Array([
+            0, 0.5,     // 0: base
+            0.5, 0.3,   // 1: mid
+            1, 0,       // 2: tip
+        ]);
+
+        const normals = new Float32Array(vertices.length);
+        this.computeNormals(vertices, indices, normals);
+
+        geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+        geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+        geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
         geometry.setIndex(indices);
 
         return geometry;
