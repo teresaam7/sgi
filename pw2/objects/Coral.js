@@ -257,6 +257,18 @@ class Coral extends THREE.Object3D {
     }
 
     update(time) {
+        const waveAmplitude = 0.08;
+        const waveFrequency = 0.6;
+        const waveOffset = this.uuid.charCodeAt(0) * 0.1; 
+
+        const swayX = Math.sin(time * waveFrequency + waveOffset) * waveAmplitude;
+        const swayZ = Math.sin(time * waveFrequency * 0.7 + waveOffset + Math.PI / 3) * waveAmplitude * 0.6;
+        
+        this.rotation.x = swayX;
+        this.rotation.z = swayZ;
+        
+        const bob = Math.sin(time * waveFrequency * 0.5 + waveOffset) * 0.01;
+        this.position.y = bob;
     }
 }
 
