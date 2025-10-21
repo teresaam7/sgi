@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { TerrainSegment } from './TerrainSegment.js';
 import { Rock } from './Rock.js';
 import { Coral, CoralSpecies } from './Coral.js';  
-import { Fish } from './Fish.js';
+import { Fish, FishSpecies } from './Fish.js';
 import { Bubble } from './Bubble.js';
 
 class UnderwaterWorld extends THREE.Object3D {
@@ -74,11 +74,11 @@ class UnderwaterWorld extends THREE.Object3D {
 
         // Populate corals
         
-        const speciesArray = Object.values(CoralSpecies);
+        const coralSpeciesArray = Object.values(CoralSpecies);
 
         for (let i = 0; i < coralCount; i++) {
             const lod = new THREE.LOD();
-            const species = speciesArray[Math.floor(Math.random() * speciesArray.length)];
+            const species = coralSpeciesArray[Math.floor(Math.random() * coralSpeciesArray.length)];
             const iterations = 3 + Math.floor(Math.random() * 3);
             
             const detailedCoral = new Coral({
@@ -100,20 +100,18 @@ class UnderwaterWorld extends THREE.Object3D {
         }
 
         // Populate fish
-        const fishColors = [0xffcc33, 0x33ccff, 0xff6699, 0x99ff66, 0xffffff];
+        const fishSpeciesArray = Object.values(FishSpecies);
 
         for (let i = 0; i < fishCount; i++) {
             const lod = new THREE.LOD();
-            const color = fishColors[Math.floor(Math.random() * fishColors.length)];
-            const bodyLength = 0.18 + Math.random() * 0.15;
+            const species = fishSpeciesArray[Math.floor(Math.random() * fishSpeciesArray.length)];
             
             const detailedFish = new Fish({
-                bodyLength: bodyLength,
-                color: color,
+                species: species
             });
             lod.addLevel(detailedFish, lodDistances[0]);
             
-            const simpleFish = Fish.createSimpleLOD(color, bodyLength, 0.15, 0.1);
+            const simpleFish = Fish.createSimpleLOD(species.color, species.bodyLength, species.bodyHeight, species.bodyWidth);
             lod.addLevel(simpleFish, lodDistances[1]);
             
             lod.position.set(

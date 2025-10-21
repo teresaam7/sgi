@@ -1,7 +1,64 @@
 import * as THREE from 'three';
 
+export const FishSpecies = {
+
+    CLOWNFISH: {
+        name: 'Clownfish',
+        bodyLength: 0.30,
+        bodyHeight: 0.18,
+        bodyWidth: 0.15,  
+        tailFinLength: 0.12,
+        tailFinHeight: 0.15,
+        finSize: 0.12,
+        color: 0xff4500,
+        texturePath: 'textures/fish_clownfish.jpg',
+        tags: ['tropical', 'small', 'round']
+    },
+
+    TANG: {
+        name: 'Tang',
+        bodyLength: 0.45, 
+        bodyHeight: 0.30,
+        bodyWidth: 0.10,
+        tailFinLength: 0.08,
+        tailFinHeight: 0.20,
+        finSize: 0,
+        color: 0x1e90ff,
+       // texturePath: 'textures/fish_tang.jpg',
+        tags: ['tropical', 'blue', 'oval']
+    },
+
+    SWORDFISH: {
+        name: 'swordfish',
+        bodyLength: 1, 
+        bodyHeight: 0.08,
+        bodyWidth: 0.08,
+        tailFinLength: 0.05,
+        tailFinHeight: 0.06,
+        finSize: 0.06,
+        color: 0x2f4f4f,
+       // texturePath: 'textures/fish_swordfish.jpg',
+        tags: ['elongated']
+    },
+
+    PUFFERFISH: {
+        name: 'Pufferfish',
+        bodyLength: 0.25,
+        bodyHeight: 0.25,
+        bodyWidth: 0.25,  
+        tailFinLength: 0.08,
+        tailFinHeight: 0.10,
+        finSize: 0.10,
+        color: 0x98fb98,
+       // texturePath: 'textures/fish_pufferfish.jpg',
+        tags: ['tropical', 'round', 'spiky']
+    }
+};
+
+
 class Fish extends THREE.Object3D {
     constructor({ 
+        species = null,
         bodyLength = 0.35,
         bodyHeight = 0.15,
         bodyWidth = 0.1,
@@ -12,6 +69,22 @@ class Fish extends THREE.Object3D {
         texture = null 
     } = {}) {
         super();
+        
+        if (species) {
+            this.speciesName = species.name;
+            this.tags = [...species.tags];
+            bodyLength = species.bodyLength;
+            bodyHeight = species.bodyHeight;
+            bodyWidth = species.bodyWidth;
+            tailFinLength = species.tailFinLength;
+            tailFinHeight = species.tailFinHeight;
+            finSize = species.finSize;
+            color = species.color;
+            if(species.texturePath){
+            texture = new THREE.TextureLoader().load(species.texturePath);
+            }
+        }
+        
         this.bodyLength = bodyLength;
         this.bodyHeight = bodyHeight;
         this.bodyWidth = bodyWidth;
@@ -77,11 +150,21 @@ class Fish extends THREE.Object3D {
             4, 5, 1,    // top-r
         ];
 
+        const uvs = new Float32Array([
+            1, 0.5,     // 0: nose
+            0.5, 1,     // 1: top
+            0.5, 0.5,   // 2: left
+            0.5, 0,     // 3: bottom
+            0.5, 0.5,   // 4: right
+            0, 0.5,     // 5: tail
+        ]);
+
         const normals = new Float32Array(vertices.length);
         this.computeNormals(vertices, indices, normals);
 
         geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
         geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+        geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
         geometry.setIndex(indices);
 
         return geometry;
@@ -103,11 +186,18 @@ class Fish extends THREE.Object3D {
             0, 2, 1,  // back 
         ];
 
+        const uvs = new Float32Array([
+            1, 0.5,     // 0: base
+            0.5, 0.5,   // 1: mid
+            0, isUpper ? 1 : 0,  // 2: tip
+        ]);
+
         const normals = new Float32Array(vertices.length);
         this.computeNormals(vertices, indices, normals);
 
         geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
         geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+        geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
         geometry.setIndex(indices);
 
         return geometry;
@@ -133,11 +223,18 @@ class Fish extends THREE.Object3D {
             0, 2, 1,  // back 
         ];
 
+        const uvs = new Float32Array([
+            1, 0,       // 0: base front
+            0, 0,       // 1: base back
+            0.5, 1,     // 2: tip
+        ]);
+
         const normals = new Float32Array(vertices.length);
         this.computeNormals(vertices, indices, normals);
 
         geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
         geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+        geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
         geometry.setIndex(indices);
 
         return geometry;
