@@ -4,6 +4,8 @@ import { Rock } from './Rock.js';
 import { Coral, CoralSpecies } from './Coral.js';  
 import { Fish, FishSpecies } from './Fish.js';
 import { Bubble } from './Bubble.js';
+import { Seaweed, SeaweedSpecies } from './Seaweed.js';
+
 
 class UnderwaterWorld extends THREE.Object3D {
     constructor({
@@ -12,6 +14,7 @@ class UnderwaterWorld extends THREE.Object3D {
         coralCount = 10,
         fishCount = 14,
         bubbleCount = 30,
+        seaweedCount = 50,
         spread = 8,
         plane_size = 10
     } = {}) {
@@ -27,8 +30,10 @@ class UnderwaterWorld extends THREE.Object3D {
         this.fishGroup.name = 'FishGroup';
         this.bubblesGroup = new THREE.Group();
         this.bubblesGroup.name = 'BubblesGroup';
+        this.seaweedGroup = new THREE.Group();
+        this.seaweedGroup.name = 'SeaweedGroup';
 
-        this.add(this.terrainGroup, this.rocksGroup, this.coralsGroup, this.fishGroup, this.bubblesGroup);
+        this.add(this.terrainGroup, this.rocksGroup, this.coralsGroup, this.fishGroup, this.bubblesGroup, this.seaweedGroup);
 
         const lodDistances = [0, 10]; // isto aqui secalhar depois ajustamos pus 5 pa testar
 
@@ -137,7 +142,38 @@ class UnderwaterWorld extends THREE.Object3D {
             );
             this.bubblesGroup.add(bubble);
         }
+
+        // Populate seaweed
+        const seaweedSpeciesArray = Object.values(SeaweedSpecies);
+        for (let i = 0; i < seaweedCount; i++) {
+            const species = seaweedSpeciesArray[Math.floor(Math.random() * seaweedSpeciesArray.length)];
+            const seaweed = new Seaweed({ species });
+            
+            seaweed.position.set(
+                (Math.random() - 0.5) * spread,
+                0,
+                (Math.random() - 0.5) * spread
+            );
+            seaweed.rotation.y = Math.random() * Math.PI * 2;
+            
+            this.seaweedGroup.add(seaweed);
+        }
+
     }
+
+            update(time) {
+            // Update seaweed
+            this.seaweedGroup.children.forEach(seaweed => {
+                if (seaweed.update) seaweed.update(time);
+            });
+
+            // Update corals
+            this.coralsGroup.children.forEach(lod => {
+                lod.children.forEach(child => {
+                    if (child.update) child.update(time);
+                });
+            });
+        }
 }
 
 export { UnderwaterWorld };

@@ -255,6 +255,9 @@ class Coral extends THREE.Object3D {
         
         return cylinder;
     }
+
+    update(time) {
+    }
 }
 
 export { Coral };

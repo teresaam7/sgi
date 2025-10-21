@@ -158,6 +158,12 @@ class MyContents  {
                 }
             });
         }
+
+        const time = performance.now() * 0.001; 
+    
+        if (this.world) {
+            this.world.update(time);
+        }
     }
 
 }
