@@ -4,6 +4,7 @@ import { Rock } from './Rock.js';
 import { Coral, CoralSpecies } from './Coral.js';  
 import { Fish, FishSpecies } from './Fish.js';
 import { Bubble } from './Bubble.js';
+import { PathGenerator } from './KeyframeAnimation.js';
 import { Seaweed, SeaweedSpecies } from './Seaweed.js';
 import { LODManager, LODLevels } from '../LODManager.js';
 
@@ -35,6 +36,10 @@ class UnderwaterWorld extends THREE.Object3D {
 
         this.add(this.terrainGroup, this.rocksGroup, this.coralsGroup, this.fishGroup, this.bubblesGroup, this.seaweedGroup);
 
+        // Store animation mixers for fish
+        this.fishMixers = [];
+
+        const lodDistances = [0, 10];
         this.lodManager = new LODManager();
 
         // Populate terrain
@@ -113,6 +118,7 @@ class UnderwaterWorld extends THREE.Object3D {
 
         // Populate fish
         const fishSpeciesArray = Object.values(FishSpecies);
+        const pathTypes = ['circular', 'figureEight'];
 
         for (let i = 0; i < fishCount; i++) {
             const lod = new THREE.LOD();
@@ -122,21 +128,94 @@ class UnderwaterWorld extends THREE.Object3D {
                 species: species
             });
             lod.addLevel(detailedFish, LODLevels.HIGH);
+            detailedFish.traverse(child => {
+                if (child.isMesh) child.frustumCulled = false;
+            });
             
             const simpleFish = Fish.createSimpleLOD(species.color, species.bodyLength, species.bodyHeight, species.bodyWidth);
             lod.addLevel(simpleFish, LODLevels.LOW);
+            if (simpleFish && simpleFish.isMesh) simpleFish.frustumCulled = false;
+            lod.frustumCulled = false;
             
-            lod.position.set(
-                (Math.random() - 0.5) * spread,
-                0.8 + Math.random() * 1.5,
-                (Math.random() - 0.5) * spread
+            let pathData;
+            const pathType = pathTypes[i % pathTypes.length];
+            const center = new THREE.Vector3(
+                (Math.random() - 0.5) * spread * 0.5,
+                1.0 + Math.random() * 1.0,
+                (Math.random() - 0.5) * spread * 0.5
             );
+            
+            switch(pathType) {
+                case 'circular':
+                    const radius = 2 + Math.random() * 2;
+                    pathData = PathGenerator.circular(
+                        center,
+                        radius,
+                        0,
+                        8 + Math.floor(Math.random() * 4),
+                        Math.random() * Math.PI * 2
+                    );
+                    break;
+                    
+                case 'figureEight':
+                    pathData = PathGenerator.figureEight(
+                        center,
+                        2 + Math.random(),
+                        2 + Math.random(),
+                        0,
+                        16
+                    );
+                    break;
+                    
+                case 'spiral':
+                    pathData = PathGenerator.spiral(
+                        center,
+                        1 + Math.random(),
+                        3 + Math.random(),
+                        -0.5,
+                        12
+                    );
+                    break;
+                    
+                case 'randomWander':
+                default:
+                    pathData = PathGenerator.randomWander(
+                        new THREE.Vector3(spread * 0.8, 0, spread * 0.8),
+                        6 + Math.floor(Math.random() * 4),
+                        1.0 + Math.random() * 1.0
+                    );
+                    break;
+            }
+            
+            const duration = 10 + Math.random() * 10; 
+            const clip = PathGenerator.createAnimationClip(`fish_${i}_path`, pathData, duration);
+            
+            const mixer = new THREE.AnimationMixer(lod);
+            const action = mixer.clipAction(clip);
+            action.play();
+            
+            if (pathData.positionValues.length >= 3) {
+                lod.position.set(
+                    pathData.positionValues[0],
+                    pathData.positionValues[1],
+                    pathData.positionValues[2]
+                );
+            }
+            if (pathData.rotationValues.length >= 4) {
+                lod.quaternion.set(
+                    pathData.rotationValues[0],
+                    pathData.rotationValues[1],
+                    pathData.rotationValues[2],
+                    pathData.rotationValues[3]
+                );
+            }
+            
+            this.fishMixers.push(mixer);
             lod.rotation.y = Math.random() * Math.PI * 2;
             
             this.fishGroup.add(lod);
             this.lodManager.register(lod);
         }
-        
 
         // Populate bubbles
         for (let i = 0; i < bubbleCount; i++) {
@@ -194,6 +273,12 @@ class UnderwaterWorld extends THREE.Object3D {
 
     dispose() {
         this.lodManager.clear();
+    }
+    
+    updateFishAnimations(deltaTime) {
+        this.fishMixers.forEach(mixer => {
+            mixer.update(deltaTime);
+        });
     }
 }
 
