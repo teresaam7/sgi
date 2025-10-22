@@ -337,13 +337,47 @@ class Fish extends THREE.Object3D {
         }
     }
 
-    static createSimpleLOD(color = 0xff6600, bodyLength = this.bodyLength, bodyHeight = this.bodyHeight, bodyWidth = this.bodyWidth) {
-        const geometry = new THREE.BoxGeometry(bodyLength, bodyHeight, bodyWidth);
+
+    static createSimpleLOD(color = 0xff6600, bodyLength = 0.35, bodyHeight = 0.15, bodyWidth = 0.1) {
+        const group = new THREE.Group();
+        
+        const bodyGeometry = new THREE.BufferGeometry();
+        const bodyVertices = new Float32Array([
+            bodyLength/2, 0, 0,                    // nose
+            -bodyLength/2, bodyHeight/2, 0,        // top back
+            -bodyLength/2, -bodyHeight/2, 0,       // bottom back
+        ]);
+        const bodyIndices = [0, 1, 2, 0, 2, 1];
+        
+        bodyGeometry.setAttribute('position', new THREE.BufferAttribute(bodyVertices, 3));
+        bodyGeometry.setIndex(bodyIndices);
+        bodyGeometry.computeVertexNormals();
+        
         const material = new THREE.MeshPhongMaterial({
             color: color,
-            shininess: 70
+            shininess: 70,
+            side: THREE.DoubleSide
         });
-        return new THREE.Mesh(geometry, material);
+        
+        const bodyMesh = new THREE.Mesh(bodyGeometry, material);
+        group.add(bodyMesh);
+        
+        const tailGeometry = new THREE.BufferGeometry();
+        const tailVertices = new Float32Array([
+            -bodyLength/2, 0, 0,                   // base
+            -bodyLength * 0.8, bodyHeight/3, 0,     // top fin
+            -bodyLength * 0.8, -bodyHeight/3, 0,   //bottom fin
+        ]);
+        const tailIndices = [0, 1, 2, 0, 2, 1];
+        
+        tailGeometry.setAttribute('position', new THREE.BufferAttribute(tailVertices, 3));
+        tailGeometry.setIndex(tailIndices);
+        tailGeometry.computeVertexNormals();
+        
+        const tailMesh = new THREE.Mesh(tailGeometry, material);
+        group.add(tailMesh);
+        
+        return group;
     }
 }
 
