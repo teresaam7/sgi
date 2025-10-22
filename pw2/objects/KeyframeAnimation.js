@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+const { VectorKeyframeTrack, QuaternionKeyframeTrack } = THREE;
 
 class PathGenerator {
     static circular(center, radius, height, numPoints = 8, startAngle = 0) {
@@ -84,9 +85,7 @@ class PathGenerator {
             times.push(t);
             positionValues.push(current.x, current.y, current.z);
             
-            // Calculate direction to next point
             const direction = new THREE.Vector3().subVectors(next, current).normalize();
-            // Quaternion from +X to direction
             if (typeof prevQuat === 'undefined') prevQuat = null;
             let quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), direction);
             if (prevQuat && quat.dot(prevQuat) < 0) quat.set(-quat.x, -quat.y, -quat.z, -quat.w);
@@ -109,7 +108,6 @@ class PathGenerator {
             const angle = t * Math.PI * 4; // 2 full rotations
             const radius = startRadius + (endRadius - startRadius) * t;
             
-            // Position
             const x = center.x + Math.cos(angle) * radius;
             const z = center.z + Math.sin(angle) * radius;
             const y = center.y + height + t * 2;
@@ -117,7 +115,6 @@ class PathGenerator {
             times.push(t);
             positionValues.push(x, y, z);
             
-            // Rotation - tangent to spiral
             const dr = (endRadius - startRadius) / numPoints;
             const dx = -Math.sin(angle) * radius * 4 * Math.PI / numPoints + Math.cos(angle) * dr;
             const dz = Math.cos(angle) * radius * 4 * Math.PI / numPoints + Math.sin(angle) * dr;
@@ -134,20 +131,11 @@ class PathGenerator {
     
   
     static createAnimationClip(name, pathData, duration) {
-        const positionKF = new THREE.KeyframeTrack(
-            '.position',
-            pathData.times.map(t => t * duration),
-            pathData.positionValues,
-            THREE.InterpolateSmooth
-        );
-        
-        const rotationKF = new THREE.KeyframeTrack(
-            '.quaternion',
-            pathData.times.map(t => t * duration),
-            pathData.rotationValues,
-            THREE.InterpolateLinear
-        );
-        
+        const times = pathData.times.map(t => t * duration);
+
+        const positionKF = new VectorKeyframeTrack('.position', times, pathData.positionValues, THREE.InterpolateSmooth);
+        const rotationKF = new QuaternionKeyframeTrack('.quaternion', times, pathData.rotationValues, THREE.InterpolateLinear);
+
         return new THREE.AnimationClip(name, duration, [positionKF, rotationKF]);
     }
 }
