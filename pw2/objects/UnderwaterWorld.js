@@ -3,6 +3,7 @@ import { TerrainSegment } from './TerrainSegment.js';
 import { Rock } from './Rock.js';
 import { Coral, CoralSpecies } from './Coral.js';  
 import { Fish, FishSpecies } from './Fish.js';
+import { Jellyfish, JellyfishSpecies } from './Jellyfish.js';
 import { Bubble } from './Bubble.js';
 import { PathGenerator } from './KeyframeAnimation.js';
 import { Seaweed, SeaweedSpecies } from './Seaweed.js';
@@ -14,6 +15,7 @@ class UnderwaterWorld extends THREE.Object3D {
         rockCount = 12,
         coralCount = 10,
         fishCount = 14,
+        jellyfishCount = 2,
         bubbleCount = 30,
         seaweedCount = 50,
         spread = 8,
@@ -29,12 +31,14 @@ class UnderwaterWorld extends THREE.Object3D {
         this.coralsGroup.name = 'CoralsGroup';
         this.fishGroup = new THREE.Group();
         this.fishGroup.name = 'FishGroup';
+        this.jellyfishGroup = new THREE.Group();
+        this.jellyfishGroup.name = 'JellyfishGroup';
         this.bubblesGroup = new THREE.Group();
         this.bubblesGroup.name = 'BubblesGroup';
         this.seaweedGroup = new THREE.Group();
         this.seaweedGroup.name = 'SeaweedGroup';
 
-        this.add(this.terrainGroup, this.rocksGroup, this.coralsGroup, this.fishGroup, this.bubblesGroup, this.seaweedGroup);
+        this.add(this.terrainGroup, this.rocksGroup, this.coralsGroup, this.fishGroup, this.jellyfishGroup, this.bubblesGroup, this.seaweedGroup);
 
         // Store animation mixers for fish
         this.fishMixers = [];
@@ -83,7 +87,6 @@ class UnderwaterWorld extends THREE.Object3D {
         }
 
         // Populate corals
-
         const coralSpeciesArray = Object.values(CoralSpecies);
 
         for (let i = 0; i < coralCount; i++) {
@@ -114,7 +117,6 @@ class UnderwaterWorld extends THREE.Object3D {
             this.coralsGroup.add(lod);
             this.lodManager.register(lod);
         }
-
 
         // Populate fish
         const fishSpeciesArray = Object.values(FishSpecies);
@@ -194,28 +196,48 @@ class UnderwaterWorld extends THREE.Object3D {
             this.seaweedGroup.add(seaweed);
         }
 
+        // Populate jellyfish
+        const jellyfishSpeciesArray = Object.values(JellyfishSpecies);
+        for (let i = 0; i < jellyfishCount; i++) {
+            const species = jellyfishSpeciesArray[Math.floor(Math.random() * jellyfishSpeciesArray.length)];
+            const jellyfish = new Jellyfish({ species: species });
+            
+            jellyfish.position.set(
+                (Math.random() - 0.5) * spread * 0.6,
+                1.5 + Math.random() * 1.0,
+                (Math.random() - 0.5) * spread * 0.6
+            );
+            jellyfish.rotation.y = Math.random() * Math.PI * 2;
+            
+            this.jellyfishGroup.add(jellyfish);
+        }
     }
 
     update(time, camera) {
-
         if (camera) {
             this.lodManager.updateAll(camera);
         }
+        
         // Update seaweed
         this.seaweedGroup.children.forEach(seaweed => {
             if (seaweed.update) seaweed.update(time);
         });
 
+        // Update jellyfish
+        this.jellyfishGroup.children.forEach(jellyfish => {
+            if (jellyfish.animate) jellyfish.animate(time / 1000);
+        });
+
         // Update corals
         this.coralsGroup.children.forEach(lod => {
-        if (lod.isLOD) {
-            const visibleLevel = lod.getCurrentLevel();
-            const child = lod.levels[visibleLevel]?.object;
-            if (child && child.update) {
-                child.update(time);
+            if (lod.isLOD) {
+                const visibleLevel = lod.getCurrentLevel();
+                const child = lod.levels[visibleLevel]?.object;
+                if (child && child.update) {
+                    child.update(time);
+                }
             }
-        }
-    });
+        });
     }
 
     dispose() {
