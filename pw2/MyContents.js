@@ -11,11 +11,9 @@ class MyContents  {
         this.diffusePlaneColor = "#FFFFFF"
         this.specularPlaneColor = "#777777"
         this.planeShininess = 30
-        this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, 
-            specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
+        this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
         this.world = null
         
-        // Clock for animation timing
         this.clock = new THREE.Clock();
     }
 
@@ -111,6 +109,10 @@ class MyContents  {
     update() {
         const deltaTime = this.clock.getDelta();
         
+        if (this.world && this.world.updateFishAnimations) {
+            this.world.updateFishAnimations(deltaTime);
+        }
+        
         // Update LOD
         if (this.world && this.world.fishGroup && this.app.activeCamera) {
             const camera = this.app.activeCamera.camera ?? this.app.activeCamera;
@@ -119,7 +121,6 @@ class MyContents  {
                 if (lod.isLOD) {
                     lod.update(camera);
                     
-                    // Animate the fish skeleton if it exists
                     lod.levels.forEach(level => {
                         if (level.object && level.object.animate) {
                             level.object.animate(deltaTime);
@@ -129,10 +130,9 @@ class MyContents  {
             });
         }
         
-        // Alternative: If fish objects are stored differently, traverse and animate
         if (this.world) {
             this.world.traverse((child) => {
-                if (child.animate && typeof child.animate === 'function') {
+                if (child.animate && typeof child.animate === 'function' && !child.isLOD) {
                     child.animate(deltaTime);
                 }
             });
