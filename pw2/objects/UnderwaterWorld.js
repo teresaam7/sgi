@@ -128,9 +128,14 @@ class UnderwaterWorld extends THREE.Object3D {
                 species: species
             });
             lod.addLevel(detailedFish, LODLevels.HIGH);
+            detailedFish.traverse(child => {
+                if (child.isMesh) child.frustumCulled = false;
+            });
             
             const simpleFish = Fish.createSimpleLOD(species.color, species.bodyLength, species.bodyHeight, species.bodyWidth);
             lod.addLevel(simpleFish, LODLevels.LOW);
+            if (simpleFish && simpleFish.isMesh) simpleFish.frustumCulled = false;
+            lod.frustumCulled = false;
             
             let pathData;
             const pathType = pathTypes[i % pathTypes.length];
