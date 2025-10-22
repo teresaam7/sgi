@@ -1,27 +1,26 @@
 import * as THREE from 'three';
-
 export const JellyfishSpecies = {
-    MOON_JELLY: {
-        name: 'Moon Jellyfish',
-        bellRadius: 0.3,
-        bellHeight: 0.25,
-        tentacleCount: 8,
-        tentacleLength: 0.8,
-        color: 0x9eb3d4,
-        glowColor: 0x6fa8dc,
-        glowIntensity: 1.5,
-        tags: ['bioluminescent', 'translucent']
-    },
     BOX_JELLY: {
         name: 'Box Jellyfish',
         bellRadius: 0.25,
         bellHeight: 0.3,
-        tentacleCount: 4,
+        tentacleCount: 7,
         tentacleLength: 1.2,
-        color: 0xb8e6f0,
-        glowColor: 0x00ffff,
-        glowIntensity: 2.0,
+        color: 0x00eaff,
+        glowColor: 0x00bfff, 
+        glowIntensity: 2.5,
         tags: ['bioluminescent', 'dangerous']
+    },
+    FLUORESCENT_PURPLE: {
+        name: 'Purple Jellyfish',
+        bellRadius: 0.28,
+        bellHeight: 0.22,
+        tentacleCount: 10,
+        tentacleLength: 1.0,
+        color: 0xc800ff,
+        glowColor: 0xe040ff, 
+        glowIntensity: 2.2,
+        tags: ['bioluminescent', 'fluorescent', 'purple']
     }
 };
 
@@ -57,31 +56,27 @@ class Jellyfish extends THREE.Object3D {
         this.animationTime = 0;
         this.glowIntensity = glowIntensity;
 
-        // Material translúcido para o corpo
         const bellMaterial = new THREE.MeshPhongMaterial({
             color: color,
             transparent: true,
             opacity: 0.6,
-            shininess: 100,
-            side: THREE.DoubleSide,
-            emissive: glowColor,
-            emissiveIntensity: 0.3
+            side: THREE.DoubleSide
         });
 
-        // Material para os tentáculos
+        this._loadShaders(color, glowColor, bellMaterial);
+
+        this.bellMaterial = bellMaterial;
+
         const tentacleMaterial = new THREE.MeshPhongMaterial({
             color: color,
             transparent: true,
             opacity: 0.7,
             shininess: 50,
             side: THREE.DoubleSide,
-            skinning: true
         });
 
-        // Criar o sino (bell) da alforreca
         this.createBell(bellRadius, bellHeight, bellMaterial);
 
-        // Criar tentáculos com esqueleto
         this.tentacles = [];
         this.tentacleBones = [];
         
@@ -102,13 +97,11 @@ class Jellyfish extends THREE.Object3D {
             this.add(tentacle.mesh);
         }
 
-        // Adicionar luz neon
         const pointLight = new THREE.PointLight(glowColor, glowIntensity, 3);
         pointLight.position.set(0, -bellHeight * 0.3, 0);
         this.add(pointLight);
         this.glowLight = pointLight;
 
-        // Luz ambiente suave para a alforreca
         const ambientGlow = new THREE.PointLight(glowColor, glowIntensity * 0.5, 2);
         ambientGlow.position.set(0, bellHeight * 0.2, 0);
         this.add(ambientGlow);
@@ -116,10 +109,8 @@ class Jellyfish extends THREE.Object3D {
     }
 
     createBell(radius, height, material) {
-        // Criar geometria do sino usando SphereGeometry modificada
         const geometry = new THREE.SphereGeometry(radius, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.6);
         
-        // Achatar a parte inferior
         const positions = geometry.attributes.position;
         for (let i = 0; i < positions.count; i++) {
             const y = positions.getY(i);
@@ -139,39 +130,48 @@ class Jellyfish extends THREE.Object3D {
     }
 
     createSkinnedTentacle(length, material, offsetX, offsetZ) {
-        const segments = 6;
+        const segments = 8;
+        const sides = 6;
         const geometry = new THREE.BufferGeometry();
         
         const vertices = [];
         const indices = [];
         const uvs = [];
         
-        // Criar vértices do tentáculo (cilindro fino)
-        const thickness = 0.02;
+        const lengthVariation = 0.7 + Math.random() * 0.6; 
+        const actualLength = length * lengthVariation;
+        const baseThickness = 0.015 + Math.random() * 0.015; 
+        
+        const curvatureX = (Math.random() - 0.5) * 0.3;
+        const curvatureZ = (Math.random() - 0.5) * 0.3;
+        
         for (let i = 0; i <= segments; i++) {
-            const y = -i * (length / segments);
             const t = i / segments;
-            const currentThickness = thickness * (1 - t * 0.5); // Afinar na ponta
+            const y = -i * (actualLength / segments);
             
-            // 4 vértices por segmento (forma quadrada simplificada)
-            vertices.push(currentThickness, y, 0);
-            vertices.push(0, y, currentThickness);
-            vertices.push(-currentThickness, y, 0);
-            vertices.push(0, y, -currentThickness);
+            const curve = Math.sin(t * Math.PI) * 0.5;
+            const xCurve = curvatureX * curve;
+            const zCurve = curvatureZ * curve;
             
-            // UVs
-            for (let j = 0; j < 4; j++) {
-                uvs.push(j / 4, t);
+            const thicknessFactor = Math.pow(1 - t, 1.5);
+            const currentThickness = baseThickness * thicknessFactor;
+            
+            for (let j = 0; j < sides; j++) {
+                const angle = (j / sides) * Math.PI * 2;
+                const x = Math.cos(angle) * currentThickness + xCurve;
+                const z = Math.sin(angle) * currentThickness + zCurve;
+                
+                vertices.push(x, y, z);
+                uvs.push(j / sides, t);
             }
         }
 
-        // Criar índices para faces
         for (let i = 0; i < segments; i++) {
-            const base = i * 4;
-            const next = (i + 1) * 4;
+            const base = i * sides;
+            const next = (i + 1) * sides;
             
-            for (let j = 0; j < 4; j++) {
-                const j1 = (j + 1) % 4;
+            for (let j = 0; j < sides; j++) {
+                const j1 = (j + 1) % sides;
                 indices.push(base + j, next + j, next + j1);
                 indices.push(base + j, next + j1, base + j1);
             }
@@ -185,13 +185,12 @@ class Jellyfish extends THREE.Object3D {
         geometry.setIndex(indices);
         geometry.computeVertexNormals();
 
-        // Criar ossos para o tentáculo
         const bones = [];
-        const boneCount = 5;
+        const boneCount = 6;
         
         for (let i = 0; i < boneCount; i++) {
             const bone = new THREE.Bone();
-            bone.position.y = i === 0 ? 0 : -(length / (boneCount - 1));
+            bone.position.y = i === 0 ? 0 : -(actualLength / (boneCount - 1));
             
             if (i === 0) {
                 bones.push(bone);
@@ -201,17 +200,15 @@ class Jellyfish extends THREE.Object3D {
             }
         }
 
-        // Skin weights e indices
         const skinIndices = [];
         const skinWeights = [];
         
-        const vertexCount = (segments + 1) * 4;
         for (let i = 0; i <= segments; i++) {
             const t = i / segments;
             const boneIndex = Math.min(Math.floor(t * (boneCount - 1)), boneCount - 2);
             const boneWeight = (t * (boneCount - 1)) - boneIndex;
             
-            for (let j = 0; j < 4; j++) {
+            for (let j = 0; j < sides; j++) {
                 skinIndices.push(boneIndex, boneIndex + 1, 0, 0);
                 skinWeights.push(1 - boneWeight, boneWeight, 0, 0);
             }
@@ -225,43 +222,85 @@ class Jellyfish extends THREE.Object3D {
         skinnedMesh.add(bones[0]);
         skinnedMesh.bind(skeleton);
         
-        skinnedMesh.position.set(offsetX, -this.bellHeight * 0.8, offsetZ);
+        skinnedMesh.position.set(offsetX, -this.bellHeight * 0.3, offsetZ);
 
         return {
             mesh: skinnedMesh,
             bones: bones,
             skeleton: skeleton,
-            phaseOffset: Math.random() * Math.PI * 2
+            phaseOffset: Math.random() * Math.PI * 2,
+            baseRotationOffset: Math.random() * 0.3 - 0.15,
+            curvatureX: curvatureX,
+            curvatureZ: curvatureZ
         };
+    }
+
+    async _loadShaders(color, glowColor, placeholderMaterial) {
+        try {
+            const base = new URL('../shaders/', import.meta.url);
+            const vertUrl = new URL('jellyfish.vert.glsl', base).href;
+            const fragUrl = new URL('jellyfish.frag.glsl', base).href;
+
+            const [vRes, fRes] = await Promise.all([fetch(vertUrl), fetch(fragUrl)]);
+            if (!vRes.ok || !fRes.ok) throw new Error('Failed to fetch shader files');
+
+            const [vertex, fragment] = await Promise.all([vRes.text(), fRes.text()]);
+
+            const shaderMaterial = new THREE.ShaderMaterial({
+                transparent: true,
+                side: THREE.DoubleSide,
+                uniforms: {
+                    uTime: { value: 0 },
+                    uColor: { value: new THREE.Color(color) },
+                    uGlowColor: { value: new THREE.Color(glowColor) }
+                },
+                vertexShader: vertex,
+                fragmentShader: fragment
+            });
+
+            if (this.bell) {
+                this.bell.material.dispose();
+                this.bell.material = shaderMaterial;
+            }
+            this.bellMaterial = shaderMaterial;
+        } catch (err) {
+            console.warn('Jellyfish: could not load external shaders; keeping placeholder material.', err);
+        }
     }
 
     animate(deltaTime) {
         this.animationTime += deltaTime;
+        if (this.bellMaterial && this.bellMaterial.uniforms && this.bellMaterial.uniforms.uTime) {
+            this.bellMaterial.uniforms.uTime.value = this.animationTime;
+        }
 
-        // Animar o sino (pulsação suave)
         const bellPulse = Math.sin(this.animationTime * 2) * 0.05 + 1;
         if (this.bell) {
             this.bell.scale.set(bellPulse, 1 / bellPulse, bellPulse);
         }
 
-        // Animar tentáculos
         this.tentacles.forEach((tentacle, index) => {
-            const { bones, phaseOffset } = tentacle;
-            const frequency = 3.0;
+            const { bones, phaseOffset, baseRotationOffset, curvatureX, curvatureZ } = tentacle;
+            const frequency = 2.5 + Math.sin(phaseOffset) * 0.5;
             const basePhase = this.animationTime * frequency + phaseOffset;
             
             bones.forEach((bone, boneIndex) => {
                 if (boneIndex > 0) {
-                    const amplitude = 0.15 * (boneIndex / bones.length);
-                    const phase = basePhase + boneIndex * 0.5;
+                    const depthFactor = boneIndex / bones.length;
+                    const amplitude = 0.25 * depthFactor;
+                    const phase = basePhase + boneIndex * 0.8;
                     
-                    bone.rotation.x = Math.sin(phase) * amplitude;
-                    bone.rotation.z = Math.cos(phase + Math.PI / 2) * amplitude * 0.5;
+                    const wave1 = Math.sin(phase) * amplitude;
+                    const wave2 = Math.cos(phase * 0.7 + Math.PI / 3) * amplitude * 0.6;
+                    
+                    bone.rotation.x = wave1 + baseRotationOffset * depthFactor;
+                    bone.rotation.z = wave2 + curvatureZ * depthFactor * 0.3;
+                    
+                    bone.rotation.y = Math.sin(phase * 0.5) * 0.1 * depthFactor;
                 }
             });
         });
 
-        // Animar intensidade da luz (pulsação)
         const glowPulse = Math.sin(this.animationTime * 2) * 0.3 + 1;
         if (this.glowLight) {
             this.glowLight.intensity = this.glowIntensity * glowPulse;
@@ -281,13 +320,11 @@ class Jellyfish extends THREE.Object3D {
             side: THREE.DoubleSide
         });
         
-        // Sino simplificado
         const bellGeometry = new THREE.ConeGeometry(bellRadius, bellHeight, 8);
         const bell = new THREE.Mesh(bellGeometry, material);
         bell.rotation.x = Math.PI;
         group.add(bell);
         
-        // Tentáculos simplificados (linhas)
         const tentacleGeometry = new THREE.BufferGeometry();
         const vertices = new Float32Array([
             0, 0, 0,
