@@ -136,8 +136,13 @@ class MyContents  {
                     child.animate(deltaTime);
                 }
             });
+        const time = performance.now() * 0.001; 
+        const camera = this.app.activeCamera?.camera ?? this.app.activeCamera;
+
+        if (this.world) {
+            this.world.update(time, camera);
         }
     }
-}
+}}
 
 export { MyContents };

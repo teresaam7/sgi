@@ -239,6 +239,15 @@ class Coral extends THREE.Object3D {
         this.scale.setScalar(0.5);
     }
 
+    static createMediumLOD(species, iterations) {
+        const mediumCoral = new Coral({
+            species: species,
+            iterations: iterations
+        });
+        
+        return mediumCoral;
+    }
+
     static createSimpleLOD(height, color) {
         const geometry = new THREE.CylinderGeometry(0.05, 0.05, height, 6);
         geometry.translate(0, height / 2, 0); 
@@ -254,6 +263,21 @@ class Coral extends THREE.Object3D {
         const cylinder = new THREE.Mesh(geometry, material);
         
         return cylinder;
+    }
+
+    update(time) {
+        const waveAmplitude = 0.08;
+        const waveFrequency = 0.6;
+        const waveOffset = this.uuid.charCodeAt(0) * 0.1; 
+
+        const swayX = Math.sin(time * waveFrequency + waveOffset) * waveAmplitude;
+        const swayZ = Math.sin(time * waveFrequency * 0.7 + waveOffset + Math.PI / 3) * waveAmplitude * 0.6;
+        
+        this.rotation.x = swayX;
+        this.rotation.z = swayZ;
+        
+        const bob = Math.sin(time * waveFrequency * 0.5 + waveOffset) * 0.01;
+        this.position.y = bob;
     }
 }
 
