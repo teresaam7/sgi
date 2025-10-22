@@ -148,21 +148,11 @@ class MyContents  {
      * 
      */
     update() {
-        // update LOD 
-        if (this.world && this.world.fishGroup && this.app.activeCamera) {
-            const camera = this.app.activeCamera.camera ?? this.app.activeCamera;
-            
-            this.world.fishGroup.children.forEach(lod => {
-                if (lod.isLOD) {
-                    lod.update(camera);
-                }
-            });
-        }
-
         const time = performance.now() * 0.001; 
-    
+        const camera = this.app.activeCamera?.camera ?? this.app.activeCamera;
+
         if (this.world) {
-            this.world.update(time);
+            this.world.update(time, camera);
         }
     }
 

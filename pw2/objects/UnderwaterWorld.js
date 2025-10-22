@@ -5,7 +5,7 @@ import { Coral, CoralSpecies } from './Coral.js';
 import { Fish, FishSpecies } from './Fish.js';
 import { Bubble } from './Bubble.js';
 import { Seaweed, SeaweedSpecies } from './Seaweed.js';
-
+import { LODManager, LODLevels } from '../LODManager.js';
 
 class UnderwaterWorld extends THREE.Object3D {
     constructor({
@@ -35,7 +35,7 @@ class UnderwaterWorld extends THREE.Object3D {
 
         this.add(this.terrainGroup, this.rocksGroup, this.coralsGroup, this.fishGroup, this.bubblesGroup, this.seaweedGroup);
 
-        const lodDistances = [0, 10]; // isto aqui secalhar depois ajustamos pus 5 pa testar
+        this.lodManager = new LODManager();
 
         // Populate terrain
         for (let i = 0; i < terrainCount; i++) {
@@ -78,7 +78,7 @@ class UnderwaterWorld extends THREE.Object3D {
         }
 
         // Populate corals
-        
+
         const coralSpeciesArray = Object.values(CoralSpecies);
 
         for (let i = 0; i < coralCount; i++) {
@@ -90,10 +90,14 @@ class UnderwaterWorld extends THREE.Object3D {
                 species: species,
                 iterations: iterations
             });
-            lod.addLevel(detailedCoral, lodDistances[0]);
+            lod.addLevel(detailedCoral, LODLevels.HIGH);
             
-            const simpleCoral = Coral.createSimpleLOD(detailedCoral.actualHeight, species.color);
-            lod.addLevel(simpleCoral, lodDistances[1]);
+            const mediumIterations = Math.max(1, iterations - 1);
+            const mediumCoral = Coral.createMediumLOD(species, mediumIterations);
+            lod.addLevel(mediumCoral, LODLevels.MEDIUM);
+            
+            const simpleCoral = Coral.createSimpleLOD(mediumCoral.actualHeight, species.color);
+            lod.addLevel(simpleCoral, LODLevels.LOW);
             
             lod.position.set(
                 (Math.random() - 0.5) * spread,
@@ -101,8 +105,11 @@ class UnderwaterWorld extends THREE.Object3D {
                 (Math.random() - 0.5) * spread
             );
             lod.rotation.y = Math.random() * Math.PI;
+            
             this.coralsGroup.add(lod);
+            this.lodManager.register(lod);
         }
+
 
         // Populate fish
         const fishSpeciesArray = Object.values(FishSpecies);
@@ -114,10 +121,10 @@ class UnderwaterWorld extends THREE.Object3D {
             const detailedFish = new Fish({
                 species: species
             });
-            lod.addLevel(detailedFish, lodDistances[0]);
+            lod.addLevel(detailedFish, LODLevels.HIGH);
             
             const simpleFish = Fish.createSimpleLOD(species.color, species.bodyLength, species.bodyHeight, species.bodyWidth);
-            lod.addLevel(simpleFish, lodDistances[1]);
+            lod.addLevel(simpleFish, LODLevels.LOW);
             
             lod.position.set(
                 (Math.random() - 0.5) * spread,
@@ -125,7 +132,9 @@ class UnderwaterWorld extends THREE.Object3D {
                 (Math.random() - 0.5) * spread
             );
             lod.rotation.y = Math.random() * Math.PI * 2;
+            
             this.fishGroup.add(lod);
+            this.lodManager.register(lod);
         }
         
 
@@ -161,19 +170,31 @@ class UnderwaterWorld extends THREE.Object3D {
 
     }
 
-            update(time) {
-            // Update seaweed
-            this.seaweedGroup.children.forEach(seaweed => {
-                if (seaweed.update) seaweed.update(time);
-            });
+    update(time, camera) {
 
-            // Update corals
-            this.coralsGroup.children.forEach(lod => {
-                lod.children.forEach(child => {
-                    if (child.update) child.update(time);
-                });
-            });
+        if (camera) {
+            this.lodManager.updateAll(camera);
         }
+        // Update seaweed
+        this.seaweedGroup.children.forEach(seaweed => {
+            if (seaweed.update) seaweed.update(time);
+        });
+
+        // Update corals
+        this.coralsGroup.children.forEach(lod => {
+        if (lod.isLOD) {
+            const visibleLevel = lod.getCurrentLevel();
+            const child = lod.levels[visibleLevel]?.object;
+            if (child && child.update) {
+                child.update(time);
+            }
+        }
+    });
+    }
+
+    dispose() {
+        this.lodManager.clear();
+    }
 }
 
 export { UnderwaterWorld };

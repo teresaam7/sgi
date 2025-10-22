@@ -239,6 +239,15 @@ class Coral extends THREE.Object3D {
         this.scale.setScalar(0.5);
     }
 
+    static createMediumLOD(species, iterations) {
+        const mediumCoral = new Coral({
+            species: species,
+            iterations: iterations
+        });
+        
+        return mediumCoral;
+    }
+
     static createSimpleLOD(height, color) {
         const geometry = new THREE.CylinderGeometry(0.05, 0.05, height, 6);
         geometry.translate(0, height / 2, 0); 
