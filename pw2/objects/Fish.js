@@ -276,7 +276,7 @@ class Fish extends THREE.Object3D {
     animate(deltaTime) {
         if (!this.bones) return;
         
-        this.animationTime += deltaTime * 2.5;
+        this.animationTime += deltaTime * 1.5;
         
         const frequency = 4.0;
         const headAmplitude = 0.03;      
