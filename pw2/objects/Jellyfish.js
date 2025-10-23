@@ -312,17 +312,19 @@ class Jellyfish extends THREE.Object3D {
 
     static createSimpleLOD(color = 0x9eb3d4, bellRadius = 0.3, bellHeight = 0.25) {
         const group = new THREE.Group();
-        
+
         const material = new THREE.MeshPhongMaterial({
             color: color,
             transparent: true,
             opacity: 0.6,
             side: THREE.DoubleSide
         });
-        
-        const bellGeometry = new THREE.ConeGeometry(bellRadius, bellHeight, 8);
+
+        const bellGeometry = new THREE.SphereGeometry(bellRadius, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5);
         const bell = new THREE.Mesh(bellGeometry, material);
-        bell.rotation.x = Math.PI;
+        const yScale = Math.max(0.01, bellHeight / bellRadius);
+        bell.scale.set(1, yScale, 1);
+        bell.position.y = -Math.abs(bellHeight) * 0.02;
         group.add(bell);
         
         const tentacleGeometry = new THREE.BufferGeometry();

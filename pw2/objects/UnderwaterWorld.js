@@ -196,20 +196,32 @@ class UnderwaterWorld extends THREE.Object3D {
             this.seaweedGroup.add(seaweed);
         }
 
-        // Populate jellyfish
+        // Populate jellyfish 
         const jellyfishSpeciesArray = Object.values(JellyfishSpecies);
         for (let i = 0; i < jellyfishCount; i++) {
             const species = jellyfishSpeciesArray[Math.floor(Math.random() * jellyfishSpeciesArray.length)];
-            const jellyfish = new Jellyfish({ species: species });
-            
-            jellyfish.position.set(
+
+            const lod = new THREE.LOD();
+
+            const detailedJelly = new Jellyfish({ species: species });
+            lod.addLevel(detailedJelly, LODLevels.HIGH);
+            detailedJelly.traverse(child => { if (child.isMesh) child.frustumCulled = false; });
+
+            const simpleJelly = Jellyfish.createSimpleLOD(species.color, species.bellRadius, species.bellHeight);
+            lod.addLevel(simpleJelly, LODLevels.LOW);
+            if (simpleJelly && simpleJelly.isMesh) simpleJelly.frustumCulled = false;
+
+            lod.frustumCulled = false;
+
+            lod.position.set(
                 (Math.random() - 0.5) * spread * 0.6,
                 1.5 + Math.random() * 1.0,
                 (Math.random() - 0.5) * spread * 0.6
             );
-            jellyfish.rotation.y = Math.random() * Math.PI * 2;
-            
-            this.jellyfishGroup.add(jellyfish);
+            lod.rotation.y = Math.random() * Math.PI * 2;
+
+            this.jellyfishGroup.add(lod);
+            this.lodManager.register(lod);
         }
     }
 
