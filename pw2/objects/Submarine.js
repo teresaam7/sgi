@@ -13,6 +13,7 @@ class Submarine extends THREE.Object3D {
     
     createMaterials() {
         this.materials = {
+            body: new THREE.MeshStandardMaterial({color: 0x888888, metalness: 0.7, roughness: 0.3}),
             glass: new THREE.MeshPhysicalMaterial({color: 0x1e90ff, transparent: true, opacity: 0.4, 
                                 metalness: 0.1, roughness: 0.1, transmission: 0.6, thickness: 0.5}),
 
@@ -22,6 +23,30 @@ class Submarine extends THREE.Object3D {
             screw: new THREE.MeshStandardMaterial({color: 0x404040, metalness: 0.9, roughness: 0.3}),
         };
     }
+
+    buildBody() {
+        // Main body - horizontal capsule 
+        const frontBodyGeometry = new THREE.CylinderGeometry(1.2, 1, 4, 32);
+        const frontBody = new THREE.Mesh(frontBodyGeometry, this.materials.body);
+        frontBody.rotation.z = Math.PI / 2;
+        frontBody.position.x = 1;
+        this.add(frontBody);
+
+        const rearBodyGeometry = new THREE.CylinderGeometry(0.6, 1.2, 2, 32);
+        const rearBody = new THREE.Mesh(rearBodyGeometry, this.materials.body);
+        rearBody.rotation.z = Math.PI / 2;
+        rearBody.position.x = -2;
+        this.add(rearBody);
+        
+        // Front sphere cap
+        const frontCapGeometry = new THREE.SphereGeometry(1, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2); 
+        const frontCap = new THREE.Mesh(frontCapGeometry, this.materials.glass);
+        frontCap.position.x = 3;
+        frontCap.scale.set(1, 1.25, 1);
+        frontCap.rotation.z = -Math.PI / 2;
+        this.add(frontCap);
+    }
+
 
     buildScrew(x, y, windowGroup) {
         // Body
@@ -45,6 +70,7 @@ class Submarine extends THREE.Object3D {
         slot.position.set(x, y, 0.16);
         windowGroup.add(slot);
     }
+
 
     buildSmallWindow() {
         const windowGroup = new THREE.Group();
@@ -88,36 +114,10 @@ class Submarine extends THREE.Object3D {
     buildSubmarine() {
         this.createMaterials();
 
+        this.buildBody();
+
         this.buildSmallWindow();
-        
-        // Main body - horizontal capsule 
-        const bodyMaterial = new THREE.MeshStandardMaterial({ 
-        color: 0x888888,
-        metalness: 0.7,
-        roughness: 0.3
-        });
-        
-        // Center cylinder
-        const bodyGeometry = new THREE.CylinderGeometry(0.5, 0.5, 3, 16);
-        const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
-        body.rotation.z = Math.PI / 2;
-        this.add(body);
-        
-        // Front sphere cap
-        const frontCap = new THREE.Mesh(
-        new THREE.SphereGeometry(0.5, 16, 16),
-        bodyMaterial
-        );
-        frontCap.position.x = 1.5;
-        this.add(frontCap);
-        
-        // Rear sphere cap
-        const rearCap = new THREE.Mesh(
-        new THREE.SphereGeometry(0.5, 16, 16),
-        bodyMaterial
-        );
-        rearCap.position.x = -1.5;
-        this.add(rearCap);
+    
 
         // Hatch - vertical cylinder
         const hatchGeometry = new THREE.CylinderGeometry(0.3, 0.3, 0.8, 8);
