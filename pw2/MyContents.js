@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MyAxis } from './MyAxis.js';
 import { UnderwaterWorld } from './objects/UnderwaterWorld.js';
+import { Submarine } from './objects/Submarine.js';
 
 class MyContents  {
     constructor(app) {
@@ -77,6 +78,9 @@ class MyContents  {
             })
             this.app.scene.add(this.world)
         }
+
+        const submarine = new Submarine();
+        this.app.scene.add(submarine);
     }
 
     updateWireframe(value) {

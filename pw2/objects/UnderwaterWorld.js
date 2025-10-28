@@ -5,8 +5,8 @@ import { Coral, CoralSpecies } from './Coral.js';
 import { Fish, FishSpecies } from './Fish.js';
 import { Jellyfish, JellyfishSpecies } from './Jellyfish.js';
 import { Bubble } from './Bubble.js';
-import { PathGenerator } from './KeyframeAnimation.js';
 import { Seaweed, SeaweedSpecies } from './Seaweed.js';
+import { PathGenerator } from './KeyframeAnimation.js';
 import { LODManager, LODLevels } from '../LODManager.js';
 
 class UnderwaterWorld extends THREE.Object3D {
