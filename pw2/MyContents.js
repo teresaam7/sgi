@@ -87,6 +87,11 @@ class MyContents  {
                 fishCount: 14,
                 bubbleCount: 30,
                 spread: 8,
+                // Fish school parameters
+                enableFishSchool: true,  // Muda para false se tiveres problemas
+                schoolSize: 20,
+                schoolCenter: new THREE.Vector3(3, 2, -3),
+                schoolRadius: 3
             })
             this.app.scene.add(this.world)
         }
