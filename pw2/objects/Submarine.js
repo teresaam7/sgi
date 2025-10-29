@@ -39,34 +39,42 @@ class Submarine extends THREE.Object3D {
         this.add(backBody);
         
         // Front window
+        const window = this.buildBigWindow();
+        this.add(window);
+    }
+
+    buildBigWindow() {
+        const windowGroup = new THREE.Group();
+
         const frontWindowGeometry = new THREE.SphereGeometry(1, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2); 
         const frontWindow = new THREE.Mesh(frontWindowGeometry, this.materials.glass);
         frontWindow.position.x = 3;
         frontWindow.scale.set(1, 1.25, 1);
         frontWindow.rotation.z = -Math.PI / 2;
-        this.add(frontWindow);
+        windowGroup.add(frontWindow);
 
-        this.buildFrontWindowRing();
+        this.buildFrontWindowRing(windowGroup);
+        return windowGroup;
     }
 
-    buildFrontWindowRing() { 
+    buildFrontWindowRing(windowGroup) { 
         // Front window ring
         const outerRingGeometry = new THREE.RingGeometry(1, 1.1, 64);
         const outerRing = new THREE.Mesh(outerRingGeometry, this.materials.ring);
         outerRing.position.x = 3.05;
         outerRing.rotation.y = Math.PI / 2;
         outerRing.rotation.z = -Math.PI / 2;
-        this.add(outerRing);
+        windowGroup.add(outerRing);
         const outerRing2 = new THREE.Mesh(outerRingGeometry, this.materials.ring);
         outerRing2.position.x = 2.95;
         outerRing2.rotation.y = -Math.PI / 2;
-        this.add(outerRing2);
+        windowGroup.add(outerRing2);
 
         const borderGeometry = new THREE.CylinderGeometry(1.1, 1.1, 0.15, 64, 1, false);
         const border = new THREE.Mesh(borderGeometry, this.materials.ringBorder);
         border.position.x = 3;
         border.rotation.z = Math.PI / 2;
-        this.add(border);
+        windowGroup.add(border);
 
         const screwPositions = 12;
         const screwRadius = 1.1;
@@ -84,7 +92,7 @@ class Submarine extends THREE.Object3D {
             screw.lookAt(new THREE.Vector3(3, 0, 0));
             screw.rotateY(Math.PI); 
 
-            this.add(screw);
+            windowGroup.add(screw);
         }
     }
 
@@ -114,7 +122,6 @@ class Submarine extends THREE.Object3D {
 
         return screwGroup;
     }
-
 
 
     buildSmallWindow(x, y, z, scale) {
@@ -162,6 +169,7 @@ class Submarine extends THREE.Object3D {
         this.add(windowGroup);
     }
 
+
     buildUpperSide() {
         const upperSideGroup = new THREE.Group();
 
@@ -184,6 +192,40 @@ class Submarine extends THREE.Object3D {
         this.add(upperSideGroup);
     }
 
+
+    buildPeriscope() {
+        const periscopeGroup = new THREE.Group();
+
+        // Hatch
+        const hatchGeometry = new THREE.CylinderGeometry(0.2, 0.2, 0.2, 8);
+        const hatch = new THREE.Mesh(hatchGeometry, this.materials.ring);
+        hatch.scale.set(0.3, 0.3, 0.3);
+        periscopeGroup.add(hatch);
+
+        // Periscope - L-shaped tube
+        const periscopeBottomGeometry = new THREE.CylinderGeometry(0.08, 0.02, 0.4, 8);
+        const periscopeBottom = new THREE.Mesh(periscopeBottomGeometry, this.materials.body);
+        periscopeBottom.position.set(-0.04, 0.22, 0);
+        periscopeBottom.rotation.z = Math.PI / 14;
+        periscopeGroup.add(periscopeBottom);
+
+        const periscopeTopGeometry = new THREE.CylinderGeometry(0.14, 0.08, 0.6, 8);
+        const periscopeTop = new THREE.Mesh(periscopeTopGeometry, this.materials.body);
+        periscopeTop.position.set(0.125, 0.5, 0);
+        periscopeTop.rotation.z = -Math.PI / 2 + Math.PI / 10;
+        periscopeGroup.add(periscopeTop);
+
+        const window = this.buildBigWindow();
+        window.position.set(-0.01, 0.45, 0);
+        window.rotation.z = Math.PI / 10;
+        window.scale.set(0.15, 0.15, 0.15);
+        periscopeGroup.add(window);
+        
+
+        periscopeGroup.position.set(2.05, 1.8, 0);
+        this.add(periscopeGroup);
+    }
+
     
     buildSubmarine() {
         this.createMaterials();
@@ -195,45 +237,9 @@ class Submarine extends THREE.Object3D {
         this.buildSmallWindow(1.9, 0, 1.11, 0.2);
 
         this.buildUpperSide();
+        this.buildSmallWindow(2.05, 1.35, 0.42, 0.1);
+        this.buildPeriscope();
 
-        // Hatch - vertical cylinder
-        const hatchGeometry = new THREE.CylinderGeometry(0.3, 0.3, 0.8, 8);
-        const hatchMaterial = new THREE.MeshStandardMaterial({ 
-        color: 0x666666,
-        metalness: 0.7,
-        roughness: 0.3
-        });
-        const hatch = new THREE.Mesh(hatchGeometry, hatchMaterial);
-        hatch.position.set(0, 0.9, 0);
-        this.add(hatch);
-
-        // Periscope - L-shaped tube
-        const periscopeVertical = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.08, 0.08, 1.2, 8),
-        new THREE.MeshStandardMaterial({ color: 0x555555 })
-        );
-        periscopeVertical.position.set(0, 1.6, 0);
-        this.add(periscopeVertical);
-
-        const periscopeHorizontal = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.08, 0.08, 0.6, 8),
-        new THREE.MeshStandardMaterial({ color: 0x555555 })
-        );
-        periscopeHorizontal.rotation.z = Math.PI / 2;
-        periscopeHorizontal.position.set(0.3, 2.2, 0);
-        this.add(periscopeHorizontal);
-
-        // Periscope lens
-        const lens = new THREE.Mesh(
-        new THREE.SphereGeometry(0.12, 8, 8),
-        new THREE.MeshStandardMaterial({ 
-            color: 0x000000,
-            metalness: 0.9,
-            roughness: 0.1
-        })
-        );
-        lens.position.set(0.6, 2.2, 0);
-        this.add(lens);
 
         this.position.set(0.8, 0.98, -0.6);
         //this.scale.set(1.5, 1.5, 1.5);
