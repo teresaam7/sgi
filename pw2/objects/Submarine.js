@@ -1,13 +1,24 @@
 import * as THREE from 'three';
 
 class Submarine extends THREE.Object3D {
-    constructor() {
+    constructor(camera) {
         super();
-  
         this.materials = {};
 
-        this.createMaterials();
+        this.camera = camera;
+        //this.position = new THREE.Vector3();
 
+        this.forwardSpeed = 0;
+        this.verticalSpeed = 0;
+        this.horizontalAngle = 0;
+        
+        this.maxForwardSpeed = 0.3;
+        this.maxVerticalSpeed = 0.2;
+        this.acceleration = 0.005;
+        this.friction = 0.98;
+        this.turnSpeed = 0.02;
+
+        this.createMaterials();
         this.buildSubmarine();
     }
     
@@ -23,6 +34,7 @@ class Submarine extends THREE.Object3D {
             screw: new THREE.MeshStandardMaterial({color: 0x404040, metalness: 0.9, roughness: 0.3}),
         };
     }
+
 
     buildBody() {
         // Main body - horizontal capsule 
@@ -52,6 +64,15 @@ class Submarine extends THREE.Object3D {
         frontWindow.scale.set(1, 1.25, 1);
         frontWindow.rotation.z = -Math.PI / 2;
         windowGroup.add(frontWindow);
+
+        /*
+        const innerGeometry = new THREE.SphereGeometry(0.95, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2);
+        innerGeometry.scale(-1, 1, 1);
+        const innerGlass = new THREE.Mesh(innerGeometry, this.materials.glass);
+        innerGlass.position.x = 3;
+        innerGlass.rotation.z = -Math.PI / 2;
+        windowGroup.add(innerGlass);
+        */
 
         this.buildFrontWindowRing(windowGroup);
         return windowGroup;
@@ -96,10 +117,8 @@ class Submarine extends THREE.Object3D {
         }
     }
 
-
     buildScrew() {
         const screwGroup = new THREE.Group();
-
         // Body
         const screwBodyGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.25, 16);
         const screwBody = new THREE.Mesh(screwBodyGeometry, this.materials.screw);
@@ -123,10 +142,8 @@ class Submarine extends THREE.Object3D {
         return screwGroup;
     }
 
-
     buildSmallWindow(x, y, z, scale) {
         const windowGroup = new THREE.Group();
-
         // Exterior ring - gray
         const outerRingGeometry = new THREE.RingGeometry(1.5, 2, 64);
         const outerRing = new THREE.Mesh(outerRingGeometry, this.materials.ring);
@@ -144,7 +161,6 @@ class Submarine extends THREE.Object3D {
         glass.position.z = 0.05;
         windowGroup.add(glass);
 
-
         // Screws
         const screwsGroup = new THREE.Group();
         const screwPositions = 8;
@@ -160,7 +176,6 @@ class Submarine extends THREE.Object3D {
 
             screwsGroup.add(screw);
         }
-
         screwsGroup.rotateY(-Math.PI / 2);
         windowGroup.add(screwsGroup);
 
@@ -169,10 +184,8 @@ class Submarine extends THREE.Object3D {
         this.add(windowGroup);
     }
 
-
     buildUpperSide() {
         const upperSideGroup = new THREE.Group();
-
         // Upper side structure
         const upperSidegeometry = new THREE.SphereGeometry(0.26, 32, 32, 0, Math.PI, 0);
         upperSidegeometry.scale(1.6, 2.5, 3.5);
@@ -192,10 +205,8 @@ class Submarine extends THREE.Object3D {
         this.add(upperSideGroup);
     }
 
-
     buildPeriscope() {
         const periscopeGroup = new THREE.Group();
-
         // Hatch
         const hatchGeometry = new THREE.CylinderGeometry(0.2, 0.2, 0.2, 8);
         const hatch = new THREE.Mesh(hatchGeometry, this.materials.ring);
@@ -221,7 +232,6 @@ class Submarine extends THREE.Object3D {
         window.scale.set(0.15, 0.15, 0.15);
         periscopeGroup.add(window);
         
-
         periscopeGroup.position.set(2.05, 1.8, 0);
         this.add(periscopeGroup);
     }
@@ -231,7 +241,6 @@ class Submarine extends THREE.Object3D {
         this.createMaterials();
 
         this.buildBody();
-
         this.buildSmallWindow(-0.3, 0, 1.19, 0.2);
         this.buildSmallWindow(0.8, 0, 1.15, 0.2);
         this.buildSmallWindow(1.9, 0, 1.11, 0.2);

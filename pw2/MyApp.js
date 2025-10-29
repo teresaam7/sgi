@@ -70,7 +70,10 @@ class MyApp  {
         const baseCam = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
         baseCam.position.set(0, 1.5, 3);
         this.cameras['Free Fly'] = new MoveCamera(baseCam, this.renderer.domElement, false);
-        this.cameras['Swim View'] = new MoveCamera(baseCam, this.renderer.domElement, true);
+
+        const swimCam = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
+        swimCam.rotation.order = 'YXZ';
+        this.cameras['Swim View'] = swimCam;
 
         const aquariumCam = new THREE.PerspectiveCamera(50, aspect, 0.1, 1000);
         aquariumCam.position.set(0, 3, 12);
@@ -98,8 +101,7 @@ class MyApp  {
      * it updates the active camera and the controls
      */
     updateCameraIfRequired() {
-
-        // camera changed?
+        // Camera changed?
         if (this.lastCameraName !== this.activeCameraName) {
             this.lastCameraName = this.activeCameraName;
             this.activeCamera = this.cameras[this.activeCameraName]
@@ -108,19 +110,6 @@ class MyApp  {
             // call on resize to update the camera aspect ratio
             // among other things
             this.onResize()
-
-            // are the controls yet?
-            /*
-            if (this.controls === null) {
-                // Orbit controls allow the camera to orbit around a target.
-                this.controls = new OrbitControls( this.activeCamera, this.renderer.domElement );
-                this.controls.enableZoom = true;
-                this.controls.update();
-            }
-            else {
-                this.controls.object = this.activeCamera
-            }
-            */
         }
     }
 
@@ -161,17 +150,14 @@ class MyApp  {
         if (this.activeCamera !== undefined && this.activeCamera !== null) {
             this.contents.update()
 
-            if (this.activeCameraName == 'Free Fly' || this.activeCameraName == 'Swim View') {
+            // Render the scene
+            if (this.cameras[this.activeCameraName].camera !== undefined) {
                 this.activeCamera.update(0.016);
                 this.renderer.render(this.scene, this.activeCamera.camera);
+            } else {
+                this.renderer.render(this.scene, this.activeCamera.camera ?? this.activeCamera);
             }
         }
-
-        // required if controls.enableDamping or controls.autoRotate are set to true
-        //this.controls.update();
-
-        // render the scene
-        this.renderer.render(this.scene, this.activeCamera.camera ?? this.activeCamera);
 
         // subsequent async calls to the render loop
         requestAnimationFrame( this.render.bind(this) );

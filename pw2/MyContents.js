@@ -13,7 +13,9 @@ class MyContents  {
         this.specularPlaneColor = "#777777"
         this.planeShininess = 30
         this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
+        
         this.world = null
+        this.submarine = null;
         
         this.clock = new THREE.Clock();
     }
@@ -81,8 +83,8 @@ class MyContents  {
         }
         */
 
-        const submarine = new Submarine();
-        this.app.scene.add(submarine);
+        this.submarine = new Submarine(this.app.cameras['Swim View']);
+        this.app.scene.add(this.submarine);
     }
 
     updateWireframe(value) {
@@ -142,13 +144,18 @@ class MyContents  {
                     child.animate(deltaTime);
                 }
             });
-        const time = performance.now() * 0.001; 
-        const camera = this.app.activeCamera?.camera ?? this.app.activeCamera;
+            const time = performance.now() * 0.001; 
+            const camera = this.app.activeCamera?.camera ?? this.app.activeCamera;
 
-        if (this.world) {
-            this.world.update(time, camera);
+            if (this.world) {
+                this.world.update(time, camera);
+            }
+        }
+        
+        if (this.app.activeCameraName == 'Swim View' && this.submarine) {
+            this.submarine.update(deltaTime);
         }
     }
-}}
+}
 
 export { MyContents };
