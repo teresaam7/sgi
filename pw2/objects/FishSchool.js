@@ -6,15 +6,15 @@ class Boid {
     constructor(position, species) {
         this.position = position.clone();
         this.velocity = new THREE.Vector3(
-            (Math.random() - 0.5) * 0.5,
-            (Math.random() - 0.5) * 0.2,
-            (Math.random() - 0.5) * 0.5
+            (Math.random() - 0.5) * 0.2, 
+            (Math.random() - 0.5) * 0.1,
+            (Math.random() - 0.5) * 0.2
         );
         this.acceleration = new THREE.Vector3();
         this.species = species;
         
-        this.maxSpeed = 1.5;
-        this.maxForce = 0.05;
+        this.maxSpeed = 0.8;        
+        this.maxForce = 0.025;      
         
         this.lod = new THREE.LOD();
         
@@ -38,7 +38,7 @@ class Boid {
     }
     
     // Rule 1: Separation - avoid crowding neighbors
-    separate(boids, separationDistance = 1.0) {
+    separate(boids, separationDistance = 1.2) { 
         const steer = new THREE.Vector3();
         let count = 0;
         
@@ -49,7 +49,7 @@ class Boid {
                 const diff = new THREE.Vector3()
                     .subVectors(this.position, other.position)
                     .normalize()
-                    .divideScalar(distance); // Weight by distance
+                    .divideScalar(distance);
                 steer.add(diff);
                 count++;
             }
@@ -67,7 +67,7 @@ class Boid {
     }
     
     // Rule 2: Alignment - steer towards average heading of neighbors
-    align(boids, neighborDistance = 2.5) {
+    align(boids, neighborDistance = 3.0) { 
         const steer = new THREE.Vector3();
         let count = 0;
         
@@ -92,7 +92,7 @@ class Boid {
     }
     
     // Rule 3: Cohesion - steer towards average position of neighbors
-    cohesion(boids, neighborDistance = 2.5) {
+    cohesion(boids, neighborDistance = 3.0) { 
         const steer = new THREE.Vector3();
         let count = 0;
         
@@ -113,7 +113,6 @@ class Boid {
         return steer;
     }
     
-    // Seek a target position
     seek(target) {
         const desired = new THREE.Vector3().subVectors(target, this.position);
         desired.normalize();
@@ -125,7 +124,7 @@ class Boid {
         return steer;
     }
     
-    // Keep boids within bounds
+    // boids within bounds
     boundaries(center, radius) {
         const steer = new THREE.Vector3();
         const distance = this.position.distanceTo(center);
@@ -136,23 +135,21 @@ class Boid {
             desired.multiplyScalar(this.maxSpeed);
             
             steer.subVectors(desired, this.velocity);
-            steer.clampLength(0, this.maxForce * 2); // Stronger force for boundaries
+            steer.clampLength(0, this.maxForce * 2);
         }
         
         return steer;
     }
     
-    // Apply flocking behavior
     flock(boids, center, radius) {
-        const separation = this.separate(boids, 1.0);
-        const alignment = this.align(boids, 2.5);
-        const cohesion = this.cohesion(boids, 2.5);
+        const separation = this.separate(boids, 1.2);
+        const alignment = this.align(boids, 3.0);
+        const cohesion = this.cohesion(boids, 3.0);
         const boundary = this.boundaries(center, radius);
         
-        // Weight the forces
-        separation.multiplyScalar(1.5);
-        alignment.multiplyScalar(1.0);
-        cohesion.multiplyScalar(1.0);
+        separation.multiplyScalar(1.8);  
+        alignment.multiplyScalar(1.2);   
+        cohesion.multiplyScalar(0.8);    
         boundary.multiplyScalar(1.5);
         
         this.acceleration.add(separation);
@@ -161,22 +158,14 @@ class Boid {
         this.acceleration.add(boundary);
     }
     
-    // Update position and velocity
     update() {
-        // Update velocity
         this.velocity.add(this.acceleration);
         this.velocity.clampLength(0, this.maxSpeed);
         
-        // Update position
         this.position.add(this.velocity);
-        
-        // Reset acceleration
         this.acceleration.multiplyScalar(0);
-        
-        // Update LOD position
         this.lod.position.copy(this.position);
         
-        // Update rotation to face direction of movement
         if (this.velocity.length() > 0.01) {
             const direction = this.velocity.clone().normalize();
             const targetQuaternion = new THREE.Quaternion();
@@ -187,9 +176,7 @@ class Boid {
                 up
             );
             targetQuaternion.setFromRotationMatrix(matrix);
-            
-            // Smooth rotation
-            this.lod.quaternion.slerp(targetQuaternion, 0.1);
+            this.lod.quaternion.slerp(targetQuaternion, 0.05);
         }
     }
 }
@@ -208,14 +195,13 @@ class FishSchool extends THREE.Group {
         this.center = center;
         this.radius = radius;
         
-        // Create boids
         for (let i = 0; i < fishCount; i++) {
             const angle = (i / fishCount) * Math.PI * 2;
-            const r = Math.random() * radius * 0.5;
+            const r = Math.random() * radius * 0.6;  
             
             const position = new THREE.Vector3(
                 center.x + Math.cos(angle) * r,
-                center.y + (Math.random() - 0.5) * 1,
+                center.y + (Math.random() - 0.5) * 1.5,  
                 center.z + Math.sin(angle) * r
             );
             
@@ -226,17 +212,14 @@ class FishSchool extends THREE.Group {
     }
     
     update(deltaTime, camera) {
-        // Apply flocking behavior to all boids
         for (let boid of this.boids) {
             boid.flock(this.boids, this.center, this.radius);
         }
         
-        // Update all boids
         for (let boid of this.boids) {
             boid.update();
         }
         
-        // Update LOD
         if (camera) {
             for (let boid of this.boids) {
                 boid.lod.update(camera);

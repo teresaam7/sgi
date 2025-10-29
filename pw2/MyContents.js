@@ -87,8 +87,8 @@ class MyContents  {
                 fishCount: 14,
                 bubbleCount: 30,
                 spread: 8,
-                // Fish school parameters
-                enableFishSchool: true,  // Muda para false se tiveres problemas
+                // fish school 
+                enableFishSchool: true, 
                 schoolSize: 20,
                 schoolCenter: new THREE.Vector3(3, 2, -3),
                 schoolRadius: 3
