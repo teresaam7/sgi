@@ -46,6 +46,10 @@ class Submarine extends THREE.Object3D {
         frontWindow.rotation.z = -Math.PI / 2;
         this.add(frontWindow);
 
+        this.buildFrontWindowRing();
+    }
+
+    buildFrontWindowRing() { 
         // Front window ring
         const outerRingGeometry = new THREE.RingGeometry(1, 1.1, 64);
         const outerRing = new THREE.Mesh(outerRingGeometry, this.materials.ring);
@@ -63,31 +67,54 @@ class Submarine extends THREE.Object3D {
         border.position.x = 3;
         border.rotation.z = Math.PI / 2;
         this.add(border);
+
+        const screwPositions = 12;
+        const screwRadius = 1.1;
+        const screwScale = 0.35;
+
+        for (let i = 0; i < screwPositions; i++) {
+            const angle = (i / screwPositions) * Math.PI * 2;
+            const y = Math.cos(angle) * screwRadius;
+            const z = Math.sin(angle) * screwRadius;
+
+            const screw = this.buildScrew();
+            screw.scale.set(screwScale, screwScale, screwScale);
+            screw.position.set(3., y, z);
+
+            screw.lookAt(new THREE.Vector3(3, 0, 0));
+            screw.rotateY(Math.PI); 
+
+            this.add(screw);
+        }
     }
 
 
-    buildScrew(x, y, windowGroup) {
+    buildScrew() {
+        const screwGroup = new THREE.Group();
+
         // Body
         const screwBodyGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.25, 16);
         const screwBody = new THREE.Mesh(screwBodyGeometry, this.materials.screw);
-        screwBody.position.set(x, y, 0);
         screwBody.rotation.x = Math.PI / 2;
-        windowGroup.add(screwBody);
+        screwGroup.add(screwBody);
 
         // Head
         const screwHeadGeometry = new THREE.CylinderGeometry(0.12, 0.12, 0.08, 16);
-        const screwHead = new THREE.Mesh(screwHeadGeometry,  this.materials.screw);
-        screwHead.position.set(x, y, 0.125);
+        const screwHead = new THREE.Mesh(screwHeadGeometry, this.materials.screw);
+        screwHead.position.z = 0.125; // só no eixo local
         screwHead.rotation.x = Math.PI / 2;
-        windowGroup.add(screwHead);
+        screwGroup.add(screwHead);
 
         // Slot
         const slotGeometry = new THREE.BoxGeometry(0.15, 0.02, 0.04);
-        const slotMaterial = new THREE.MeshStandardMaterial({color: 0x202020});
+        const slotMaterial = new THREE.MeshStandardMaterial({ color: 0x202020 });
         const slot = new THREE.Mesh(slotGeometry, slotMaterial);
-        slot.position.set(x, y, 0.16);
-        windowGroup.add(slot);
+        slot.position.z = 0.16;
+        screwGroup.add(slot);
+
+        return screwGroup;
     }
+
 
 
     buildSmallWindow(x, y, z, scale) {
@@ -112,16 +139,23 @@ class Submarine extends THREE.Object3D {
 
 
         // Screws
+        const screwsGroup = new THREE.Group();
         const screwPositions = 8;
         const screwRadius = 1.75;
-
         for (let i = 0; i < screwPositions; i++) {
             const angle = (i / screwPositions) * Math.PI * 2;
-            const x = Math.cos(angle) * screwRadius;
-            const y = Math.sin(angle) * screwRadius;
+            const y = Math.cos(angle) * screwRadius;
+            const z = Math.sin(angle) * screwRadius;
 
-            this.buildScrew(x, y, windowGroup);
+            const screw = this.buildScrew();
+            screw.position.set(0.05, y, z);
+            screw.rotation.y = Math.PI / 2;
+
+            screwsGroup.add(screw);
         }
+
+        screwsGroup.rotateY(-Math.PI / 2);
+        windowGroup.add(screwsGroup);
 
         windowGroup.position.set(x, y, z);
         windowGroup.scale.set(scale, scale, scale);
