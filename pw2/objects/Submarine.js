@@ -13,7 +13,7 @@ class Submarine extends THREE.Object3D {
     
     createMaterials() {
         this.materials = {
-            body: new THREE.MeshStandardMaterial({color: 0x888888, metalness: 0.7, roughness: 0.3}),
+            body: new THREE.MeshStandardMaterial({color: 0XFDD017, metalness: 0.7, roughness: 0.3}),    //0XFDD017 0x888888
             glass: new THREE.MeshPhysicalMaterial({color: 0x1e90ff, transparent: true, opacity: 0.4, 
                                 metalness: 0.1, roughness: 0.1, transmission: 0.6, thickness: 0.5}),
 
@@ -101,7 +101,7 @@ class Submarine extends THREE.Object3D {
         // Head
         const screwHeadGeometry = new THREE.CylinderGeometry(0.12, 0.12, 0.08, 16);
         const screwHead = new THREE.Mesh(screwHeadGeometry, this.materials.screw);
-        screwHead.position.z = 0.125; // só no eixo local
+        screwHead.position.z = 0.125;
         screwHead.rotation.x = Math.PI / 2;
         screwGroup.add(screwHead);
 
@@ -162,16 +162,39 @@ class Submarine extends THREE.Object3D {
         this.add(windowGroup);
     }
 
+    buildUpperSide() {
+        const upperSideGroup = new THREE.Group();
+
+        // Upper side structure
+        const upperSidegeometry = new THREE.SphereGeometry(0.26, 32, 32, 0, Math.PI, 0);
+        upperSidegeometry.scale(1.6, 2.5, 3.5);
+        const upperSide = new THREE.Mesh(upperSidegeometry, this.materials.body);
+        upperSide.position.set(-0.25, -0.3, 0);
+        upperSide.rotation.x = -Math.PI/2;
+        upperSide.rotation.z = -Math.PI/2;
+        upperSideGroup.add(upperSide);
+
+        // Door structure
+        const doorStrutGeometry = new THREE.BoxGeometry(0.5, 0.8, 0.45);
+        const doorStrut = new THREE.Mesh(doorStrutGeometry, this.materials.body);
+        doorStrut.position.set(-0.7, 0, 0);
+        upperSideGroup.add(doorStrut);
+    
+        upperSideGroup.position.set(2.3, 1.2, 0);
+        this.add(upperSideGroup);
+    }
+
     
     buildSubmarine() {
         this.createMaterials();
 
         this.buildBody();
 
-        this.buildSmallWindow(-0.3, 0, 1.18, 0.2);
-        this.buildSmallWindow(0.8, 0, 1.16, 0.2);
-        this.buildSmallWindow(1.9, 0, 1.14, 0.2);
-    
+        this.buildSmallWindow(-0.3, 0, 1.19, 0.2);
+        this.buildSmallWindow(0.8, 0, 1.15, 0.2);
+        this.buildSmallWindow(1.9, 0, 1.11, 0.2);
+
+        this.buildUpperSide();
 
         // Hatch - vertical cylinder
         const hatchGeometry = new THREE.CylinderGeometry(0.3, 0.3, 0.8, 8);
