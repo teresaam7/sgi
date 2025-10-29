@@ -32,19 +32,37 @@ class Submarine extends THREE.Object3D {
         frontBody.position.x = 1;
         this.add(frontBody);
 
-        const rearBodyGeometry = new THREE.CylinderGeometry(0.6, 1.2, 2, 32);
-        const rearBody = new THREE.Mesh(rearBodyGeometry, this.materials.body);
-        rearBody.rotation.z = Math.PI / 2;
-        rearBody.position.x = -2;
-        this.add(rearBody);
+        const backBodyGeometry = new THREE.CylinderGeometry(0.6, 1.2, 2, 32);
+        const backBody = new THREE.Mesh(backBodyGeometry, this.materials.body);
+        backBody.rotation.z = Math.PI / 2;
+        backBody.position.x = -2;
+        this.add(backBody);
         
-        // Front sphere cap
-        const frontCapGeometry = new THREE.SphereGeometry(1, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2); 
-        const frontCap = new THREE.Mesh(frontCapGeometry, this.materials.glass);
-        frontCap.position.x = 3;
-        frontCap.scale.set(1, 1.25, 1);
-        frontCap.rotation.z = -Math.PI / 2;
-        this.add(frontCap);
+        // Front window
+        const frontWindowGeometry = new THREE.SphereGeometry(1, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2); 
+        const frontWindow = new THREE.Mesh(frontWindowGeometry, this.materials.glass);
+        frontWindow.position.x = 3;
+        frontWindow.scale.set(1, 1.25, 1);
+        frontWindow.rotation.z = -Math.PI / 2;
+        this.add(frontWindow);
+
+        // Front window ring
+        const outerRingGeometry = new THREE.RingGeometry(1, 1.1, 64);
+        const outerRing = new THREE.Mesh(outerRingGeometry, this.materials.ring);
+        outerRing.position.x = 3.05;
+        outerRing.rotation.y = Math.PI / 2;
+        outerRing.rotation.z = -Math.PI / 2;
+        this.add(outerRing);
+        const outerRing2 = new THREE.Mesh(outerRingGeometry, this.materials.ring);
+        outerRing2.position.x = 2.95;
+        outerRing2.rotation.y = -Math.PI / 2;
+        this.add(outerRing2);
+
+        const borderGeometry = new THREE.CylinderGeometry(1.1, 1.1, 0.15, 64, 1, false);
+        const border = new THREE.Mesh(borderGeometry, this.materials.ringBorder);
+        border.position.x = 3;
+        border.rotation.z = Math.PI / 2;
+        this.add(border);
     }
 
 
@@ -72,7 +90,7 @@ class Submarine extends THREE.Object3D {
     }
 
 
-    buildSmallWindow() {
+    buildSmallWindow(x, y, z, scale) {
         const windowGroup = new THREE.Group();
 
         // Exterior ring - gray
@@ -105,8 +123,8 @@ class Submarine extends THREE.Object3D {
             this.buildScrew(x, y, windowGroup);
         }
 
-        windowGroup.position.set(0, 0, 0.5);
-        windowGroup.scale.set(0.1, 0.1, 0.1);
+        windowGroup.position.set(x, y, z);
+        windowGroup.scale.set(scale, scale, scale);
         this.add(windowGroup);
     }
 
@@ -116,7 +134,9 @@ class Submarine extends THREE.Object3D {
 
         this.buildBody();
 
-        this.buildSmallWindow();
+        this.buildSmallWindow(-0.3, 0, 1.18, 0.2);
+        this.buildSmallWindow(0.8, 0, 1.16, 0.2);
+        this.buildSmallWindow(1.9, 0, 1.14, 0.2);
     
 
         // Hatch - vertical cylinder

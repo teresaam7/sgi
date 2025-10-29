@@ -32,7 +32,7 @@ class MyContents  {
         const pointLightHelper = new THREE.PointLightHelper( pointLight, sphereSize );
         this.app.scene.add( pointLightHelper );
 
-        const ambientLight = new THREE.AmbientLight( 0x555555 );
+        const ambientLight = new THREE.AmbientLight( 0xffffff, 0.5 );   //0x555555
         this.app.scene.add( ambientLight );
         
         let plane = new THREE.PlaneGeometry( 10, 10, 40, 40 );
