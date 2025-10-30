@@ -46,26 +46,6 @@ class Submarine extends THREE.Object3D {
     }
 
 
-    // Controls
-    connectControls() {
-        window.addEventListener('keydown', this._onKeyDown);
-        window.addEventListener('keyup', this._onKeyUp);
-    }
-
-     disconnectControls() {
-        document.removeEventListener('keydown', this._onKeyDown);
-        document.removeEventListener('keyup', this._onKeyUp);
-    }
-
-    onKeyDown(event) {
-        this.keys[event.code] = true;
-    }
-
-    onKeyUp(event) {
-        this.keys[event.code] = false;
-    }
-
-
     // Visual of submarine
     buildBody() {
         // Main body - horizontal capsule 
@@ -96,7 +76,6 @@ class Submarine extends THREE.Object3D {
         frontWindow.rotation.z = -Math.PI / 2;
         windowGroup.add(frontWindow);
 
-
         const innerGeometry = new THREE.SphereGeometry(1, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2);
         innerGeometry.scale(-1, 1.25, 1);
         const innerGlass = new THREE.Mesh(innerGeometry, this.materials.glassIn);
@@ -104,7 +83,6 @@ class Submarine extends THREE.Object3D {
         innerGlass.rotation.z = -Math.PI / 2;
         windowGroup.add(innerGlass);
         
-
         this.buildFrontWindowRing(windowGroup);
         return windowGroup;
     }
@@ -238,11 +216,11 @@ class Submarine extends THREE.Object3D {
 
     buildPeriscope() {
         const periscopeGroup = new THREE.Group();
-        // Hatch
-        const hatchGeometry = new THREE.CylinderGeometry(0.2, 0.2, 0.2, 8);
-        const hatch = new THREE.Mesh(hatchGeometry, this.materials.ring);
-        hatch.scale.set(0.3, 0.3, 0.3);
-        periscopeGroup.add(hatch);
+    
+        const supportGeometry = new THREE.CylinderGeometry(0.2, 0.2, 0.2, 8);
+        const support = new THREE.Mesh(supportGeometry, this.materials.ring);
+        support.scale.set(0.3, 0.3, 0.3);
+        periscopeGroup.add(support);
 
         // Periscope - L-shaped tube
         const periscopeBottomGeometry = new THREE.CylinderGeometry(0.08, 0.02, 0.4, 8);
@@ -267,6 +245,60 @@ class Submarine extends THREE.Object3D {
         this.add(periscopeGroup);
     }
 
+    buildHatch() {
+        const hatchGroup = new THREE.Group();
+
+        const hatchBaseGeometry = new THREE.CylinderGeometry(0.45, 0.45, 0.05, 16);
+        const hatchBase = new THREE.Mesh(hatchBaseGeometry, this.materials.ring);
+        hatchGroup.add(hatchBase);
+        
+        const hatchLidGeometry = new THREE.CylinderGeometry(0.4, 0.37, 0.08, 16);
+        const hatchLid = new THREE.Mesh(hatchLidGeometry, this.materials.body);
+        hatchLid.position.set(0, 0.06, 0);
+        hatchGroup.add(hatchLid);
+        
+        // Handle
+        const handleCenterGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.05, 12);
+        const handleCenter = new THREE.Mesh(handleCenterGeometry, this.materials.ring);
+        handleCenter.position.set(0, 0.13, 0);
+        hatchGroup.add(handleCenter);
+        
+        const spokeGeometry = new THREE.BoxGeometry(0.3, 0.04, 0.04);
+        const numSpokes = 6;
+        for (let i = 0; i < numSpokes; i++) {
+            const angle = (i / numSpokes) * Math.PI * 2;
+            const spoke = new THREE.Mesh(spokeGeometry, this.materials.ring);
+            spoke.position.set(0, 0.13, 0);
+            spoke.rotation.y = angle;
+            hatchGroup.add(spoke);
+        }
+    
+        const screwsGroup = new THREE.Group();
+        const screwPositions = 10;
+        const screwRadius = 1.75;
+        for (let i = 0; i < screwPositions; i++) {
+            const angle = (i / screwPositions) * Math.PI * 2;
+            const y = Math.cos(angle) * screwRadius;
+            const z = Math.sin(angle) * screwRadius;
+
+            const screw = this.buildScrew();
+            screw.position.set(0.05, y, z);
+            screw.rotation.y = Math.PI / 2;
+            screw.scale.set(0.8, 0.8, 0.8);
+
+            screwsGroup.add(screw);
+        }
+        screwsGroup.rotation.z = Math.PI / 2;
+        screwsGroup.scale.set(0.23, 0.23, 0.23);
+        hatchGroup.add(screwsGroup);
+    
+        hatchGroup.scale.set(0.7, 0.7, 0.7);
+        hatchGroup.position.set(-2, 0.89, 0);
+        hatchGroup.rotateZ(Math.PI / 11);
+        this.add(hatchGroup);
+    }
+
+
     buildSubmarine() {
         this.createMaterials();
 
@@ -279,12 +311,33 @@ class Submarine extends THREE.Object3D {
         this.buildSmallWindow(2.05, 1.35, 0.42, 0.1);
         this.buildPeriscope();
 
+        this.buildHatch();
+
 
         this.position.set(0.8, 0.98, -0.6);
         //this.scale.set(1.5, 1.5, 1.5);
         //this.rotation.y = -Math.PI / 2;
     }
 
+
+    // Controls
+    connectControls() {
+        window.addEventListener('keydown', this._onKeyDown);
+        window.addEventListener('keyup', this._onKeyUp);
+    }
+
+     disconnectControls() {
+        document.removeEventListener('keydown', this._onKeyDown);
+        document.removeEventListener('keyup', this._onKeyUp);
+    }
+
+    onKeyDown(event) {
+        this.keys[event.code] = true;
+    }
+
+    onKeyUp(event) {
+        this.keys[event.code] = false;
+    }
 
     update() {
         if (this.keys['KeyW']) {
@@ -352,7 +405,6 @@ class Submarine extends THREE.Object3D {
             }
         });
     }
-
 }
 
 export { Submarine };
