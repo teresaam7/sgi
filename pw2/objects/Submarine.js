@@ -190,7 +190,7 @@ class Submarine extends THREE.Object3D {
 
         windowGroup.position.set(x, y, z);
         windowGroup.scale.set(scale, scale, scale);
-        this.add(windowGroup);
+        return windowGroup;
     }
 
     buildUpperSide() {
@@ -303,20 +303,26 @@ class Submarine extends THREE.Object3D {
         this.createMaterials();
 
         this.buildBody();
-        this.buildSmallWindow(-0.3, 0, 1.19, 0.2);
-        this.buildSmallWindow(0.8, 0, 1.15, 0.2);
-        this.buildSmallWindow(1.9, 0, 1.11, 0.2);
+
+        const windowPositions = [{ x: -0.3, y: 0, z: 1.19, scale:0.2 }, { x: 0.8, y: 0, z: 1.15, scale:0.2 }, 
+                                    { x: 1.9, y: 0, z: 1.11, scale:0.2 }, { x: 2.05, y: 1.35, z: 0.4, scale:0.1 }];
+        for (const pos of windowPositions) {
+            const window = this.buildSmallWindow(pos.x, pos.y, pos.z, pos.scale);
+            this.add(window);
+
+            const mirroredWindow = this.buildSmallWindow(pos.x, pos.y, -pos.z, pos.scale);
+            mirroredWindow.rotateY(Math.PI);
+            this.add(mirroredWindow);
+        }
+        
 
         this.buildUpperSide();
-        this.buildSmallWindow(2.05, 1.35, 0.42, 0.1);
         this.buildPeriscope();
 
         this.buildHatch();
 
 
         this.position.set(0.8, 0.98, -0.6);
-        //this.scale.set(1.5, 1.5, 1.5);
-        //this.rotation.y = -Math.PI / 2;
     }
 
 

@@ -69,7 +69,7 @@ class MyContents  {
         this.planeMesh.position.y = -0;
         this.app.scene.add( this.planeMesh );
 
-        /*
+        
         if (!this.world) {
             this.world = new UnderwaterWorld({
                 terrainCount: 6,
@@ -81,8 +81,7 @@ class MyContents  {
             })
             this.app.scene.add(this.world)
         }
-        */
-
+        
         this.submarine = new Submarine(this.app.cameras['Swim View']);
         this.app.scene.add(this.submarine);
     }
