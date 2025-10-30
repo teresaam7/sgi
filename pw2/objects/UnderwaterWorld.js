@@ -8,6 +8,7 @@ import { Bubble } from './Bubble.js';
 import { PathGenerator } from './KeyframeAnimation.js';
 import { Seaweed, SeaweedSpecies } from './Seaweed.js';
 import { LODManager, LODLevels } from '../LODManager.js';
+import { FishSchool } from './FishSchool.js';
 
 class UnderwaterWorld extends THREE.Object3D {
     constructor({
@@ -19,7 +20,13 @@ class UnderwaterWorld extends THREE.Object3D {
         bubbleCount = 30,
         seaweedCount = 50,
         spread = 8,
-        plane_size = 10
+        plane_size = 10,
+        
+        // Fish school
+        enableFishSchool = true,
+        schoolSize = 20,
+        schoolCenter = new THREE.Vector3(3, 2, -3),
+        schoolRadius = 3
     } = {}) {
         super();
 
@@ -37,11 +44,15 @@ class UnderwaterWorld extends THREE.Object3D {
         this.bubblesGroup.name = 'BubblesGroup';
         this.seaweedGroup = new THREE.Group();
         this.seaweedGroup.name = 'SeaweedGroup';
+        this.schoolGroup = new THREE.Group();
+        this.schoolGroup.name = 'SchoolGroup';
 
-        this.add(this.terrainGroup, this.rocksGroup, this.coralsGroup, this.fishGroup, this.jellyfishGroup, this.bubblesGroup, this.seaweedGroup);
+        this.add(this.terrainGroup, this.rocksGroup, this.coralsGroup, this.fishGroup, 
+                 this.jellyfishGroup, this.bubblesGroup, this.seaweedGroup, this.schoolGroup);
 
         // Store animation mixers for fish
         this.fishMixers = [];
+        this.fishSchools = [];
 
         const lodDistances = [0, 10];
         this.lodManager = new LODManager();
@@ -118,7 +129,32 @@ class UnderwaterWorld extends THREE.Object3D {
             this.lodManager.register(lod);
         }
 
-        // Populate fish
+        // fish school (Boids algorithm)
+        if (enableFishSchool) {
+            try {
+                const mainSchool = new FishSchool({
+                    fishCount: schoolSize,
+                    species: FishSpecies.TANG,
+                    center: schoolCenter,
+                    radius: schoolRadius
+                });
+                this.schoolGroup.add(mainSchool);
+                this.fishSchools.push(mainSchool);
+                
+                const secondSchool = new FishSchool({
+                    fishCount: 15,
+                    species: FishSpecies.CLOWNFISH,
+                    center: new THREE.Vector3(-3, 1.5, 2),
+                    radius: 2.5
+                });
+                this.schoolGroup.add(secondSchool);
+                this.fishSchools.push(secondSchool);
+            } catch (error) {
+                console.error('Error creating fish schools:', error);
+            }
+        }
+
+        // Populate individual fish (non-schooling)
         const fishSpeciesArray = Object.values(FishSpecies);
 
         for (let i = 0; i < fishCount; i++) {
@@ -228,6 +264,16 @@ class UnderwaterWorld extends THREE.Object3D {
     update(time, camera) {
         if (camera) {
             this.lodManager.updateAll(camera);
+        }
+        
+        // Update fish schools
+        if (this.fishSchools && this.fishSchools.length > 0) {
+            const deltaTime = Math.min(0.016, time * 0.001);
+            this.fishSchools.forEach(school => {
+                if (school && school.update) {
+                    school.update(deltaTime, camera);
+                }
+            });
         }
         
         // Update seaweed

@@ -94,7 +94,20 @@ class Jellyfish extends THREE.Object3D {
             );
             
             this.tentacles.push(tentacle);
-            this.add(tentacle.mesh);
+            if (this.bell) {
+                this.bell.add(tentacle.mesh);
+            } else {
+                this.add(tentacle.mesh);
+            }
+
+            try {
+                if (tentacle.mesh.bind && tentacle.skeleton) {
+                    tentacle.mesh.bind(tentacle.skeleton);
+                    if (tentacle.mesh.normalizeSkinWeights) tentacle.mesh.normalizeSkinWeights();
+                }
+            } catch (e) {
+                console.warn('Jellyfish: failed to bind tentacle skeleton', e);
+            }
         }
 
         const pointLight = new THREE.PointLight(glowColor, glowIntensity, 3);
@@ -217,10 +230,12 @@ class Jellyfish extends THREE.Object3D {
         geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
         geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
 
-        const skeleton = new THREE.Skeleton(bones);
-        const skinnedMesh = new THREE.SkinnedMesh(geometry, material);
-        skinnedMesh.add(bones[0]);
-        skinnedMesh.bind(skeleton);
+    const skeleton = new THREE.Skeleton(bones);
+    const skinnedMesh = new THREE.SkinnedMesh(geometry, material);
+    // Attach bone root to the skinned mesh. We'll bind the skeleton
+    // after the mesh is placed into the final parent so the bind
+    // matrices account for the parent's transform.
+    skinnedMesh.add(bones[0]);
         
         skinnedMesh.position.set(offsetX, -this.bellHeight * 0.3, offsetZ);
 

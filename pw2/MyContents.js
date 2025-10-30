@@ -13,6 +13,7 @@ class MyContents  {
         this.planeShininess = 30
         this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
         this.world = null
+        this.underwaterSphere = null
         
         this.clock = new THREE.Clock();
     }
@@ -33,6 +34,18 @@ class MyContents  {
 
         const ambientLight = new THREE.AmbientLight( 0x555555 );
         this.app.scene.add( ambientLight );
+
+        const sphereGeometry = new THREE.SphereGeometry(15, 32, 32);
+        const sphereMaterial = new THREE.MeshBasicMaterial({
+            color: 0x001a33,
+            side: THREE.BackSide,
+            transparent: true,
+            opacity: 0.95
+        });
+        this.underwaterSphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+        this.app.scene.add(this.underwaterSphere);
+
+        this.app.scene.fog = new THREE.Fog(0x003d5c, 10, 25);
         
         let plane = new THREE.PlaneGeometry( 10, 10, 40, 40 );
 
@@ -74,6 +87,11 @@ class MyContents  {
                 fishCount: 14,
                 bubbleCount: 30,
                 spread: 8,
+                // fish school 
+                enableFishSchool: true, 
+                schoolSize: 20,
+                schoolCenter: new THREE.Vector3(3, 2, -3),
+                schoolRadius: 3
             })
             this.app.scene.add(this.world)
         }
@@ -108,6 +126,16 @@ class MyContents  {
 
     update() {
         const deltaTime = this.clock.getDelta();
+        const time = performance.now() * 0.001;
+        
+        if (this.lightRay1) {
+            this.lightRay1.material.opacity = 0.03 + Math.sin(time * 0.5) * 0.02;
+            this.lightRay1.rotation.z = Math.sin(time * 0.3) * 0.1;
+        }
+        if (this.lightRay2) {
+            this.lightRay2.material.opacity = 0.04 + Math.cos(time * 0.4) * 0.02;
+            this.lightRay2.rotation.z = Math.cos(time * 0.25) * 0.1;
+        }
         
         if (this.world && this.world.updateFishAnimations) {
             this.world.updateFishAnimations(deltaTime);
@@ -136,13 +164,14 @@ class MyContents  {
                     child.animate(deltaTime);
                 }
             });
-        const time = performance.now() * 0.001; 
+        }
+        
         const camera = this.app.activeCamera?.camera ?? this.app.activeCamera;
 
         if (this.world) {
             this.world.update(time, camera);
         }
     }
-}}
+}
 
 export { MyContents };
