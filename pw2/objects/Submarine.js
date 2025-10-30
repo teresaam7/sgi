@@ -6,7 +6,7 @@ class Submarine extends THREE.Object3D {
         this.materials = {};
 
         this.camera = camera;
-        this.cameraOffset = new THREE.Vector3(0, 1.5, 0);
+        this.cameraOffset = new THREE.Vector3(3.5, 0, 0);
 
         // Velocity
         this.forwardSpeed = 0;
@@ -15,7 +15,7 @@ class Submarine extends THREE.Object3D {
         
         this.maxForwardSpeed = 0.1;
         this.maxVerticalSpeed = 0.1;
-        this.acceleration = 0;
+        this.acceleration = 0.003;
         this.friction = 0.98;
         this.turnSpeed = 0.02;
 
@@ -35,6 +35,8 @@ class Submarine extends THREE.Object3D {
             body: new THREE.MeshStandardMaterial({color: 0XFDD017, metalness: 0.7, roughness: 0.3}),    //0XFDD017 0x888888
             glass: new THREE.MeshPhysicalMaterial({color: 0x1e90ff, transparent: true, opacity: 0.4, 
                                 metalness: 0.1, roughness: 0.1, transmission: 0.6, thickness: 0.5}),
+            glassIn: new THREE.MeshPhysicalMaterial({color: 0x1e90ff, transparent: true, opacity: 0.4, 
+                                metalness: 0.1, roughness: 0.1, athickness: 0.5}),
 
             // Window
             ring: new THREE.MeshStandardMaterial({color: 0x808080, metalness: 0.7, roughness: 0.3}),
@@ -94,14 +96,14 @@ class Submarine extends THREE.Object3D {
         frontWindow.rotation.z = -Math.PI / 2;
         windowGroup.add(frontWindow);
 
-        /*
-        const innerGeometry = new THREE.SphereGeometry(0.95, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2);
-        innerGeometry.scale(-1, 1, 1);
-        const innerGlass = new THREE.Mesh(innerGeometry, this.materials.glass);
+
+        const innerGeometry = new THREE.SphereGeometry(1, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2);
+        innerGeometry.scale(-1, 1.25, 1);
+        const innerGlass = new THREE.Mesh(innerGeometry, this.materials.glassIn);
         innerGlass.position.x = 3;
         innerGlass.rotation.z = -Math.PI / 2;
         windowGroup.add(innerGlass);
-        */
+        
 
         this.buildFrontWindowRing(windowGroup);
         return windowGroup;
@@ -284,12 +286,12 @@ class Submarine extends THREE.Object3D {
     }
 
 
-    update(deltaTime = 1/60) {
+    update() {
         if (this.keys['KeyW']) {
-            this.forwardSpeed = Math.min(this.forwardSpeed - this.acceleration, -this.maxForwardSpeed);
+            this.forwardSpeed = Math.min(this.forwardSpeed + this.acceleration, this.maxForwardSpeed);
         }
         if (this.keys['KeyS']) {
-            this.forwardSpeed = Math.max(this.forwardSpeed + this.acceleration, this.maxForwardSpeed);
+            this.forwardSpeed = Math.max(this.forwardSpeed - this.acceleration, -this.maxForwardSpeed);
         }
 
         if (this.keys['KeyA']) {
@@ -310,8 +312,8 @@ class Submarine extends THREE.Object3D {
         this.verticalSpeed *= this.friction;
 
         // Update submarine position
-        this.position.x += Math.sin(this.horizontalAngle) * this.forwardSpeed;
-        this.position.z += Math.cos(this.horizontalAngle) * this.forwardSpeed;
+        this.position.x += Math.cos(this.horizontalAngle) * this.forwardSpeed;
+        this.position.z -= Math.sin(this.horizontalAngle) * this.forwardSpeed;
         this.position.y += this.verticalSpeed;
 
         // Limits
@@ -321,9 +323,11 @@ class Submarine extends THREE.Object3D {
 
         if (this.camera) {
             this.camera.position.copy(this.position);
-            this.camera.position.y += this.cameraOffset.y;
-            
+            this.camera.position.x += Math.cos(this.horizontalAngle) * this.cameraOffset.x;
+            this.camera.position.z -= Math.sin(this.horizontalAngle) * this.cameraOffset.x;
+
             this.camera.rotation.y = this.horizontalAngle;
+            this.camera.rotateY(-Math.PI / 2);
         }
     }
 

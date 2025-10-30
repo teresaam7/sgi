@@ -153,7 +153,7 @@ class MyContents  {
         }
         
         if (this.app.activeCameraName == 'Swim View' && this.submarine) {
-            this.submarine.update(deltaTime);
+            this.submarine.update();
         }
     }
 }
