@@ -6,22 +6,30 @@ class Submarine extends THREE.Object3D {
         this.materials = {};
 
         this.camera = camera;
-        //this.position = new THREE.Vector3();
+        this.cameraOffset = new THREE.Vector3(0, 1.5, 0);
 
+        // Velocity
         this.forwardSpeed = 0;
         this.verticalSpeed = 0;
         this.horizontalAngle = 0;
         
-        this.maxForwardSpeed = 0.3;
-        this.maxVerticalSpeed = 0.2;
-        this.acceleration = 0.005;
+        this.maxForwardSpeed = 0.1;
+        this.maxVerticalSpeed = 0.1;
+        this.acceleration = 0;
         this.friction = 0.98;
         this.turnSpeed = 0.02;
+
+        // Controles
+        this.keys = {};
+        this._onKeyDown = this.onKeyDown.bind(this);
+        this._onKeyUp = this.onKeyUp.bind(this);
+        this.connectControls();
 
         this.createMaterials();
         this.buildSubmarine();
     }
-    
+
+
     createMaterials() {
         this.materials = {
             body: new THREE.MeshStandardMaterial({color: 0XFDD017, metalness: 0.7, roughness: 0.3}),    //0XFDD017 0x888888
@@ -36,6 +44,27 @@ class Submarine extends THREE.Object3D {
     }
 
 
+    // Controls
+    connectControls() {
+        window.addEventListener('keydown', this._onKeyDown);
+        window.addEventListener('keyup', this._onKeyUp);
+    }
+
+     disconnectControls() {
+        document.removeEventListener('keydown', this._onKeyDown);
+        document.removeEventListener('keyup', this._onKeyUp);
+    }
+
+    onKeyDown(event) {
+        this.keys[event.code] = true;
+    }
+
+    onKeyUp(event) {
+        this.keys[event.code] = false;
+    }
+
+
+    // Visual of submarine
     buildBody() {
         // Main body - horizontal capsule 
         const frontBodyGeometry = new THREE.CylinderGeometry(1.2, 1, 4, 32);
@@ -236,7 +265,6 @@ class Submarine extends THREE.Object3D {
         this.add(periscopeGroup);
     }
 
-    
     buildSubmarine() {
         this.createMaterials();
 
@@ -254,6 +282,73 @@ class Submarine extends THREE.Object3D {
         //this.scale.set(1.5, 1.5, 1.5);
         //this.rotation.y = -Math.PI / 2;
     }
+
+
+    update(deltaTime = 1/60) {
+        if (this.keys['KeyW']) {
+            this.forwardSpeed = Math.min(this.forwardSpeed - this.acceleration, -this.maxForwardSpeed);
+        }
+        if (this.keys['KeyS']) {
+            this.forwardSpeed = Math.max(this.forwardSpeed + this.acceleration, this.maxForwardSpeed);
+        }
+
+        if (this.keys['KeyA']) {
+            this.horizontalAngle += this.turnSpeed;
+        }
+        if (this.keys['KeyD']) {
+            this.horizontalAngle -= this.turnSpeed;
+        }
+
+        if (this.keys['KeyP']) {
+            this.verticalSpeed = Math.min(this.verticalSpeed + this.acceleration, this.maxVerticalSpeed);
+        }
+        if (this.keys['KeyL']) {
+            this.verticalSpeed = Math.max(this.verticalSpeed - this.acceleration, -this.maxVerticalSpeed);
+        }
+
+        this.forwardSpeed *= this.friction;
+        this.verticalSpeed *= this.friction;
+
+        // Update submarine position
+        this.position.x += Math.sin(this.horizontalAngle) * this.forwardSpeed;
+        this.position.z += Math.cos(this.horizontalAngle) * this.forwardSpeed;
+        this.position.y += this.verticalSpeed;
+
+        // Limits
+        this.position.y = Math.max(-18, Math.min(15, this.position.y));
+
+        this.rotation.y = this.horizontalAngle;
+
+        if (this.camera) {
+            this.camera.position.copy(this.position);
+            this.camera.position.y += this.cameraOffset.y;
+            
+            this.camera.rotation.y = this.horizontalAngle;
+        }
+    }
+
+    setPosition(x, y, z) {
+        this.position.set(x, y, z);
+        if (this.camera) {
+            this.camera.position.copy(this.position);
+            this.camera.position.y += this.cameraOffset.y;
+        }
+    }
+
+    dispose() {
+        this.disconnectControls();
+        this.traverse((child) => {
+            if (child.geometry) child.geometry.dispose();
+            if (child.material) {
+                if (Array.isArray(child.material)) {
+                    child.material.forEach(mat => mat.dispose());
+                } else {
+                    child.material.dispose();
+                }
+            }
+        });
+    }
+
 }
 
 export { Submarine };
