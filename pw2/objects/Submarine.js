@@ -49,13 +49,13 @@ class Submarine extends THREE.Object3D {
     // Visual of submarine
     buildBody() {
         // Main body - horizontal capsule 
-        const frontBodyGeometry = new THREE.CylinderGeometry(1.2, 1, 4, 32);
+        const frontBodyGeometry = new THREE.CylinderGeometry(1.2, 1, 4, 16);
         const frontBody = new THREE.Mesh(frontBodyGeometry, this.materials.body);
         frontBody.rotation.z = Math.PI / 2;
         frontBody.position.x = 1;
         this.add(frontBody);
 
-        const backBodyGeometry = new THREE.CylinderGeometry(0.6, 1.2, 2, 32);
+        const backBodyGeometry = new THREE.CylinderGeometry(0.6, 1.2, 2, 16);
         const backBody = new THREE.Mesh(backBodyGeometry, this.materials.body);
         backBody.rotation.z = Math.PI / 2;
         backBody.position.x = -2;
@@ -69,14 +69,14 @@ class Submarine extends THREE.Object3D {
     buildBigWindow() {
         const windowGroup = new THREE.Group();
 
-        const frontWindowGeometry = new THREE.SphereGeometry(1, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2); 
+        const frontWindowGeometry = new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2); 
         const frontWindow = new THREE.Mesh(frontWindowGeometry, this.materials.glass);
         frontWindow.position.x = 3;
         frontWindow.scale.set(1, 1.25, 1);
         frontWindow.rotation.z = -Math.PI / 2;
         windowGroup.add(frontWindow);
 
-        const innerGeometry = new THREE.SphereGeometry(1, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2);
+        const innerGeometry = new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2);
         innerGeometry.scale(-1, 1.25, 1);
         const innerGlass = new THREE.Mesh(innerGeometry, this.materials.glassIn);
         innerGlass.position.x = 3;
@@ -89,7 +89,7 @@ class Submarine extends THREE.Object3D {
 
     buildFrontWindowRing(windowGroup) { 
         // Front window ring
-        const outerRingGeometry = new THREE.RingGeometry(1, 1.1, 64);
+        const outerRingGeometry = new THREE.RingGeometry(1, 1.1, 32);
         const outerRing = new THREE.Mesh(outerRingGeometry, this.materials.ring);
         outerRing.position.x = 3.05;
         outerRing.rotation.y = Math.PI / 2;
@@ -100,7 +100,7 @@ class Submarine extends THREE.Object3D {
         outerRing2.rotation.y = -Math.PI / 2;
         windowGroup.add(outerRing2);
 
-        const borderGeometry = new THREE.CylinderGeometry(1.1, 1.1, 0.15, 64, 1, false);
+        const borderGeometry = new THREE.CylinderGeometry(1.1, 1.1, 0.15, 32, 1, false);
         const border = new THREE.Mesh(borderGeometry, this.materials.ringBorder);
         border.position.x = 3;
         border.rotation.z = Math.PI / 2;
@@ -129,13 +129,13 @@ class Submarine extends THREE.Object3D {
     buildScrew() {
         const screwGroup = new THREE.Group();
         // Body
-        const screwBodyGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.25, 16);
+        const screwBodyGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.25, 8);
         const screwBody = new THREE.Mesh(screwBodyGeometry, this.materials.screw);
         screwBody.rotation.x = Math.PI / 2;
         screwGroup.add(screwBody);
 
         // Head
-        const screwHeadGeometry = new THREE.CylinderGeometry(0.12, 0.12, 0.08, 16);
+        const screwHeadGeometry = new THREE.CylinderGeometry(0.12, 0.12, 0.08, 8);
         const screwHead = new THREE.Mesh(screwHeadGeometry, this.materials.screw);
         screwHead.position.z = 0.125;
         screwHead.rotation.x = Math.PI / 2;
@@ -154,18 +154,18 @@ class Submarine extends THREE.Object3D {
     buildSmallWindow(x, y, z, scale) {
         const windowGroup = new THREE.Group();
         // Exterior ring - gray
-        const outerRingGeometry = new THREE.RingGeometry(1.5, 2, 64);
+        const outerRingGeometry = new THREE.RingGeometry(1.5, 2, 32);
         const outerRing = new THREE.Mesh(outerRingGeometry, this.materials.ring);
         windowGroup.add(outerRing);
 
         // Border ring
-        const borderGeometry = new THREE.CylinderGeometry(2, 2, 0.3, 64, 1, true);
+        const borderGeometry = new THREE.CylinderGeometry(2, 2, 0.3, 32, 1, true);
         const border = new THREE.Mesh(borderGeometry, this.materials.ringBorder);
         border.rotation.x = Math.PI / 2;
         windowGroup.add(border);
 
         // Glass
-        const glassGeometry = new THREE.CircleGeometry(1.5, 64);
+        const glassGeometry = new THREE.CircleGeometry(1.5, 32);
         const glass = new THREE.Mesh(glassGeometry, this.materials.glass);
         glass.position.z = 0.05;
         windowGroup.add(glass);
@@ -196,7 +196,7 @@ class Submarine extends THREE.Object3D {
     buildUpperSide() {
         const upperSideGroup = new THREE.Group();
         // Upper side structure
-        const upperSidegeometry = new THREE.SphereGeometry(0.26, 32, 32, 0, Math.PI, 0);
+        const upperSidegeometry = new THREE.SphereGeometry(0.26, 16, 16, 0, Math.PI, 0);
         upperSidegeometry.scale(1.6, 2.5, 3.5);
         const upperSide = new THREE.Mesh(upperSidegeometry, this.materials.body);
         upperSide.position.set(-0.25, -0.3, 0);
@@ -248,17 +248,17 @@ class Submarine extends THREE.Object3D {
     buildHatch() {
         const hatchGroup = new THREE.Group();
 
-        const hatchBaseGeometry = new THREE.CylinderGeometry(0.45, 0.45, 0.05, 16);
+        const hatchBaseGeometry = new THREE.CylinderGeometry(0.45, 0.45, 0.05, 8);
         const hatchBase = new THREE.Mesh(hatchBaseGeometry, this.materials.ring);
         hatchGroup.add(hatchBase);
         
-        const hatchLidGeometry = new THREE.CylinderGeometry(0.4, 0.37, 0.08, 16);
+        const hatchLidGeometry = new THREE.CylinderGeometry(0.4, 0.37, 0.08, 8);
         const hatchLid = new THREE.Mesh(hatchLidGeometry, this.materials.body);
         hatchLid.position.set(0, 0.06, 0);
         hatchGroup.add(hatchLid);
         
         // Handle
-        const handleCenterGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.05, 12);
+        const handleCenterGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.05, 6);
         const handleCenter = new THREE.Mesh(handleCenterGeometry, this.materials.ring);
         handleCenter.position.set(0, 0.13, 0);
         hatchGroup.add(handleCenter);

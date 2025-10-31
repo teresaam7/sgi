@@ -114,6 +114,13 @@ class MyContents  {
                 }
             })
         }
+        if (this.submarine) {
+            this.submarine.traverse((child) => {
+                if (child.isMesh && child.material) {
+                    child.material.wireframe = this.wireframe
+                }
+            })
+        }
     }
     
     updateDiffusePlaneColor(value) {
