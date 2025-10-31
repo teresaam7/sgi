@@ -1,0 +1,416 @@
+import * as THREE from 'three';
+
+class Submarine extends THREE.Object3D {
+    constructor(camera) {
+        super();
+        this.materials = {};
+
+        this.camera = camera;
+        this.cameraOffset = new THREE.Vector3(3.5, 0, 0);
+
+        // Velocity
+        this.forwardSpeed = 0;
+        this.verticalSpeed = 0;
+        this.horizontalAngle = 0;
+        
+        this.maxForwardSpeed = 0.1;
+        this.maxVerticalSpeed = 0.1;
+        this.acceleration = 0.003;
+        this.friction = 0.98;
+        this.turnSpeed = 0.02;
+
+        // Controles
+        this.keys = {};
+        this._onKeyDown = this.onKeyDown.bind(this);
+        this._onKeyUp = this.onKeyUp.bind(this);
+        this.connectControls();
+
+        this.createMaterials();
+        this.buildSubmarine();
+    }
+
+
+    createMaterials() {
+        this.materials = {
+            body: new THREE.MeshStandardMaterial({color: 0XFDD017, metalness: 0.7, roughness: 0.3}),    //0XFDD017 0x888888
+            glass: new THREE.MeshPhysicalMaterial({color: 0x1e90ff, transparent: true, opacity: 0.4, 
+                                metalness: 0.1, roughness: 0.1, transmission: 0.6, thickness: 0.5}),
+            glassIn: new THREE.MeshPhysicalMaterial({color: 0x1e90ff, transparent: true, opacity: 0.4, 
+                                metalness: 0.1, roughness: 0.1, athickness: 0.5}),
+
+            // Window
+            ring: new THREE.MeshStandardMaterial({color: 0x808080, metalness: 0.7, roughness: 0.3}),
+            ringBorder: new THREE.MeshStandardMaterial({color: 0x707070, metalness: 0.8, roughness: 0.2}),
+            screw: new THREE.MeshStandardMaterial({color: 0x404040, metalness: 0.9, roughness: 0.3}),
+        };
+    }
+
+
+    // Visual of submarine
+    buildBody() {
+        // Main body - horizontal capsule 
+        const frontBodyGeometry = new THREE.CylinderGeometry(1.2, 1, 4, 32);
+        const frontBody = new THREE.Mesh(frontBodyGeometry, this.materials.body);
+        frontBody.rotation.z = Math.PI / 2;
+        frontBody.position.x = 1;
+        this.add(frontBody);
+
+        const backBodyGeometry = new THREE.CylinderGeometry(0.6, 1.2, 2, 32);
+        const backBody = new THREE.Mesh(backBodyGeometry, this.materials.body);
+        backBody.rotation.z = Math.PI / 2;
+        backBody.position.x = -2;
+        this.add(backBody);
+        
+        // Front window
+        const window = this.buildBigWindow();
+        this.add(window);
+    }
+
+    buildBigWindow() {
+        const windowGroup = new THREE.Group();
+
+        const frontWindowGeometry = new THREE.SphereGeometry(1, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2); 
+        const frontWindow = new THREE.Mesh(frontWindowGeometry, this.materials.glass);
+        frontWindow.position.x = 3;
+        frontWindow.scale.set(1, 1.25, 1);
+        frontWindow.rotation.z = -Math.PI / 2;
+        windowGroup.add(frontWindow);
+
+        const innerGeometry = new THREE.SphereGeometry(1, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2);
+        innerGeometry.scale(-1, 1.25, 1);
+        const innerGlass = new THREE.Mesh(innerGeometry, this.materials.glassIn);
+        innerGlass.position.x = 3;
+        innerGlass.rotation.z = -Math.PI / 2;
+        windowGroup.add(innerGlass);
+        
+        this.buildFrontWindowRing(windowGroup);
+        return windowGroup;
+    }
+
+    buildFrontWindowRing(windowGroup) { 
+        // Front window ring
+        const outerRingGeometry = new THREE.RingGeometry(1, 1.1, 64);
+        const outerRing = new THREE.Mesh(outerRingGeometry, this.materials.ring);
+        outerRing.position.x = 3.05;
+        outerRing.rotation.y = Math.PI / 2;
+        outerRing.rotation.z = -Math.PI / 2;
+        windowGroup.add(outerRing);
+        const outerRing2 = new THREE.Mesh(outerRingGeometry, this.materials.ring);
+        outerRing2.position.x = 2.95;
+        outerRing2.rotation.y = -Math.PI / 2;
+        windowGroup.add(outerRing2);
+
+        const borderGeometry = new THREE.CylinderGeometry(1.1, 1.1, 0.15, 64, 1, false);
+        const border = new THREE.Mesh(borderGeometry, this.materials.ringBorder);
+        border.position.x = 3;
+        border.rotation.z = Math.PI / 2;
+        windowGroup.add(border);
+
+        const screwPositions = 12;
+        const screwRadius = 1.1;
+        const screwScale = 0.35;
+
+        for (let i = 0; i < screwPositions; i++) {
+            const angle = (i / screwPositions) * Math.PI * 2;
+            const y = Math.cos(angle) * screwRadius;
+            const z = Math.sin(angle) * screwRadius;
+
+            const screw = this.buildScrew();
+            screw.scale.set(screwScale, screwScale, screwScale);
+            screw.position.set(3., y, z);
+
+            screw.lookAt(new THREE.Vector3(3, 0, 0));
+            screw.rotateY(Math.PI); 
+
+            windowGroup.add(screw);
+        }
+    }
+
+    buildScrew() {
+        const screwGroup = new THREE.Group();
+        // Body
+        const screwBodyGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.25, 16);
+        const screwBody = new THREE.Mesh(screwBodyGeometry, this.materials.screw);
+        screwBody.rotation.x = Math.PI / 2;
+        screwGroup.add(screwBody);
+
+        // Head
+        const screwHeadGeometry = new THREE.CylinderGeometry(0.12, 0.12, 0.08, 16);
+        const screwHead = new THREE.Mesh(screwHeadGeometry, this.materials.screw);
+        screwHead.position.z = 0.125;
+        screwHead.rotation.x = Math.PI / 2;
+        screwGroup.add(screwHead);
+
+        // Slot
+        const slotGeometry = new THREE.BoxGeometry(0.15, 0.02, 0.04);
+        const slotMaterial = new THREE.MeshStandardMaterial({ color: 0x202020 });
+        const slot = new THREE.Mesh(slotGeometry, slotMaterial);
+        slot.position.z = 0.16;
+        screwGroup.add(slot);
+
+        return screwGroup;
+    }
+
+    buildSmallWindow(x, y, z, scale) {
+        const windowGroup = new THREE.Group();
+        // Exterior ring - gray
+        const outerRingGeometry = new THREE.RingGeometry(1.5, 2, 64);
+        const outerRing = new THREE.Mesh(outerRingGeometry, this.materials.ring);
+        windowGroup.add(outerRing);
+
+        // Border ring
+        const borderGeometry = new THREE.CylinderGeometry(2, 2, 0.3, 64, 1, true);
+        const border = new THREE.Mesh(borderGeometry, this.materials.ringBorder);
+        border.rotation.x = Math.PI / 2;
+        windowGroup.add(border);
+
+        // Glass
+        const glassGeometry = new THREE.CircleGeometry(1.5, 64);
+        const glass = new THREE.Mesh(glassGeometry, this.materials.glass);
+        glass.position.z = 0.05;
+        windowGroup.add(glass);
+
+        // Screws
+        const screwsGroup = new THREE.Group();
+        const screwPositions = 8;
+        const screwRadius = 1.75;
+        for (let i = 0; i < screwPositions; i++) {
+            const angle = (i / screwPositions) * Math.PI * 2;
+            const y = Math.cos(angle) * screwRadius;
+            const z = Math.sin(angle) * screwRadius;
+
+            const screw = this.buildScrew();
+            screw.position.set(0.05, y, z);
+            screw.rotation.y = Math.PI / 2;
+
+            screwsGroup.add(screw);
+        }
+        screwsGroup.rotateY(-Math.PI / 2);
+        windowGroup.add(screwsGroup);
+
+        windowGroup.position.set(x, y, z);
+        windowGroup.scale.set(scale, scale, scale);
+        return windowGroup;
+    }
+
+    buildUpperSide() {
+        const upperSideGroup = new THREE.Group();
+        // Upper side structure
+        const upperSidegeometry = new THREE.SphereGeometry(0.26, 32, 32, 0, Math.PI, 0);
+        upperSidegeometry.scale(1.6, 2.5, 3.5);
+        const upperSide = new THREE.Mesh(upperSidegeometry, this.materials.body);
+        upperSide.position.set(-0.25, -0.3, 0);
+        upperSide.rotation.x = -Math.PI/2;
+        upperSide.rotation.z = -Math.PI/2;
+        upperSideGroup.add(upperSide);
+
+        // Door structure
+        const doorStrutGeometry = new THREE.BoxGeometry(0.5, 0.8, 0.45);
+        const doorStrut = new THREE.Mesh(doorStrutGeometry, this.materials.body);
+        doorStrut.position.set(-0.7, 0, 0);
+        upperSideGroup.add(doorStrut);
+    
+        upperSideGroup.position.set(2.3, 1.2, 0);
+        this.add(upperSideGroup);
+    }
+
+    buildPeriscope() {
+        const periscopeGroup = new THREE.Group();
+    
+        const supportGeometry = new THREE.CylinderGeometry(0.2, 0.2, 0.2, 8);
+        const support = new THREE.Mesh(supportGeometry, this.materials.ring);
+        support.scale.set(0.3, 0.3, 0.3);
+        periscopeGroup.add(support);
+
+        // Periscope - L-shaped tube
+        const periscopeBottomGeometry = new THREE.CylinderGeometry(0.08, 0.02, 0.4, 8);
+        const periscopeBottom = new THREE.Mesh(periscopeBottomGeometry, this.materials.body);
+        periscopeBottom.position.set(-0.04, 0.22, 0);
+        periscopeBottom.rotation.z = Math.PI / 14;
+        periscopeGroup.add(periscopeBottom);
+
+        const periscopeTopGeometry = new THREE.CylinderGeometry(0.14, 0.08, 0.6, 8);
+        const periscopeTop = new THREE.Mesh(periscopeTopGeometry, this.materials.body);
+        periscopeTop.position.set(0.125, 0.5, 0);
+        periscopeTop.rotation.z = -Math.PI / 2 + Math.PI / 10;
+        periscopeGroup.add(periscopeTop);
+
+        const window = this.buildBigWindow();
+        window.position.set(-0.01, 0.45, 0);
+        window.rotation.z = Math.PI / 10;
+        window.scale.set(0.15, 0.15, 0.15);
+        periscopeGroup.add(window);
+        
+        periscopeGroup.position.set(2.05, 1.8, 0);
+        this.add(periscopeGroup);
+    }
+
+    buildHatch() {
+        const hatchGroup = new THREE.Group();
+
+        const hatchBaseGeometry = new THREE.CylinderGeometry(0.45, 0.45, 0.05, 16);
+        const hatchBase = new THREE.Mesh(hatchBaseGeometry, this.materials.ring);
+        hatchGroup.add(hatchBase);
+        
+        const hatchLidGeometry = new THREE.CylinderGeometry(0.4, 0.37, 0.08, 16);
+        const hatchLid = new THREE.Mesh(hatchLidGeometry, this.materials.body);
+        hatchLid.position.set(0, 0.06, 0);
+        hatchGroup.add(hatchLid);
+        
+        // Handle
+        const handleCenterGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.05, 12);
+        const handleCenter = new THREE.Mesh(handleCenterGeometry, this.materials.ring);
+        handleCenter.position.set(0, 0.13, 0);
+        hatchGroup.add(handleCenter);
+        
+        const spokeGeometry = new THREE.BoxGeometry(0.3, 0.04, 0.04);
+        const numSpokes = 6;
+        for (let i = 0; i < numSpokes; i++) {
+            const angle = (i / numSpokes) * Math.PI * 2;
+            const spoke = new THREE.Mesh(spokeGeometry, this.materials.ring);
+            spoke.position.set(0, 0.13, 0);
+            spoke.rotation.y = angle;
+            hatchGroup.add(spoke);
+        }
+    
+        const screwsGroup = new THREE.Group();
+        const screwPositions = 10;
+        const screwRadius = 1.75;
+        for (let i = 0; i < screwPositions; i++) {
+            const angle = (i / screwPositions) * Math.PI * 2;
+            const y = Math.cos(angle) * screwRadius;
+            const z = Math.sin(angle) * screwRadius;
+
+            const screw = this.buildScrew();
+            screw.position.set(0.05, y, z);
+            screw.rotation.y = Math.PI / 2;
+            screw.scale.set(0.8, 0.8, 0.8);
+
+            screwsGroup.add(screw);
+        }
+        screwsGroup.rotation.z = Math.PI / 2;
+        screwsGroup.scale.set(0.23, 0.23, 0.23);
+        hatchGroup.add(screwsGroup);
+    
+        hatchGroup.scale.set(0.7, 0.7, 0.7);
+        hatchGroup.position.set(-2, 0.89, 0);
+        hatchGroup.rotateZ(Math.PI / 11);
+        this.add(hatchGroup);
+    }
+
+
+    buildSubmarine() {
+        this.createMaterials();
+
+        this.buildBody();
+
+        const windowPositions = [{ x: -0.3, y: 0, z: 1.19, scale:0.2 }, { x: 0.8, y: 0, z: 1.15, scale:0.2 }, 
+                                    { x: 1.9, y: 0, z: 1.11, scale:0.2 }, { x: 2.05, y: 1.35, z: 0.4, scale:0.1 }];
+        for (const pos of windowPositions) {
+            const window = this.buildSmallWindow(pos.x, pos.y, pos.z, pos.scale);
+            this.add(window);
+
+            const mirroredWindow = this.buildSmallWindow(pos.x, pos.y, -pos.z, pos.scale);
+            mirroredWindow.rotateY(Math.PI);
+            this.add(mirroredWindow);
+        }
+        
+
+        this.buildUpperSide();
+        this.buildPeriscope();
+
+        this.buildHatch();
+
+
+        this.position.set(0.8, 0.98, -0.6);
+    }
+
+
+    // Controls
+    connectControls() {
+        window.addEventListener('keydown', this._onKeyDown);
+        window.addEventListener('keyup', this._onKeyUp);
+    }
+
+     disconnectControls() {
+        document.removeEventListener('keydown', this._onKeyDown);
+        document.removeEventListener('keyup', this._onKeyUp);
+    }
+
+    onKeyDown(event) {
+        this.keys[event.code] = true;
+    }
+
+    onKeyUp(event) {
+        this.keys[event.code] = false;
+    }
+
+    update() {
+        if (this.keys['KeyW']) {
+            this.forwardSpeed = Math.min(this.forwardSpeed + this.acceleration, this.maxForwardSpeed);
+        }
+        if (this.keys['KeyS']) {
+            this.forwardSpeed = Math.max(this.forwardSpeed - this.acceleration, -this.maxForwardSpeed);
+        }
+
+        if (this.keys['KeyA']) {
+            this.horizontalAngle += this.turnSpeed;
+        }
+        if (this.keys['KeyD']) {
+            this.horizontalAngle -= this.turnSpeed;
+        }
+
+        if (this.keys['KeyP']) {
+            this.verticalSpeed = Math.min(this.verticalSpeed + this.acceleration, this.maxVerticalSpeed);
+        }
+        if (this.keys['KeyL']) {
+            this.verticalSpeed = Math.max(this.verticalSpeed - this.acceleration, -this.maxVerticalSpeed);
+        }
+
+        this.forwardSpeed *= this.friction;
+        this.verticalSpeed *= this.friction;
+
+        // Update submarine position
+        this.position.x += Math.cos(this.horizontalAngle) * this.forwardSpeed;
+        this.position.z -= Math.sin(this.horizontalAngle) * this.forwardSpeed;
+        this.position.y += this.verticalSpeed;
+
+        // Limits
+        this.position.y = Math.max(-18, Math.min(15, this.position.y));
+
+        this.rotation.y = this.horizontalAngle;
+
+        if (this.camera) {
+            this.camera.position.copy(this.position);
+            this.camera.position.x += Math.cos(this.horizontalAngle) * this.cameraOffset.x;
+            this.camera.position.z -= Math.sin(this.horizontalAngle) * this.cameraOffset.x;
+
+            this.camera.rotation.y = this.horizontalAngle;
+            this.camera.rotateY(-Math.PI / 2);
+        }
+    }
+
+    setPosition(x, y, z) {
+        this.position.set(x, y, z);
+        if (this.camera) {
+            this.camera.position.copy(this.position);
+            this.camera.position.y += this.cameraOffset.y;
+        }
+    }
+
+    dispose() {
+        this.disconnectControls();
+        this.traverse((child) => {
+            if (child.geometry) child.geometry.dispose();
+            if (child.material) {
+                if (Array.isArray(child.material)) {
+                    child.material.forEach(mat => mat.dispose());
+                } else {
+                    child.material.dispose();
+                }
+            }
+        });
+    }
+}
+
+export { Submarine };

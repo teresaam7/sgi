@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MyAxis } from './MyAxis.js';
 import { UnderwaterWorld } from './objects/UnderwaterWorld.js';
+import { Submarine } from './objects/Submarine.js';
 
 class MyContents  {
     constructor(app) {
@@ -12,8 +13,10 @@ class MyContents  {
         this.specularPlaneColor = "#777777"
         this.planeShininess = 30
         this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
+        
         this.world = null
-        this.underwaterSphere = null
+        this.submarine = null;
+        this.underwaterSphere = null;
         
         this.clock = new THREE.Clock();
     }
@@ -32,7 +35,7 @@ class MyContents  {
         const pointLightHelper = new THREE.PointLightHelper( pointLight, sphereSize );
         this.app.scene.add( pointLightHelper );
 
-        const ambientLight = new THREE.AmbientLight( 0x555555 );
+        const ambientLight = new THREE.AmbientLight( 0xffffff, 0.5 );   //0x555555
         this.app.scene.add( ambientLight );
 
         const sphereGeometry = new THREE.SphereGeometry(15, 32, 32);
@@ -79,6 +82,7 @@ class MyContents  {
         this.planeMesh.position.y = -0;
         this.app.scene.add( this.planeMesh );
 
+        
         if (!this.world) {
             this.world = new UnderwaterWorld({
                 terrainCount: 6,
@@ -95,6 +99,9 @@ class MyContents  {
             })
             this.app.scene.add(this.world)
         }
+        
+        this.submarine = new Submarine(this.app.cameras['Swim View']);
+        this.app.scene.add(this.submarine);
     }
 
     updateWireframe(value) {
@@ -127,6 +134,7 @@ class MyContents  {
     update() {
         const deltaTime = this.clock.getDelta();
         const time = performance.now() * 0.001;
+        const camera = this.app.activeCamera?.camera ?? this.app.activeCamera;
         
         if (this.lightRay1) {
             this.lightRay1.material.opacity = 0.03 + Math.sin(time * 0.5) * 0.02;
@@ -164,12 +172,14 @@ class MyContents  {
                     child.animate(deltaTime);
                 }
             });
+    
+            if (this.world) {
+                this.world.update(time, camera);
+            }
         }
-        
-        const camera = this.app.activeCamera?.camera ?? this.app.activeCamera;
 
-        if (this.world) {
-            this.world.update(time, camera);
+        if (this.app.activeCameraName == 'Swim View' && this.submarine) {
+            this.submarine.update();
         }
     }
 }

@@ -1,8 +1,4 @@
-/**
- * FreeFlyCamera.js
- * Sistema de câmara free-fly para Three.js
- * Permite voo livre com controlos WASD + rato
- */
+
 
 class MoveCamera {
     constructor(camera, domElement, swimView) {
