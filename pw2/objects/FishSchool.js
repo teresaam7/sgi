@@ -13,8 +13,8 @@ class Boid {
         this.acceleration = new THREE.Vector3();
         this.species = species;
         
-        this.maxSpeed = 0.8;        
-        this.maxForce = 0.025;      
+        this.maxSpeed = 0.15;        
+        this.maxForce = 0.01;      
         
         this.lod = new THREE.LOD();
         
@@ -124,6 +124,49 @@ class Boid {
         return steer;
     }
     
+    // Rule 4: Avoidance - flee from dangerous entities
+    avoid(dangerousEntities, avoidanceDistance = 5.0, panicDistance = 3.0) {
+    const steer = new THREE.Vector3();
+    
+    if (!dangerousEntities || dangerousEntities.length === 0) {
+        return steer;
+    }
+    
+    let count = 0;
+    let closestDistance = Infinity;
+    
+    for (let entity of dangerousEntities) {
+        if (!entity || !entity.position) continue;
+        
+        const distance = this.position.distanceTo(entity.position);
+        closestDistance = Math.min(closestDistance, distance);
+        
+        if (distance > 0 && distance < avoidanceDistance) {
+            
+            const diff = new THREE.Vector3()
+                .subVectors(this.position, entity.position)
+                .normalize();
+            
+            const force = distance < panicDistance 
+                ? 1.0 / (distance * distance) 
+                : 1.0 / distance;
+            
+            diff.multiplyScalar(force);
+            steer.add(diff);
+            count++;
+        }
+    }
+        
+        if (count > 0) {
+            steer.normalize();
+            steer.multiplyScalar(this.maxSpeed);
+            steer.sub(this.velocity);
+            steer.clampLength(0, this.maxForce * 3);
+        }
+        
+        return steer;
+    }
+
     // boids within bounds
     boundaries(center, radius) {
         const steer = new THREE.Vector3();
@@ -141,21 +184,24 @@ class Boid {
         return steer;
     }
     
-    flock(boids, center, radius) {
+    flock(boids, center, radius, dangerousEntities = []) {
         const separation = this.separate(boids, 1.2);
         const alignment = this.align(boids, 3.0);
         const cohesion = this.cohesion(boids, 3.0);
         const boundary = this.boundaries(center, radius);
+        const avoidance = this.avoid(dangerousEntities, 5.0, 3.0);
         
         separation.multiplyScalar(1.8);  
         alignment.multiplyScalar(1.2);   
         cohesion.multiplyScalar(0.8);    
         boundary.multiplyScalar(1.5);
+        avoidance.multiplyScalar(3.5);
         
         this.acceleration.add(separation);
         this.acceleration.add(alignment);
         this.acceleration.add(cohesion);
         this.acceleration.add(boundary);
+        this.acceleration.add(avoidance);
     }
     
     update() {
@@ -176,7 +222,7 @@ class Boid {
                 up
             );
             targetQuaternion.setFromRotationMatrix(matrix);
-            this.lod.quaternion.slerp(targetQuaternion, 0.05);
+            this.lod.quaternion.slerp(targetQuaternion, 0.02);
         }
     }
 }
@@ -211,9 +257,9 @@ class FishSchool extends THREE.Group {
         }
     }
     
-    update(deltaTime, camera) {
+    update(deltaTime, camera, dangerousEntities = []) {
         for (let boid of this.boids) {
-            boid.flock(this.boids, this.center, this.radius);
+            boid.flock(this.boids, this.center, this.radius, dangerousEntities);
         }
         
         for (let boid of this.boids) {

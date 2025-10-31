@@ -102,6 +102,10 @@ class MyContents  {
         
         this.submarine = new Submarine(this.app.cameras['Swim View']);
         this.app.scene.add(this.submarine);
+
+        if (this.world) {
+            this.world.setDangerousEntities([this.submarine]);
+        }
     }
 
     updateWireframe(value) {

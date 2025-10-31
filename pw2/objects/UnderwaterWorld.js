@@ -261,6 +261,10 @@ class UnderwaterWorld extends THREE.Object3D {
         }
     }
 
+    setDangerousEntities(entities) {
+        this.dangerousEntities = entities;
+    }
+
     update(time, camera) {
         if (camera) {
             this.lodManager.updateAll(camera);
@@ -269,9 +273,12 @@ class UnderwaterWorld extends THREE.Object3D {
         // Update fish schools
         if (this.fishSchools && this.fishSchools.length > 0) {
             const deltaTime = Math.min(0.016, time * 0.001);
+            
+            const dangerousEntities = this.dangerousEntities || [];
+            
             this.fishSchools.forEach(school => {
                 if (school && school.update) {
-                    school.update(deltaTime, camera);
+                    school.update(deltaTime, camera, dangerousEntities);
                 }
             });
         }
