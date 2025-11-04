@@ -197,18 +197,18 @@ class Boid {
         return steer;
     }
     
-    flock(boids, center, radius, dangerousEntities = []) {
-        const separation = this.separate(boids, 1.2);
-        const alignment = this.align(boids, 3.0);
-        const cohesion = this.cohesion(boids, 3.0);
+    flock(boids, center, radius, dangerousEntities = [], schoolParams) {
+        const separation = this.separate(boids, schoolParams.separationDistance);
+        const alignment = this.align(boids, schoolParams.neighborDistance);
+        const cohesion = this.cohesion(boids, schoolParams.neighborDistance);
         const boundary = this.boundaries(center, radius);
         const avoidance = this.avoid(dangerousEntities, 5.0, 3.0);
         
-        separation.multiplyScalar(1.8);  
-        alignment.multiplyScalar(1.2);   
-        cohesion.multiplyScalar(0.8);    
-        boundary.multiplyScalar(1.5);
-        avoidance.multiplyScalar(3.5);
+        separation.multiplyScalar(schoolParams.separationWeight);  
+        alignment.multiplyScalar(schoolParams.alignmentWeight);   
+        cohesion.multiplyScalar(schoolParams.cohesionWeight);    
+        boundary.multiplyScalar(schoolParams.boundaryWeight);
+        avoidance.multiplyScalar(schoolParams.avoidanceWeight);
         
         this.acceleration.add(separation);
         this.acceleration.add(alignment);
@@ -313,6 +313,19 @@ class FishSchool extends THREE.Group {
         this.boids = [];
         this.center = center;
         this.radius = radius;
+
+        this.flockingParams = {
+            separationWeight: 1.8,
+            alignmentWeight: 1.2,
+            cohesionWeight: 0.8,
+            avoidanceWeight: 3.5,
+            boundaryWeight: 1.5,
+            separationDistance: 1.2,
+            neighborDistance: 3.0,
+            maxSpeed: 0.15,
+            maxForce: 0.01,
+            dangerRadius: 5.0
+        };
         
         for (let i = 0; i < fishCount; i++) {
             const angle = (i / fishCount) * Math.PI * 2;
@@ -331,24 +344,32 @@ class FishSchool extends THREE.Group {
     }
     
     update(deltaTime, camera, dangerousEntities = []) {
-    const DANGER_RADIUS = 5.0;
-    
-    for (let boid of this.boids) {
-        if (!boid.fishData.isPanicking && !boid.fishData.isReturningToSchool) {
-            boid.flock(this.boids, this.center, this.radius, dangerousEntities);
-        }
-    }
-    
-    for (let boid of this.boids) {
-        boid.update(deltaTime, dangerousEntities, DANGER_RADIUS);
-    }
-    
-    if (camera) {
         for (let boid of this.boids) {
-            boid.lod.update(camera);
+            if (!boid.fishData.isPanicking && !boid.fishData.isReturningToSchool) {
+                boid.flock(this.boids, this.center, this.radius, dangerousEntities, this.flockingParams);
+            }
+        }
+        
+        for (let boid of this.boids) {
+            boid.update(deltaTime, dangerousEntities, this.flockingParams.dangerRadius);
+        }
+        
+        if (camera) {
+            for (let boid of this.boids) {
+                boid.lod.update(camera);
+            }
         }
     }
-}
+
+    updateFlockingParam(param, value) {
+        this.flockingParams[param] = value;
+        
+        if (param === 'maxSpeed' || param === 'maxForce') {
+            this.boids.forEach(boid => {
+                boid[param] = value;
+            });
+        }
+    }
 }
 
 export { FishSchool, Boid };

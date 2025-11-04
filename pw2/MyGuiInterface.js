@@ -37,18 +37,72 @@ class MyGuiInterface  {
         const viewFolder = this.datgui.addFolder( 'View' );
         viewFolder.add(this.contents, 'wireframe').name("wireframe").onChange( (value) => { this.contents.updateWireframe(value) } );
 
-
         // adds a folder to the gui interface for the plane
         const planeFolder = this.datgui.addFolder( 'Plane' );
         planeFolder.addColor( data, 'diffuse color' ).onChange( (value) => { this.contents.updateDiffusePlaneColor(value) } );
         planeFolder.addColor( data, 'specular color' ).onChange( (value) => { this.contents.updateSpecularPlaneColor(value) } );
         planeFolder.add(this.contents, 'planeShininess', 0, 1000).name("shininess").onChange( (value) => { this.contents.updatePlaneShininess(value) } );
-        planeFolder.open();
 
         // adds a folder to the gui interface for the camera
         const cameraFolder = this.datgui.addFolder('Camera')
         cameraFolder.add(this.app, 'activeCameraName', [ 'Free Fly', 'Swim View', 'Fixed Aquarium View' ] ).name("Active camera");
-        cameraFolder.open()
+        cameraFolder.open();
+
+        // flock params
+        const flockingFolder = this.datgui.addFolder('Fish School Behavior');
+        
+        const flockingData = {
+            separationWeight: 1.8,
+            alignmentWeight: 1.2,
+            cohesionWeight: 0.8,
+            avoidanceWeight: 3.5,
+            boundaryWeight: 1.5,
+            separationDistance: 1.2,
+            neighborDistance: 3.0,
+            maxSpeed: 0.15,
+            maxForce: 0.01,
+            dangerRadius: 5.0
+        };
+        
+        flockingFolder.add(flockingData, 'separationWeight', 0, 5).name('Separation').onChange((value) => {
+            this.contents.updateFlockingParam('separationWeight', value);
+        });
+        
+        flockingFolder.add(flockingData, 'alignmentWeight', 0, 5).name('Alignment').onChange((value) => {
+            this.contents.updateFlockingParam('alignmentWeight', value);
+        });
+        
+        flockingFolder.add(flockingData, 'cohesionWeight', 0, 5).name('Cohesion').onChange((value) => {
+            this.contents.updateFlockingParam('cohesionWeight', value);
+        });
+        
+        flockingFolder.add(flockingData, 'avoidanceWeight', 0, 10).name('Danger Avoidance').onChange((value) => {
+            this.contents.updateFlockingParam('avoidanceWeight', value);
+        });
+        
+        flockingFolder.add(flockingData, 'boundaryWeight', 0, 5).name('Boundary Force').onChange((value) => {
+            this.contents.updateFlockingParam('boundaryWeight', value);
+        });
+        
+        flockingFolder.add(flockingData, 'separationDistance', 0.5, 3).name('Personal Space').onChange((value) => {
+            this.contents.updateFlockingParam('separationDistance', value);
+        });
+        
+        flockingFolder.add(flockingData, 'neighborDistance', 1, 8).name('Neighbor Range').onChange((value) => {
+            this.contents.updateFlockingParam('neighborDistance', value);
+        });
+        
+        flockingFolder.add(flockingData, 'maxSpeed', 0.05, 0.5).name('Max Speed').onChange((value) => {
+            this.contents.updateFlockingParam('maxSpeed', value);
+        });
+        
+        flockingFolder.add(flockingData, 'maxForce', 0.001, 0.05).name('Turning Force').onChange((value) => {
+            this.contents.updateFlockingParam('maxForce', value);
+        });
+        
+        flockingFolder.add(flockingData, 'dangerRadius', 2, 10).name('Danger Detection').onChange((value) => {
+            this.contents.updateFlockingParam('dangerRadius', value);
+        });
     }
 }
 

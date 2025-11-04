@@ -140,6 +140,14 @@ class MyContents  {
         this.planeMaterial.shininess = this.planeShininess
     }
 
+    updateFlockingParam(param, value) {
+        if (this.world && this.world.fishSchools) {
+            this.world.fishSchools.forEach(school => {
+                school.updateFlockingParam(param, value);
+            });
+        }
+    }
+
     update() {
         const deltaTime = this.clock.getDelta();
         const time = performance.now() * 0.001;
