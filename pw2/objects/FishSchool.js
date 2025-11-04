@@ -14,7 +14,20 @@ class Boid {
         this.species = species;
         
         this.maxSpeed = 0.15;        
-        this.maxForce = 0.01;      
+        this.maxForce = 0.01;  
+        
+        this.fishData = {
+            isPanicking: false,
+            isReturningToSchool: false,
+            avoidanceVelocity: new THREE.Vector3(),
+            returnToPathTimer: 0,
+            escapedFromPos: null,
+            escapedFromVelocity: null,
+            currentPos: null,
+            returnDistance: 0,
+            returnSpeed: 3.0,
+            returnTraveled: 0
+        };
         
         this.lod = new THREE.LOD();
         
@@ -204,13 +217,64 @@ class Boid {
         this.acceleration.add(avoidance);
     }
     
-    update() {
+    update(deltaTime, dangerousEntities, dangerRadius) {
+    const WAIT_BEFORE_RETURN = 1.0;
+    
+    const dangerInfo = Fish.detectDanger(this.lod, dangerousEntities || [], dangerRadius);
+    
+    if (dangerInfo) {
+        if (!this.fishData.isPanicking) {
+            this.fishData.isPanicking = true;
+            this.fishData.escapedFromPos = this.position.clone();
+            this.fishData.escapedFromVelocity = this.velocity.clone();
+        }
+        
+        const avoidance = Fish.computeAvoidanceVector(this.lod, dangerInfo, dangerRadius);
+        this.fishData.avoidanceVelocity.lerp(avoidance, 0.3);
+        
+        this.position.add(this.fishData.avoidanceVelocity.clone().multiplyScalar(deltaTime * 8.0));
+        
+        const targetDirection = this.fishData.avoidanceVelocity.clone().normalize();
+        const targetQuaternion = new THREE.Quaternion().setFromUnitVectors(
+            new THREE.Vector3(1, 0, 0),
+            targetDirection
+        );
+        this.lod.quaternion.slerp(targetQuaternion, 0.2);
+        
+        this.fishData.returnToPathTimer = 0;
+        
+    } else if (this.fishData.isPanicking) {
+        this.fishData.returnToPathTimer += deltaTime;
+        
+        if (this.fishData.returnToPathTimer > WAIT_BEFORE_RETURN) {
+            this.fishData.isPanicking = false;
+            this.fishData.isReturningToSchool = true;
+            this.fishData.currentPos = this.position.clone();
+            this.fishData.returnDistance = this.fishData.currentPos.distanceTo(this.fishData.escapedFromPos);
+            this.fishData.returnTraveled = 0;
+        } else {
+            this.fishData.avoidanceVelocity.multiplyScalar(0.9);
+            this.position.add(this.fishData.avoidanceVelocity.clone().multiplyScalar(deltaTime * 4.0));
+        }
+        
+    } else if (this.fishData.isReturningToSchool) {
+        this.fishData.returnTraveled += this.fishData.returnSpeed * deltaTime;
+        const returnProgress = Math.min(this.fishData.returnTraveled / this.fishData.returnDistance, 1.0);
+        
+        if (returnProgress >= 1.0) {
+            this.fishData.isReturningToSchool = false;
+            this.position.copy(this.fishData.escapedFromPos);
+            this.velocity.copy(this.fishData.escapedFromVelocity);
+            this.fishData.avoidanceVelocity.set(0, 0, 0);
+        } else {
+            this.position.lerpVectors(this.fishData.currentPos, this.fishData.escapedFromPos, returnProgress);
+        }
+        
+    } else {
         this.velocity.add(this.acceleration);
         this.velocity.clampLength(0, this.maxSpeed);
-        
         this.position.add(this.velocity);
         this.acceleration.multiplyScalar(0);
-        this.lod.position.copy(this.position);
         
         if (this.velocity.length() > 0.01) {
             const direction = this.velocity.clone().normalize();
@@ -225,6 +289,15 @@ class Boid {
             this.lod.quaternion.slerp(targetQuaternion, 0.02);
         }
     }
+    
+    this.lod.position.copy(this.position);
+    
+    const visibleLevel = this.lod.getCurrentLevel();
+    const fish = this.lod.levels[visibleLevel]?.object;
+    if (fish && fish.animate) {
+        fish.animate(deltaTime);
+    }
+}
 }
 
 class FishSchool extends THREE.Group {
@@ -258,20 +331,24 @@ class FishSchool extends THREE.Group {
     }
     
     update(deltaTime, camera, dangerousEntities = []) {
-        for (let boid of this.boids) {
+    const DANGER_RADIUS = 5.0;
+    
+    for (let boid of this.boids) {
+        if (!boid.fishData.isPanicking && !boid.fishData.isReturningToSchool) {
             boid.flock(this.boids, this.center, this.radius, dangerousEntities);
         }
-        
+    }
+    
+    for (let boid of this.boids) {
+        boid.update(deltaTime, dangerousEntities, DANGER_RADIUS);
+    }
+    
+    if (camera) {
         for (let boid of this.boids) {
-            boid.update();
-        }
-        
-        if (camera) {
-            for (let boid of this.boids) {
-                boid.lod.update(camera);
-            }
+            boid.lod.update(camera);
         }
     }
+}
 }
 
 export { FishSchool, Boid };
