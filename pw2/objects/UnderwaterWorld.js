@@ -293,24 +293,32 @@ class UnderwaterWorld extends THREE.Object3D {
                 }
             });
         }
+
         
         // Update individual fish with avoidance to dangerous stuff :c
         this.fishGroup.children.forEach(lod => {
             if (lod.userData.fishData) {
                 const fishData = lod.userData.fishData;
                 
-                const dangerInfo = Fish.detectDanger(lod, this.dangerousEntities || [], 5.0);
+                const DANGER_RADIUS = 5.0;
+                const WAIT_BEFORE_RETURN = 1.0;
+
+                const dangerInfo = Fish.detectDanger(lod, this.dangerousEntities || [], DANGER_RADIUS);
                 
-                if (dangerInfo) {
+                if (dangerInfo) {                    
                     if (!fishData.isPanicking) {
                         fishData.isPanicking = true;
                         fishData.action.paused = true;
                         fishData.pausedTime = fishData.action.time;
                         fishData.escapedFromPos = lod.position.clone();
                         fishData.escapedFromQuat = lod.quaternion.clone();
+                        
+                        if (!fishData.avoidanceVelocity) {
+                            fishData.avoidanceVelocity = new THREE.Vector3();
+                        }
                     }
                     
-                    const avoidance = Fish.computeAvoidanceVector(lod, dangerInfo, 5.0);
+                    const avoidance = Fish.computeAvoidanceVector(lod, dangerInfo, DANGER_RADIUS);
                     fishData.avoidanceVelocity.lerp(avoidance, 0.3);
                     
                     lod.position.add(fishData.avoidanceVelocity.clone().multiplyScalar(deltaTime * 8.0));
@@ -332,7 +340,7 @@ class UnderwaterWorld extends THREE.Object3D {
                 } else if (fishData.isPanicking) {
                     fishData.returnToPathTimer += deltaTime;
                     
-                    if (fishData.returnToPathTimer > 1.0) {
+                    if (fishData.returnToPathTimer > WAIT_BEFORE_RETURN) {
                         fishData.isPanicking = false;
                         fishData.isReturningToPath = true;
                         fishData.returnProgress = 0;
@@ -348,7 +356,8 @@ class UnderwaterWorld extends THREE.Object3D {
                             fish.animate(deltaTime);
                         }
                     }
-                } else if (fishData.isReturningToPath) {
+                    
+                } else if (fishData.isReturningToPath) {                    
                     fishData.returnProgress += deltaTime * 0.8;
                     
                     if (fishData.returnProgress >= 1.0) {
@@ -365,6 +374,10 @@ class UnderwaterWorld extends THREE.Object3D {
                             fish.animate(deltaTime);
                         }
                     }
+                }
+                
+                if (fishData.mixer && !fishData.action.paused) {
+                    fishData.mixer.update(deltaTime);
                 }
             }
         });

@@ -311,7 +311,7 @@ class Fish extends THREE.Object3D {
                 };
             }
         });
-        
+        console.log(closestDanger);
         return closestDanger;
     }
 
@@ -324,7 +324,8 @@ class Fish extends THREE.Object3D {
             .normalize();
         
         const urgency = 1.0 - (dangerInfo.distance / dangerRadius);
-        const avoidanceStrength = urgency * urgency * 15.0; 
+        const clampedUrgency = Math.max(0.3, urgency); 
+        const avoidanceStrength = clampedUrgency * clampedUrgency * 15.0; 
         
         return avoidanceDir.multiplyScalar(avoidanceStrength);
     }
