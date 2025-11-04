@@ -20,11 +20,10 @@ class UnderwaterWorld extends THREE.Object3D {
         jellyfishCount = 2,
         bubbleCount = 60,
         seaweedCount = 120,
-        spread = 21,  // 70% of default 30-unit diameter
-        plane_size = 30, // matches sphere diameter (radius 15 * 2)
-        sphereRadius = 15, // for vertical bounds checking
+        spread = 21,  
+        plane_size = 30, 
+        sphereRadius = 15, 
         
-        // Ocean floor appearance
         oceanFloorDiffuseColor = "#FFFFFF",
         oceanFloorSpecularColor = "#777777",
         oceanFloorShininess = 30,

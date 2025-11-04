@@ -34,17 +34,18 @@ class MyContents  {
         const pointLightHelper = new THREE.PointLightHelper( pointLight, sphereSize );
         this.app.scene.add( pointLightHelper );
 
-        const ambientLight = new THREE.AmbientLight( 0xffffff, 0.5 );   //0x555555
+        const ambientLight = new THREE.AmbientLight( 0xffffff, 0.5 );  
         this.app.scene.add( ambientLight );
 
         const sphereRadius = 15;
-        const sphereGeometry = new THREE.SphereGeometry(sphereRadius, 32, 32);
+        const hemisphereGeometry = new THREE.SphereGeometry(sphereRadius, 32, 32, 0, Math.PI * 2, 0, Math.PI / 2);
         const sphereMaterial = new THREE.MeshBasicMaterial({
             color: 0x001a33,
             side: THREE.BackSide,
             transparent: true,
             opacity: 0.95
         });
+        const sphereGeometry = hemisphereGeometry;
         this.underwaterSphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
         this.app.scene.add(this.underwaterSphere);
 
