@@ -346,6 +346,9 @@ class UnderwaterWorld extends THREE.Object3D {
                         fishData.returnProgress = 0;
                         fishData.currentPos = lod.position.clone();
                         fishData.currentQuat = lod.quaternion.clone();
+                        fishData.returnDistance = fishData.currentPos.distanceTo(fishData.escapedFromPos);
+                        fishData.returnSpeed = 3.0; 
+                        fishData.returnTraveled = 0;
                     } else {
                         fishData.avoidanceVelocity.multiplyScalar(0.9);
                         lod.position.add(fishData.avoidanceVelocity.clone().multiplyScalar(deltaTime * 4.0));
@@ -357,16 +360,17 @@ class UnderwaterWorld extends THREE.Object3D {
                         }
                     }
                     
-                } else if (fishData.isReturningToPath) {                    
-                    fishData.returnProgress += deltaTime * 0.8;
+                } else if (fishData.isReturningToPath) {
+                    fishData.returnTraveled += fishData.returnSpeed * deltaTime;
+                    const returnProgress = Math.min(fishData.returnTraveled / fishData.returnDistance, 1.0);
                     
-                    if (fishData.returnProgress >= 1.0) {
+                    if (returnProgress >= 1.0) {
                         fishData.isReturningToPath = false;
                         fishData.action.paused = false;
                         fishData.avoidanceVelocity.set(0, 0, 0);
                     } else {
-                        lod.position.lerpVectors(fishData.currentPos, fishData.escapedFromPos, fishData.returnProgress);
-                        lod.quaternion.slerpQuaternions(fishData.currentQuat, fishData.escapedFromQuat, fishData.returnProgress);
+                        lod.position.lerpVectors(fishData.currentPos, fishData.escapedFromPos, returnProgress);
+                        lod.quaternion.slerpQuaternions(fishData.currentQuat, fishData.escapedFromQuat, returnProgress);
                         
                         const visibleLevel = lod.getCurrentLevel();
                         const fish = lod.levels[visibleLevel]?.object;
