@@ -9,7 +9,6 @@ class MyContents  {
         this.axis = null
         this.wireframe = false
         
-        // Ocean floor properties (will be synced with OceanFloor instance)
         this.diffusePlaneColor = "#FFFFFF"
         this.specularPlaneColor = "#777777"
         this.planeShininess = 30
@@ -38,7 +37,8 @@ class MyContents  {
         const ambientLight = new THREE.AmbientLight( 0xffffff, 0.5 );   //0x555555
         this.app.scene.add( ambientLight );
 
-        const sphereGeometry = new THREE.SphereGeometry(15, 32, 32);
+        const sphereRadius = 15;
+        const sphereGeometry = new THREE.SphereGeometry(sphereRadius, 32, 32);
         const sphereMaterial = new THREE.MeshBasicMaterial({
             color: 0x001a33,
             side: THREE.BackSide,
@@ -50,6 +50,9 @@ class MyContents  {
 
         this.app.scene.fog = new THREE.Fog(0x003d5c, 10, 25);
         
+        const oceanFloorSize = sphereRadius * 2; 
+        const maxSpread = oceanFloorSize * 0.7; 
+        
         if (!this.world) {
             this.world = new UnderwaterWorld({
                 terrainCount: 6,
@@ -58,8 +61,9 @@ class MyContents  {
                 fishCount: 14,
                 bubbleCount: 60,
                 seaweedCount: 120,
-                spread: 30,
-                plane_size: 40,
+                spread: maxSpread,
+                plane_size: oceanFloorSize,
+                sphereRadius: sphereRadius, 
                 oceanFloorDiffuseColor: this.diffusePlaneColor,
                 oceanFloorSpecularColor: this.specularPlaneColor,
                 oceanFloorShininess: this.planeShininess,

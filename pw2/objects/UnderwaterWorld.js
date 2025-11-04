@@ -20,8 +20,9 @@ class UnderwaterWorld extends THREE.Object3D {
         jellyfishCount = 2,
         bubbleCount = 60,
         seaweedCount = 120,
-        spread = 30,
-        plane_size = 40,
+        spread = 21,  // 70% of default 30-unit diameter
+        plane_size = 30, // matches sphere diameter (radius 15 * 2)
+        sphereRadius = 15, // for vertical bounds checking
         
         // Ocean floor appearance
         oceanFloorDiffuseColor = "#FFFFFF",
@@ -38,17 +39,17 @@ class UnderwaterWorld extends THREE.Object3D {
 
         this.plane_size = plane_size;
         this.spread = spread;
+        this.sphereRadius = sphereRadius;
+        this.maxHeight = sphereRadius * 0.8; 
 
-        // Create ocean floor
         this.oceanFloor = new OceanFloor({
-            width: plane_size,
-            height: plane_size,
-            widthSegments: 80,
-            heightSegments: 80,
+            radius: plane_size / 2, 
+            radialSegments: 64,
+            circleSegments: 32,
             diffuseColor: oceanFloorDiffuseColor,
             specularColor: oceanFloorSpecularColor,
             shininess: oceanFloorShininess,
-            textureRepeat: { x: 15, y: 15 }
+            textureRepeat: { x: 8, y: 8 }
         });
         this.add(this.oceanFloor);
 
@@ -72,7 +73,6 @@ class UnderwaterWorld extends THREE.Object3D {
         this.add(this.terrainGroup, this.rocksGroup, this.coralsGroup, this.fishGroup, 
                  this.jellyfishGroup, this.bubblesGroup, this.seaweedGroup, this.schoolGroup);
 
-        // Store animation mixers for fish
         this.fishMixers = [];
         this.fishSchools = [];
 
@@ -89,13 +89,10 @@ class UnderwaterWorld extends THREE.Object3D {
                 color: 0x355c45,
             });
             
-            const maxX = (plane_size - width) / 2;
-            const maxZ = (plane_size - depth) / 2;
-            
             seg.position.set(
-                (Math.random() - 0.5) * (plane_size - width),
+                (Math.random() - 0.5) * (spread - width),
                 0.001,
-                (Math.random() - 0.5) * (plane_size - depth)
+                (Math.random() - 0.5) * (spread - depth)
             );
             seg.rotation.y = Math.random() * Math.PI;
             this.terrainGroup.add(seg);
@@ -105,8 +102,8 @@ class UnderwaterWorld extends THREE.Object3D {
         for (let i = 0; i < rockCount; i++) {
             const size = 0.15 + Math.random() * 0.25;
             const rock = new Rock({ size, color: 0x8b7d6b });
-            const x = (Math.random() - 0.5) * plane_size;
-            const z = (Math.random() - 0.5) * plane_size;
+            const x = (Math.random() - 0.5) * spread;
+            const z = (Math.random() - 0.5) * spread;
             
             const terrainHeight = Math.sin(x * 1.5) * Math.cos(z * 1.5) * 0.3 + Math.sin(x * 0.8) * 0.2;
             
@@ -193,12 +190,13 @@ class UnderwaterWorld extends THREE.Object3D {
             lod.frustumCulled = false;
 
             if (species === FishSpecies.CLOWNFISH) {
+                const centerY = 1.0 + Math.random() * (this.maxHeight - 2.0); // keep within bounds
                 const center = new THREE.Vector3(
                     (Math.random() - 0.5) * spread * 0.6,
-                    1.0 + Math.random() * 2.0,
+                    centerY,
                     (Math.random() - 0.5) * spread * 0.6
                 );
-                const radius = 3 + Math.random() * 3;
+                const radius = 2 + Math.random() * 2; // smaller radius
                 const pathInfo = PathGenerator.circular(center, radius, 0, 8 + Math.floor(Math.random() * 4), Math.random() * Math.PI * 2);
                 const duration = 10 + Math.random() * 10;
 
@@ -228,9 +226,9 @@ class UnderwaterWorld extends THREE.Object3D {
                 this.fishMixers.push(mixer);
             } else {
                 lod.position.set(
-                    (Math.random() - 0.5) * spread, 
-                    1.0 + Math.random() * 2.0, 
-                    (Math.random() - 0.5) * spread
+                    (Math.random() - 0.5) * spread * 0.7, 
+                    1.0 + Math.random() * (this.maxHeight - 2.0), 
+                    (Math.random() - 0.5) * spread * 0.7
                 );
                 lod.rotation.y = Math.random() * Math.PI * 2;
             }
@@ -246,9 +244,9 @@ class UnderwaterWorld extends THREE.Object3D {
                 opacity: 0.25 + Math.random() * 0.25,
             });
             bubble.position.set(
-                (Math.random() - 0.5) * spread,
-                0.2 + Math.random() * 3.0,
-                (Math.random() - 0.5) * spread
+                (Math.random() - 0.5) * spread * 0.7,
+                0.2 + Math.random() * (this.maxHeight - 1.0),
+                (Math.random() - 0.5) * spread * 0.7
             );
             this.bubblesGroup.add(bubble);
         }
@@ -287,9 +285,9 @@ class UnderwaterWorld extends THREE.Object3D {
             lod.frustumCulled = false;
 
             lod.position.set(
-                (Math.random() - 0.5) * spread * 0.8,
-                1.5 + Math.random() * 2.0,
-                (Math.random() - 0.5) * spread * 0.8
+                (Math.random() - 0.5) * spread * 0.6,
+                1.5 + Math.random() * (this.maxHeight - 2.5),
+                (Math.random() - 0.5) * spread * 0.6
             );
             lod.rotation.y = Math.random() * Math.PI * 2;
 

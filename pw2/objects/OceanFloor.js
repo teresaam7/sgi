@@ -2,10 +2,9 @@ import * as THREE from 'three';
 
 class OceanFloor extends THREE.Object3D {
     constructor({
-        width = 40,
-        height = 40,
-        widthSegments = 80,
-        heightSegments = 80,
+        radius = 15,
+        radialSegments = 64,
+        circleSegments = 32,
         diffuseColor = "#FFFFFF",
         specularColor = "#777777",
         shininess = 30,
@@ -14,20 +13,20 @@ class OceanFloor extends THREE.Object3D {
     } = {}) {
         super();
 
-        this.width = width;
-        this.height = height;
+        this.radius = radius;
         this.diffuseColor = diffuseColor;
         this.specularColor = specularColor;
         this.shininess = shininess;
 
-        const planeGeometry = new THREE.PlaneGeometry(
-            this.width, 
-            this.height, 
-            widthSegments, 
-            heightSegments
+        // Create circular geometry
+        const circleGeometry = new THREE.CircleGeometry(
+            this.radius,
+            radialSegments,
+            0,
+            Math.PI * 2
         );
 
-        this.applyWaveDisplacement(planeGeometry);
+        this.applyWaveDisplacement(circleGeometry);
 
         const textureLoader = new THREE.TextureLoader();
         const sandTexture = textureLoader.load(texturePath);
@@ -43,7 +42,7 @@ class OceanFloor extends THREE.Object3D {
             shininess: this.shininess
         });
 
-        this.mesh = new THREE.Mesh(planeGeometry, this.material);
+        this.mesh = new THREE.Mesh(circleGeometry, this.material);
         this.mesh.rotation.x = -Math.PI / 2; 
         this.mesh.position.y = 0;
         this.mesh.receiveShadow = true;
@@ -58,9 +57,13 @@ class OceanFloor extends THREE.Object3D {
             const x = pos.getX(i);
             const y = pos.getY(i);
             
+            const distanceFromCenter = Math.sqrt(x * x + y * y);
+            const angle = Math.atan2(y, x);
+            
             const wave = Math.sin(x * 4) * 0.02 + 
                         Math.sin(y * 5) * 0.015 + 
-                        Math.cos(x * 3 + y * 2) * 0.01;
+                        Math.cos(x * 3 + y * 2) * 0.01 +
+                        Math.sin(distanceFromCenter * 3 + angle * 2) * 0.015; 
             
             const displacement = wave + (Math.random() - 0.5) * 0.01;
             
@@ -96,9 +99,13 @@ class OceanFloor extends THREE.Object3D {
         const localX = worldX;
         const localZ = worldZ;
         
+        const distanceFromCenter = Math.sqrt(localX * localX + localZ * localZ);
+        const angle = Math.atan2(localZ, localX);
+        
         const wave = Math.sin(localX * 4) * 0.02 + 
                     Math.sin(localZ * 5) * 0.015 + 
-                    Math.cos(localX * 3 + localZ * 2) * 0.01;
+                    Math.cos(localX * 3 + localZ * 2) * 0.01 +
+                    Math.sin(distanceFromCenter * 3 + angle * 2) * 0.015;
         
         return wave;
     }
