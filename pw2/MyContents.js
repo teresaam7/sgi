@@ -8,11 +8,11 @@ class MyContents  {
         this.app = app
         this.axis = null
         this.wireframe = false
-
+        
+        // Ocean floor properties (will be synced with OceanFloor instance)
         this.diffusePlaneColor = "#FFFFFF"
         this.specularPlaneColor = "#777777"
         this.planeShininess = 30
-        this.planeMaterial = new THREE.MeshPhongMaterial({ color: this.diffusePlaneColor, specular: this.specularPlaneColor, emissive: "#000000", shininess: this.planeShininess })
         
         this.world = null
         this.submarine = null;
@@ -50,47 +50,19 @@ class MyContents  {
 
         this.app.scene.fog = new THREE.Fog(0x003d5c, 10, 25);
         
-        let plane = new THREE.PlaneGeometry( 10, 10, 40, 40 );
-
-        const pos = plane.attributes.position;
-        for (let i = 0; i < pos.count; i++) {
-            const x = pos.getX(i);
-            const y = pos.getY(i);
-            
-            const wave = Math.sin(x * 4) * 0.02 + Math.sin(y * 5) * 0.015 + Math.cos(x * 3 + y * 2) * 0.01;
-            
-            pos.setZ(i, wave + (Math.random() - 0.5) * 0.01);
-        }
-        plane.computeVertexNormals();
-
-        const textureLoader = new THREE.TextureLoader();
-        const sandTexture = textureLoader.load('textures/sand.jpg');
-        sandTexture.wrapS = THREE.RepeatWrapping;
-        sandTexture.wrapT = THREE.RepeatWrapping;
-        sandTexture.repeat.set(5, 5);
-
-        this.planeMaterial = new THREE.MeshPhongMaterial({ 
-            map: sandTexture,
-            color: this.diffusePlaneColor, 
-            specular: this.specularPlaneColor, 
-            emissive: "#000000", 
-            shininess: this.planeShininess 
-        });
-
-        this.planeMesh = new THREE.Mesh( plane, this.planeMaterial );
-        this.planeMesh.rotation.x = -Math.PI / 2;
-        this.planeMesh.position.y = -0;
-        this.app.scene.add( this.planeMesh );
-
-        
         if (!this.world) {
             this.world = new UnderwaterWorld({
                 terrainCount: 6,
-                rockCount: 12,
-                coralCount: 10,
+                rockCount: 30,
+                coralCount: 25,
                 fishCount: 14,
-                bubbleCount: 30,
-                spread: 8,
+                bubbleCount: 60,
+                seaweedCount: 120,
+                spread: 30,
+                plane_size: 40,
+                oceanFloorDiffuseColor: this.diffusePlaneColor,
+                oceanFloorSpecularColor: this.specularPlaneColor,
+                oceanFloorShininess: this.planeShininess,
                 // fish school 
                 enableFishSchool: true, 
                 schoolSize: 20,
@@ -108,10 +80,15 @@ class MyContents  {
 
     updateWireframe(value) {
         this.wireframe = value
-        this.planeMaterial.wireframe = this.wireframe
         if (this.world) {
+            // Update ocean floor wireframe
+            if (this.world.oceanFloor) {
+                this.world.oceanFloor.updateWireframe(this.wireframe);
+            }
+            
+            // Update all other objects
             this.world.traverse((child) => {
-                if (child.isMesh && child.material) {
+                if (child.isMesh && child.material && child !== this.world.oceanFloor.mesh) {
                     child.material.wireframe = this.wireframe
                 }
             })
@@ -126,18 +103,21 @@ class MyContents  {
     }
     
     updateDiffusePlaneColor(value) {
-        this.diffusePlaneColor = value
-        this.planeMaterial.color.set(this.diffusePlaneColor)
+        if (this.world && this.world.oceanFloor) {
+            this.world.oceanFloor.updateDiffuseColor(value);
+        }
     }
 
     updateSpecularPlaneColor(value) {
-        this.specularPlaneColor = value
-        this.planeMaterial.specular.set(this.specularPlaneColor)
+        if (this.world && this.world.oceanFloor) {
+            this.world.oceanFloor.updateSpecularColor(value);
+        }
     }
 
     updatePlaneShininess(value) {
-        this.planeShininess = value
-        this.planeMaterial.shininess = this.planeShininess
+        if (this.world && this.world.oceanFloor) {
+            this.world.oceanFloor.updateShininess(value);
+        }
     }
 
     updateFlockingParam(param, value) {
