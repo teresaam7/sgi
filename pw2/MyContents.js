@@ -102,6 +102,8 @@ class MyContents  {
         
         this.submarine = new Submarine(this.app.cameras['Swim View']);
         this.app.scene.add(this.submarine);
+
+        
     }
 
     updateWireframe(value) {
@@ -136,6 +138,14 @@ class MyContents  {
     updatePlaneShininess(value) {
         this.planeShininess = value
         this.planeMaterial.shininess = this.planeShininess
+    }
+
+    updateFlockingParam(param, value) {
+        if (this.world && this.world.fishSchools) {
+            this.world.fishSchools.forEach(school => {
+                school.updateFlockingParam(param, value);
+            });
+        }
     }
 
     update() {
@@ -187,6 +197,14 @@ class MyContents  {
 
         if (this.app.activeCameraName == 'Swim View' && this.submarine) {
             this.submarine.update();
+        }
+
+        if (this.world && this.submarine) {
+            if (this.app.activeCameraName === 'Swim View' && this.submarine.isMoving()) {
+                this.world.setDangerousEntities([this.submarine]);
+            } else {
+                this.world.setDangerousEntities([]);
+            }
         }
     }
 }

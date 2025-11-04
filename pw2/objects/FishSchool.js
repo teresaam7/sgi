@@ -13,8 +13,21 @@ class Boid {
         this.acceleration = new THREE.Vector3();
         this.species = species;
         
-        this.maxSpeed = 0.8;        
-        this.maxForce = 0.025;      
+        this.maxSpeed = 0.15;        
+        this.maxForce = 0.01;  
+        
+        this.fishData = {
+            isPanicking: false,
+            isReturningToSchool: false,
+            avoidanceVelocity: new THREE.Vector3(),
+            returnToPathTimer: 0,
+            escapedFromPos: null,
+            escapedFromVelocity: null,
+            currentPos: null,
+            returnDistance: 0,
+            returnSpeed: 3.0,
+            returnTraveled: 0
+        };
         
         this.lod = new THREE.LOD();
         
@@ -124,6 +137,49 @@ class Boid {
         return steer;
     }
     
+    // Rule 4: Avoidance - flee from dangerous entities
+    avoid(dangerousEntities, avoidanceDistance = 5.0, panicDistance = 3.0) {
+    const steer = new THREE.Vector3();
+    
+    if (!dangerousEntities || dangerousEntities.length === 0) {
+        return steer;
+    }
+    
+    let count = 0;
+    let closestDistance = Infinity;
+    
+    for (let entity of dangerousEntities) {
+        if (!entity || !entity.position) continue;
+        
+        const distance = this.position.distanceTo(entity.position);
+        closestDistance = Math.min(closestDistance, distance);
+        
+        if (distance > 0 && distance < avoidanceDistance) {
+            
+            const diff = new THREE.Vector3()
+                .subVectors(this.position, entity.position)
+                .normalize();
+            
+            const force = distance < panicDistance 
+                ? 1.0 / (distance * distance) 
+                : 1.0 / distance;
+            
+            diff.multiplyScalar(force);
+            steer.add(diff);
+            count++;
+        }
+    }
+        
+        if (count > 0) {
+            steer.normalize();
+            steer.multiplyScalar(this.maxSpeed);
+            steer.sub(this.velocity);
+            steer.clampLength(0, this.maxForce * 3);
+        }
+        
+        return steer;
+    }
+
     // boids within bounds
     boundaries(center, radius) {
         const steer = new THREE.Vector3();
@@ -141,30 +197,84 @@ class Boid {
         return steer;
     }
     
-    flock(boids, center, radius) {
-        const separation = this.separate(boids, 1.2);
-        const alignment = this.align(boids, 3.0);
-        const cohesion = this.cohesion(boids, 3.0);
+    flock(boids, center, radius, dangerousEntities = [], schoolParams) {
+        const separation = this.separate(boids, schoolParams.separationDistance);
+        const alignment = this.align(boids, schoolParams.neighborDistance);
+        const cohesion = this.cohesion(boids, schoolParams.neighborDistance);
         const boundary = this.boundaries(center, radius);
+        const avoidance = this.avoid(dangerousEntities, 5.0, 3.0);
         
-        separation.multiplyScalar(1.8);  
-        alignment.multiplyScalar(1.2);   
-        cohesion.multiplyScalar(0.8);    
-        boundary.multiplyScalar(1.5);
+        separation.multiplyScalar(schoolParams.separationWeight);  
+        alignment.multiplyScalar(schoolParams.alignmentWeight);   
+        cohesion.multiplyScalar(schoolParams.cohesionWeight);    
+        boundary.multiplyScalar(schoolParams.boundaryWeight);
+        avoidance.multiplyScalar(schoolParams.avoidanceWeight);
         
         this.acceleration.add(separation);
         this.acceleration.add(alignment);
         this.acceleration.add(cohesion);
         this.acceleration.add(boundary);
+        this.acceleration.add(avoidance);
     }
     
-    update() {
+    update(deltaTime, dangerousEntities, dangerRadius) {
+    const WAIT_BEFORE_RETURN = 1.0;
+    
+    const dangerInfo = Fish.detectDanger(this.lod, dangerousEntities || [], dangerRadius);
+    
+    if (dangerInfo) {
+        if (!this.fishData.isPanicking) {
+            this.fishData.isPanicking = true;
+            this.fishData.escapedFromPos = this.position.clone();
+            this.fishData.escapedFromVelocity = this.velocity.clone();
+        }
+        
+        const avoidance = Fish.computeAvoidanceVector(this.lod, dangerInfo, dangerRadius);
+        this.fishData.avoidanceVelocity.lerp(avoidance, 0.3);
+        
+        this.position.add(this.fishData.avoidanceVelocity.clone().multiplyScalar(deltaTime * 8.0));
+        
+        const targetDirection = this.fishData.avoidanceVelocity.clone().normalize();
+        const targetQuaternion = new THREE.Quaternion().setFromUnitVectors(
+            new THREE.Vector3(1, 0, 0),
+            targetDirection
+        );
+        this.lod.quaternion.slerp(targetQuaternion, 0.2);
+        
+        this.fishData.returnToPathTimer = 0;
+        
+    } else if (this.fishData.isPanicking) {
+        this.fishData.returnToPathTimer += deltaTime;
+        
+        if (this.fishData.returnToPathTimer > WAIT_BEFORE_RETURN) {
+            this.fishData.isPanicking = false;
+            this.fishData.isReturningToSchool = true;
+            this.fishData.currentPos = this.position.clone();
+            this.fishData.returnDistance = this.fishData.currentPos.distanceTo(this.fishData.escapedFromPos);
+            this.fishData.returnTraveled = 0;
+        } else {
+            this.fishData.avoidanceVelocity.multiplyScalar(0.9);
+            this.position.add(this.fishData.avoidanceVelocity.clone().multiplyScalar(deltaTime * 4.0));
+        }
+        
+    } else if (this.fishData.isReturningToSchool) {
+        this.fishData.returnTraveled += this.fishData.returnSpeed * deltaTime;
+        const returnProgress = Math.min(this.fishData.returnTraveled / this.fishData.returnDistance, 1.0);
+        
+        if (returnProgress >= 1.0) {
+            this.fishData.isReturningToSchool = false;
+            this.position.copy(this.fishData.escapedFromPos);
+            this.velocity.copy(this.fishData.escapedFromVelocity);
+            this.fishData.avoidanceVelocity.set(0, 0, 0);
+        } else {
+            this.position.lerpVectors(this.fishData.currentPos, this.fishData.escapedFromPos, returnProgress);
+        }
+        
+    } else {
         this.velocity.add(this.acceleration);
         this.velocity.clampLength(0, this.maxSpeed);
-        
         this.position.add(this.velocity);
         this.acceleration.multiplyScalar(0);
-        this.lod.position.copy(this.position);
         
         if (this.velocity.length() > 0.01) {
             const direction = this.velocity.clone().normalize();
@@ -176,9 +286,18 @@ class Boid {
                 up
             );
             targetQuaternion.setFromRotationMatrix(matrix);
-            this.lod.quaternion.slerp(targetQuaternion, 0.05);
+            this.lod.quaternion.slerp(targetQuaternion, 0.02);
         }
     }
+    
+    this.lod.position.copy(this.position);
+    
+    const visibleLevel = this.lod.getCurrentLevel();
+    const fish = this.lod.levels[visibleLevel]?.object;
+    if (fish && fish.animate) {
+        fish.animate(deltaTime);
+    }
+}
 }
 
 class FishSchool extends THREE.Group {
@@ -194,6 +313,19 @@ class FishSchool extends THREE.Group {
         this.boids = [];
         this.center = center;
         this.radius = radius;
+
+        this.flockingParams = {
+            separationWeight: 1.8,
+            alignmentWeight: 1.2,
+            cohesionWeight: 0.8,
+            avoidanceWeight: 3.5,
+            boundaryWeight: 1.5,
+            separationDistance: 1.2,
+            neighborDistance: 3.0,
+            maxSpeed: 0.15,
+            maxForce: 0.01,
+            dangerRadius: 5.0
+        };
         
         for (let i = 0; i < fishCount; i++) {
             const angle = (i / fishCount) * Math.PI * 2;
@@ -211,19 +343,31 @@ class FishSchool extends THREE.Group {
         }
     }
     
-    update(deltaTime, camera) {
+    update(deltaTime, camera, dangerousEntities = []) {
         for (let boid of this.boids) {
-            boid.flock(this.boids, this.center, this.radius);
+            if (!boid.fishData.isPanicking && !boid.fishData.isReturningToSchool) {
+                boid.flock(this.boids, this.center, this.radius, dangerousEntities, this.flockingParams);
+            }
         }
         
         for (let boid of this.boids) {
-            boid.update();
+            boid.update(deltaTime, dangerousEntities, this.flockingParams.dangerRadius);
         }
         
         if (camera) {
             for (let boid of this.boids) {
                 boid.lod.update(camera);
             }
+        }
+    }
+
+    updateFlockingParam(param, value) {
+        this.flockingParams[param] = value;
+        
+        if (param === 'maxSpeed' || param === 'maxForce') {
+            this.boids.forEach(boid => {
+                boid[param] = value;
+            });
         }
     }
 }
