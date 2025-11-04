@@ -398,6 +398,12 @@ class Submarine extends THREE.Object3D {
         }
     }
 
+    isMoving() {
+        const movementThreshold = 0.001;
+        return Math.abs(this.forwardSpeed) > movementThreshold || 
+            Math.abs(this.verticalSpeed) > movementThreshold;
+    }
+
     dispose() {
         this.disconnectControls();
         this.traverse((child) => {

@@ -103,9 +103,7 @@ class MyContents  {
         this.submarine = new Submarine(this.app.cameras['Swim View']);
         this.app.scene.add(this.submarine);
 
-        if (this.world) {
-            this.world.setDangerousEntities([this.submarine]);
-        }
+        
     }
 
     updateWireframe(value) {
@@ -191,6 +189,14 @@ class MyContents  {
 
         if (this.app.activeCameraName == 'Swim View' && this.submarine) {
             this.submarine.update();
+        }
+
+        if (this.world && this.submarine) {
+            if (this.app.activeCameraName === 'Swim View' && this.submarine.isMoving()) {
+                this.world.setDangerousEntities([this.submarine]);
+            } else {
+                this.world.setDangerousEntities([]);
+            }
         }
     }
 }
