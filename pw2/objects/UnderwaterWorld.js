@@ -340,14 +340,12 @@ class UnderwaterWorld extends THREE.Object3D {
             this.fishSchools.forEach(school => {
                 const schoolDangers = [...dangers];
                 
-                this.axolotlGroup.children.forEach(axolotl => {
-                    if (axolotl.modelLoaded) {
-                        const isCloseToAnyBoid = school.boids.some(boid => 
-                            boid.position.distanceTo(axolotl.position) < 1
-                        );
-                        if (isCloseToAnyBoid) {
-                            schoolDangers.push(axolotl);
-                        }
+                this.axolotlGroup.children.forEach(axolotlLOD => {
+                    const isCloseToAnyBoid = school.boids.some(boid => 
+                        boid.position.distanceTo(axolotlLOD.position) < 1
+                    );
+                    if (isCloseToAnyBoid) {
+                        schoolDangers.push(axolotlLOD);
                     }
                 });
                 
@@ -370,9 +368,9 @@ class UnderwaterWorld extends THREE.Object3D {
                     dangers.push(...this.dangerousEntities);
                 }
                 
-                this.axolotlGroup.children.forEach(axolotl => {
-                    if (axolotl.modelLoaded && lod.position.distanceTo(axolotl.position) < 1) {
-                        dangers.push(axolotl);
+                this.axolotlGroup.children.forEach(axolotlLOD => {
+                    if (lod.position.distanceTo(axolotlLOD.position) < 1) {
+                        dangers.push(axolotlLOD);
                     }
                 });
                 
