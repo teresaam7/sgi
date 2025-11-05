@@ -49,7 +49,7 @@ class Submarine extends THREE.Object3D {
     // Visual of submarine
     buildBody() {
         // Main body - horizontal capsule 
-        const frontBodyGeometry = new THREE.CylinderGeometry(1.2, 1, 4, 16);
+        const frontBodyGeometry = new THREE.CylinderGeometry(1.2, 1, 4, 16, 1, true);
         const frontBody = new THREE.Mesh(frontBodyGeometry, this.materials.body);
         frontBody.rotation.z = Math.PI / 2;
         frontBody.position.x = 1;
@@ -89,18 +89,20 @@ class Submarine extends THREE.Object3D {
 
     buildFrontWindowRing(windowGroup) { 
         // Front window ring
-        const outerRingGeometry = new THREE.RingGeometry(1, 1.1, 32);
+        const outerRingGeometry = new THREE.CircleGeometry(1.1, 32);
         const outerRing = new THREE.Mesh(outerRingGeometry, this.materials.ring);
         outerRing.position.x = 3.05;
         outerRing.rotation.y = Math.PI / 2;
         outerRing.rotation.z = -Math.PI / 2;
         windowGroup.add(outerRing);
-        const outerRing2 = new THREE.Mesh(outerRingGeometry, this.materials.ring);
+        
+        const outerRingGeometry2 = new THREE.RingGeometry(1, 1.1, 32);
+        const outerRing2 = new THREE.Mesh(outerRingGeometry2, this.materials.ring);
         outerRing2.position.x = 2.95;
         outerRing2.rotation.y = -Math.PI / 2;
         windowGroup.add(outerRing2);
 
-        const borderGeometry = new THREE.CylinderGeometry(1.1, 1.1, 0.15, 32, 1, false);
+        const borderGeometry = new THREE.CylinderGeometry(1.1, 1.1, 0.15, 32, 1, true);
         const border = new THREE.Mesh(borderGeometry, this.materials.ringBorder);
         border.position.x = 3;
         border.rotation.z = Math.PI / 2;
@@ -128,18 +130,26 @@ class Submarine extends THREE.Object3D {
 
     buildScrew() {
         const screwGroup = new THREE.Group();
-        // Body
-        const screwBodyGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.25, 8);
-        const screwBody = new THREE.Mesh(screwBodyGeometry, this.materials.screw);
-        screwBody.rotation.x = Math.PI / 2;
-        screwGroup.add(screwBody);
 
-        // Head
-        const screwHeadGeometry = new THREE.CylinderGeometry(0.12, 0.12, 0.08, 8);
-        const screwHead = new THREE.Mesh(screwHeadGeometry, this.materials.screw);
-        screwHead.position.z = 0.125;
-        screwHead.rotation.x = Math.PI / 2;
-        screwGroup.add(screwHead);
+        // Body
+        const bodyGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.1, 6, 1, true);
+        const body = new THREE.Mesh(bodyGeometry, this.materials.screw);
+        body.rotation.x = Math.PI / 2;
+        body.position.z = 0.05;
+        screwGroup.add(body);
+
+        const headGeometry = new THREE.CylinderGeometry(0.12, 0.12, 0.08, 6, 1, true);
+        const head = new THREE.Mesh(headGeometry, this.materials.screw);
+        head.position.z = 0.125;
+        head.rotation.x = Math.PI / 2;
+        screwGroup.add(head);
+
+        // Cap
+        const capGeometry = new THREE.CircleGeometry(0.12, 6);
+        const cap = new THREE.Mesh(capGeometry, this.materials.screw);
+        cap.rotation.z = Math.PI / 2;
+        cap.position.z = 0.165;
+        screwGroup.add(cap);
 
         // Slot
         const slotGeometry = new THREE.BoxGeometry(0.15, 0.02, 0.04);
@@ -204,11 +214,35 @@ class Submarine extends THREE.Object3D {
         upperSide.rotation.z = -Math.PI/2;
         upperSideGroup.add(upperSide);
 
+
         // Door structure
-        const doorStrutGeometry = new THREE.BoxGeometry(0.5, 0.8, 0.45);
-        const doorStrut = new THREE.Mesh(doorStrutGeometry, this.materials.body);
-        doorStrut.position.set(-0.7, 0, 0);
-        upperSideGroup.add(doorStrut);
+        const doorGroup = new THREE.Group();
+
+        const frontGeo = new THREE.PlaneGeometry(0.45, 0.6);
+        const frontSide = new THREE.Mesh(frontGeo, this.materials.body);
+        frontSide.position.set(-0.25, 0.1, 0);
+        frontSide.rotation.y = -Math.PI / 2;
+        doorGroup.add(frontSide);
+
+        const sideGeo = new THREE.PlaneGeometry(0.5, 0.6);
+        const rightSide = new THREE.Mesh(sideGeo, this.materials.body);
+        rightSide.position.set(0, 0.1, 0.225);
+        doorGroup.add(rightSide);
+
+        const leftSide = new THREE.Mesh(sideGeo, this.materials.body);
+        leftSide.position.set(0, 0.1, -0.225);
+        leftSide.rotation.y = Math.PI;
+        doorGroup.add(leftSide);
+
+        const topGeo = new THREE.PlaneGeometry(0.5, 0.45);
+        const topSide = new THREE.Mesh(topGeo, this.materials.body);
+        topSide.position.set(0, 0.4, 0);
+        topSide.rotation.x = -Math.PI / 2;
+        doorGroup.add(topSide);
+
+        doorGroup.position.set(-0.7, 0, 0);
+        upperSideGroup.add(doorGroup);
+
     
         upperSideGroup.position.set(2.3, 1.2, 0);
         this.add(upperSideGroup);
@@ -223,7 +257,7 @@ class Submarine extends THREE.Object3D {
         periscopeGroup.add(support);
 
         // Periscope - L-shaped tube
-        const periscopeBottomGeometry = new THREE.CylinderGeometry(0.08, 0.02, 0.4, 8);
+        const periscopeBottomGeometry = new THREE.CylinderGeometry(0.08, 0.02, 0.4, 8, 1, true);
         const periscopeBottom = new THREE.Mesh(periscopeBottomGeometry, this.materials.body);
         periscopeBottom.position.set(-0.04, 0.22, 0);
         periscopeBottom.rotation.z = Math.PI / 14;
