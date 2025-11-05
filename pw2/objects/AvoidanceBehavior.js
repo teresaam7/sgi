@@ -130,6 +130,10 @@ class AvoidanceBehavior {
     }
     
     static _animateEntity(entity, deltaTime) {
+        if (entity.mixer) {
+            entity.mixer.update(deltaTime);
+        }
+        
         if (entity.isLOD) {
             const visibleLevel = entity.getCurrentLevel();
             const child = entity.levels[visibleLevel]?.object;

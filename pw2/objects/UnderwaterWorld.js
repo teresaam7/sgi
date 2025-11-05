@@ -274,12 +274,21 @@ class UnderwaterWorld extends THREE.Object3D {
             const x = (Math.random() - 0.5) * spread * 0.7;
             const z = (Math.random() - 0.5) * spread * 0.7;
             
-            const terrainHeight = Math.sin(x * 1.5) * Math.cos(z * 1.5) * 0.3 + Math.sin(x * 0.8) * 0.2;
+            const lod = new THREE.LOD();
+            const randomScale = axolotlScale + Math.random() * 0.2; 
             
             const axolotl = new Axolotl({
-                scale: axolotlScale + Math.random() * 0.2,
-                position: new THREE.Vector3(x, terrainHeight + 0.3, z)
+                scale: randomScale,
+                position: new THREE.Vector3(0, 0, 0)
             });
+            lod.addLevel(axolotl, LODLevels.HIGH);
+            axolotl.traverse(child => { if (child.isMesh) child.frustumCulled = false; });
+            
+            const simpleAxolotl = Axolotl.createSimpleLOD(randomScale);
+            lod.addLevel(simpleAxolotl, LODLevels.LOW);
+            if (simpleAxolotl) simpleAxolotl.frustumCulled = false;
+            
+            lod.frustumCulled = false;
             
             const centerX = (Math.random() - 0.5) * spread * 0.5;
             const centerZ = (Math.random() - 0.5) * spread * 0.5;
@@ -295,20 +304,21 @@ class UnderwaterWorld extends THREE.Object3D {
             const duration = 15 + Math.random() * 10;
 
             const clip = PathGenerator.createAnimationClip(`axolotl_${i}_path`, pathInfo, duration);
-            const mixer = new THREE.AnimationMixer(axolotl);
+            const mixer = new THREE.AnimationMixer(lod);
             const action = mixer.clipAction(clip);
             action.play();
 
             if (pathInfo.positionValues.length >= 3) {
-                axolotl.position.set(pathInfo.positionValues[0], pathInfo.positionValues[1], pathInfo.positionValues[2]);
+                lod.position.set(pathInfo.positionValues[0], pathInfo.positionValues[1], pathInfo.positionValues[2]);
             }
             if (pathInfo.rotationValues.length >= 4) {
-                axolotl.quaternion.set(pathInfo.rotationValues[0], pathInfo.rotationValues[1], pathInfo.rotationValues[2], pathInfo.rotationValues[3]);
+                lod.quaternion.set(pathInfo.rotationValues[0], pathInfo.rotationValues[1], pathInfo.rotationValues[2], pathInfo.rotationValues[3]);
             }
 
-            AvoidanceBehavior.initializeAvoidanceData(axolotl, mixer, action);
+            AvoidanceBehavior.initializeAvoidanceData(lod, mixer, action);
             this.axolotlMixers.push(mixer);
-            this.axolotlGroup.add(axolotl);
+            this.axolotlGroup.add(lod);
+            this.lodManager.register(lod);
         }
     }
 
@@ -390,21 +400,26 @@ class UnderwaterWorld extends THREE.Object3D {
         });
 
         // Update axolotls
-        this.axolotlGroup.children.forEach(axolotl => {
-            if (axolotl.userData.avoidanceData) {
-                const dangers = this.dangerousEntities || [];
+        this.axolotlGroup.children.forEach(lod => {
+            const visibleLevel = lod.getCurrentLevel();
+            const axolotl = lod.levels[visibleLevel]?.object;
+            
+            if (lod.userData.avoidanceData) {
+                const dangers = [];
                 
-                AvoidanceBehavior.updateAvoidance(axolotl, dangers, deltaTime, {
-                    dangerRadius: 3.0,
+                if (this.dangerousEntities && this.dangerousEntities.length > 0) {
+                    dangers.push(...this.dangerousEntities);
+                }
+                
+                AvoidanceBehavior.updateAvoidance(lod, dangers, deltaTime, {
+                    dangerRadius: 6.0,
                     waitBeforeReturn: 0.8,
-                    panicSpeed: 6.0,
+                    panicSpeed: 5.0,
                     slowdownSpeed: 3.0,
                     returnSpeed: 2.5
                 });
-            }
-            
-            if (axolotl.update) {
-                axolotl.update(deltaTime);
+            } else if (axolotl && axolotl.animate) {
+                axolotl.animate(deltaTime);
             }
         });
 
