@@ -162,9 +162,6 @@ class MyContents  {
             this.lightRay2.rotation.z = Math.cos(time * 0.25) * 0.1;
         }
         
-        if (this.world && this.world.updateFishAnimations) {
-            this.world.updateFishAnimations(deltaTime);
-        }
         
         // Update LOD
         if (this.world && this.world.fishGroup && this.app.activeCamera) {

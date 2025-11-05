@@ -1,15 +1,18 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { AvoidanceBehavior } from './AvoidanceBehavior.js';
 
 class Axolotl extends THREE.Object3D {
     constructor({
         scale = 0.5,
-        position = new THREE.Vector3(0, 0, 0)
+        position = new THREE.Vector3(0, 0, 0),
+        fearSubmarine = true
     } = {}) {
         super();
         
         this.modelLoaded = false;
         this.mixer = null;
+        this.fearSubmarine = fearSubmarine;
         
         const loader = new GLTFLoader();
         loader.load(
