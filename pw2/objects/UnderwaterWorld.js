@@ -9,6 +9,7 @@ import { Seaweed, SeaweedSpecies } from './Seaweed.js';
 import { PathGenerator } from './KeyframeAnimation.js';
 import { LODManager, LODLevels } from '../LODManager.js';
 import { FishSchool } from './FishSchool.js';
+import { Axolotl } from './Axolotl.js';
 
 class UnderwaterWorld extends THREE.Object3D {
     constructor({
@@ -19,6 +20,8 @@ class UnderwaterWorld extends THREE.Object3D {
         jellyfishCount = 2,
         bubbleCount = 30,
         seaweedCount = 50,
+        axolotlCount = 2,
+        axolotlScale = 0.1,
         spread = 8,
         plane_size = 10,
         
@@ -46,13 +49,16 @@ class UnderwaterWorld extends THREE.Object3D {
         this.seaweedGroup.name = 'SeaweedGroup';
         this.schoolGroup = new THREE.Group();
         this.schoolGroup.name = 'SchoolGroup';
+        this.axolotlGroup = new THREE.Group();
+        this.axolotlGroup.name = 'AxolotlGroup';
 
         this.add(this.terrainGroup, this.rocksGroup, this.coralsGroup, this.fishGroup, 
-                 this.jellyfishGroup, this.bubblesGroup, this.seaweedGroup, this.schoolGroup);
+                 this.jellyfishGroup, this.bubblesGroup, this.seaweedGroup, this.schoolGroup, this.axolotlGroup);
 
-        // Store animation mixers for fish
+        // Store animation mixers
         this.fishMixers = [];
         this.fishSchools = [];
+        this.axolotlMixers = [];
 
         const lodDistances = [0, 10];
         this.lodManager = new LODManager();
@@ -270,6 +276,47 @@ class UnderwaterWorld extends THREE.Object3D {
             this.jellyfishGroup.add(lod);
             this.lodManager.register(lod);
         }
+
+        // Populate axolotls
+        for (let i = 0; i < axolotlCount; i++) {
+            const x = (Math.random() - 0.5) * spread * 0.7;
+            const z = (Math.random() - 0.5) * spread * 0.7;
+            
+            const terrainHeight = Math.sin(x * 1.5) * Math.cos(z * 1.5) * 0.3 + Math.sin(x * 0.8) * 0.2;
+            
+            const axolotl = new Axolotl({
+                scale: axolotlScale + Math.random() * 0.2,
+                position: new THREE.Vector3(x, terrainHeight + 0.3, z)
+            });
+            
+            const centerX = (Math.random() - 0.5) * spread * 0.5;
+            const centerZ = (Math.random() - 0.5) * spread * 0.5;
+            const centerTerrainHeight = Math.sin(centerX * 1.5) * Math.cos(centerZ * 1.5) * 0.3 + Math.sin(centerX * 0.8) * 0.2;
+            
+            const center = new THREE.Vector3(
+                centerX,
+                centerTerrainHeight + 0.4,
+                centerZ
+            );
+            const radius = 1.5 + Math.random() * 2;
+            const pathInfo = PathGenerator.circular(center, radius, 0, 6 + Math.floor(Math.random() * 3), Math.random() * Math.PI * 2);
+            const duration = 15 + Math.random() * 10;
+
+            const clip = PathGenerator.createAnimationClip(`axolotl_${i}_path`, pathInfo, duration);
+            const mixer = new THREE.AnimationMixer(axolotl);
+            const action = mixer.clipAction(clip);
+            action.play();
+
+            if (pathInfo.positionValues.length >= 3) {
+                axolotl.position.set(pathInfo.positionValues[0], pathInfo.positionValues[1], pathInfo.positionValues[2]);
+            }
+            if (pathInfo.rotationValues.length >= 4) {
+                axolotl.quaternion.set(pathInfo.rotationValues[0], pathInfo.rotationValues[1], pathInfo.rotationValues[2], pathInfo.rotationValues[3]);
+            }
+
+            this.axolotlMixers.push(mixer);
+            this.axolotlGroup.add(axolotl);
+        }
     }
 
     setDangerousEntities(entities) {
@@ -394,6 +441,17 @@ class UnderwaterWorld extends THREE.Object3D {
         // Update jellyfish
         this.jellyfishGroup.children.forEach(jellyfish => {
             if (jellyfish.animate) jellyfish.animate(time / 1000);
+        });
+
+        // Update axolotls
+        this.axolotlMixers.forEach(mixer => {
+            mixer.update(deltaTime);
+        });
+
+        this.axolotlGroup.children.forEach(axolotl => {
+            if (axolotl.update) {
+                axolotl.update(deltaTime);
+            }
         });
 
         // Update corals
