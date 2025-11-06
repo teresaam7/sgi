@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 
-
 export const CoralSpecies = {
     STAGHORN: {
         name: 'Staghorn',
@@ -27,50 +26,49 @@ export const CoralSpecies = {
     },
 
     FAN_LOWER: {
-    name: 'Fan_lower',
-    rules: {
-        'X': [
-            { prob: 0.5, rule: 'F[+X][-X]' },
-            { prob: 0.3, rule: 'FF[++X][--X]' },
-            { prob: 0.15, rule: 'FFF[+X][-X]' },
-            { prob: 0.05, rule: 'F' }
-        ],
-        'F': [
-            { prob: 0.9, rule: 'FF' },
-            { prob: 0.1, rule: 'F' }
-        ]
+        name: 'Fan_lower',
+        rules: {
+            'X': [
+                { prob: 0.5, rule: 'F[+X][-X]' },
+                { prob: 0.3, rule: 'FF[++X][--X]' },
+                { prob: 0.15, rule: 'FFF[+X][-X]' },
+                { prob: 0.05, rule: 'F' }
+            ],
+            'F': [
+                { prob: 0.9, rule: 'FF' },
+                { prob: 0.1, rule: 'F' }
+            ]
+        },
+        axiom: '[X][+X][++X][+++X][-X][--X][---X]',  
+        baseAngle: 18,       
+        variableAngle: 6,       
+        branchLength: 0.08,     
+        lengthFactor: 0.70,      
+        color: 0xFF7F50,
+        tags: ['fan']
     },
-    axiom: '[X][+X][++X][+++X][-X][--X][---X]',  
-    baseAngle: 18,       
-    variableAngle: 6,       
-    branchLength: 0.08,     
-    lengthFactor: 0.70,      
-    color: 0xFF7F50,
-    tags: ['fan']
-},
-    
-    
-FAN: {
-    name: 'Fan',
-    rules: {
-        'X': [
-            { prob: 0.6, rule: 'F[+X][-X]' },    
-            { prob: 0.3, rule: 'FF[++X][--X]' },   
-            { prob: 0.1, rule: 'FFF' }             
-        ],
-        'F': [
-            { prob: 1, rule: 'F' }
-        ]
-    },
-    axiom: '++++X----X++X--X+++X---X+X-X',  
-    baseAngle: 22,        
-    variableAngle: 5,        
-    branchLength: 0.14,      
-    lengthFactor: 0.90,    
-    color: 0xFF7900,
-    tags: ['fan']
-}
-
+        
+        
+    FAN: {
+        name: 'Fan',
+        rules: {
+            'X': [
+                { prob: 0.6, rule: 'F[+X][-X]' },    
+                { prob: 0.3, rule: 'FF[++X][--X]' },   
+                { prob: 0.1, rule: 'FFF' }             
+            ],
+            'F': [
+                { prob: 1, rule: 'F' }
+            ]
+        },
+        axiom: '++++X----X++X--X+++X---X+X-X',  
+        baseAngle: 22,        
+        variableAngle: 5,        
+        branchLength: 0.14,      
+        lengthFactor: 0.90,    
+        color: 0xFF7900,
+        tags: ['fan']
+    }
 };
 
 
@@ -139,9 +137,10 @@ class Coral extends THREE.Object3D {
             quaternion: new THREE.Quaternion(),
         };
 
-        const branchMatrices = [];
-        const coralMatrices = [];
-        let maxHeight = 0; 
+        const vertices = [];
+        const indices = [];
+        let vertexIndex = 0;
+        let maxHeight = 0;
 
         const axisX = new THREE.Vector3(1, 0, 0);
         const axisY = new THREE.Vector3(0, 1, 0);
@@ -150,6 +149,9 @@ class Coral extends THREE.Object3D {
 
         const randomAngle = (base) => base + (Math.random() * 2 - 1) * this.variableAngle;
 
+        const radius = 0.04;
+        const segments = 4;
+
         for (const char of currentString) {
             switch (char) {
                 case 'F': {
@@ -157,26 +159,54 @@ class Coral extends THREE.Object3D {
                     const forward = new THREE.Vector3(0, 1, 0)
                         .applyQuaternion(turtle.quaternion)
                         .multiplyScalar(this.branchLength);
-                    turtle.position.add(forward);
+                    const endPosition = startPosition.clone().add(forward);
 
-                    maxHeight = Math.max(maxHeight, turtle.position.y);
+                    maxHeight = Math.max(maxHeight, endPosition.y);
 
-                    const instanceMatrix = new THREE.Matrix4();
-                    const orientation = new THREE.Quaternion().setFromUnitVectors(axisY, forward.clone().normalize());
-                    const scale = new THREE.Vector3(1, this.branchLength, 1);
-                    instanceMatrix.compose(startPosition, orientation, scale);
-                    branchMatrices.push(instanceMatrix);
-                    break;
-                }
-                case 'A': {
-                    // Create coral polyp
-                    const coralMatrix = new THREE.Matrix4();
-                    coralMatrix.compose(
-                        turtle.position,
-                        new THREE.Quaternion(),
-                        new THREE.Vector3(1, 1, 1)
-                    );
-                    coralMatrices.push(coralMatrix);
+                    // Create cylinder
+                    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(turtle.quaternion);
+
+                    const startVertices = [];
+                    const endVertices = [];
+
+                    for (let i = 0; i < segments; i++) {
+                        const angle = (i / segments) * Math.PI * 2;
+                        const offset = right.clone()
+                            .multiplyScalar(Math.cos(angle) * radius)
+                            .add(
+                                new THREE.Vector3(0, 0, 1)
+                                    .applyQuaternion(turtle.quaternion)
+                                    .multiplyScalar(Math.sin(angle) * radius)
+                            );
+
+                        const startVert = startPosition.clone().add(offset);
+                        const endVert = endPosition.clone().add(offset);
+
+                        vertices.push(startVert.x, startVert.y, startVert.z);
+                        startVertices.push(vertexIndex++);
+                        
+                        vertices.push(endVert.x, endVert.y, endVert.z);
+                        endVertices.push(vertexIndex++);
+                    }
+
+                    // Sides of the cylinder
+                    for (let i = 0; i < segments; i++) {
+                        const next = (i + 1) % segments;
+                        
+                        indices.push(
+                            startVertices[i],
+                            endVertices[i],
+                            startVertices[next]
+                        );
+                        
+                        indices.push(
+                            startVertices[next],
+                            endVertices[i],
+                            endVertices[next]
+                        );
+                    }
+
+                    turtle.position.copy(endPosition);
                     break;
                 }
                 case '+':
@@ -214,30 +244,26 @@ class Coral extends THREE.Object3D {
 
         this.actualHeight = maxHeight * 0.5;
 
-        // Coral skeleton (branches)
-        const branchGeo = new THREE.CylinderGeometry(0.05, 0.05, 1, 6);
-        branchGeo.translate(0, 0.5, 0);
-        
-        const branchMesh = new THREE.InstancedMesh(branchGeo, this.materials.branch, branchMatrices.length);
-        branchMesh.name = "branches";
-        for (let i = 0; i < branchMatrices.length; i++) {
-            branchMesh.setMatrixAt(i, branchMatrices[i]);
-        }
-        this.add(branchMesh);
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+        geometry.setIndex(indices);
+        geometry.computeVertexNormals();
 
-        // Coral polyps
-        if (coralMatrices.length > 0) {
-            const coralGeo = new THREE.IcosahedronGeometry(0.12, 1);
-            const coralMesh = new THREE.InstancedMesh(coralGeo, this.materials.polyp, coralMatrices.length);
-            coralMesh.name = "polyps";
-            for (let i = 0; i < coralMatrices.length; i++) {
-                coralMesh.setMatrixAt(i, coralMatrices[i]);
-            }
-            this.add(coralMesh);
+        this.originalPositions = new Float32Array(vertices);
+        this.vertexHeights = new Float32Array(vertexIndex);
+        
+        for (let i = 0; i < vertexIndex; i++) {
+            this.vertexHeights[i] = vertices[i * 3 + 1]; // altura Y
         }
+
+        const mesh = new THREE.Mesh(geometry, this.materials.branch);
+        mesh.name = "coral";
+        this.add(mesh);
+        this.coralMesh = mesh;
 
         this.scale.setScalar(0.5);
     }
+
 
     static createMediumLOD(species, iterations) {
         const mediumCoral = new Coral({
@@ -266,18 +292,24 @@ class Coral extends THREE.Object3D {
     }
 
     update(time) {
-        const waveAmplitude = 0.08;
-        const waveFrequency = 0.6;
-        const waveOffset = this.uuid.charCodeAt(0) * 0.1; 
+        if (!this.coralMesh || !this.originalPositions) return;
 
-        const swayX = Math.sin(time * waveFrequency + waveOffset) * waveAmplitude;
-        const swayZ = Math.sin(time * waveFrequency * 0.7 + waveOffset + Math.PI / 3) * waveAmplitude * 0.6;
-        
-        this.rotation.x = swayX;
-        this.rotation.z = swayZ;
-        
-        const bob = Math.sin(time * waveFrequency * 0.5 + waveOffset) * 0.01;
-        this.position.y = bob;
+        const positions = this.coralMesh.geometry.attributes.position.array;
+        const waveSpeed = 1.2;
+        const waveAmplitude = 0.03;
+        const waveLength = 2.0;
+
+        for (let i = 0; i < positions.length / 3; i++) {
+            const idx = i * 3;
+            const height = this.vertexHeights[i];
+            
+            const wave = Math.sin(time * waveSpeed + height * waveLength) * waveAmplitude * (1 + height);
+            positions[idx] = this.originalPositions[idx] + wave;
+            positions[idx + 2] = this.originalPositions[idx + 2] + wave * 0.3;
+        }
+
+        this.coralMesh.geometry.attributes.position.needsUpdate = true;
+        this.coralMesh.geometry.computeVertexNormals();
     }
 }
 

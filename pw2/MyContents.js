@@ -100,10 +100,8 @@ class MyContents  {
             this.app.scene.add(this.world)
         }
         
-        this.submarine = new Submarine(this.app.cameras['Swim View']);
-        this.app.scene.add(this.submarine);
-
-        
+        //this.submarine = new Submarine(this.app.cameras['Swim View']);
+        //this.app.scene.add(this.submarine);
     }
 
     updateWireframe(value) {
