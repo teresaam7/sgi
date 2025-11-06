@@ -9,6 +9,8 @@ import { Seaweed, SeaweedSpecies } from './Seaweed.js';
 import { PathGenerator } from './KeyframeAnimation.js';
 import { LODManager, LODLevels } from '../LODManager.js';
 import { FishSchool } from './FishSchool.js';
+import { Axolotl } from './Axolotl.js';
+import { AvoidanceBehavior } from './AvoidanceBehavior.js';
 import { OceanFloor } from './OceanFloor.js';
 
 class UnderwaterWorld extends THREE.Object3D {
@@ -18,11 +20,14 @@ class UnderwaterWorld extends THREE.Object3D {
         coralCount = 25,
         fishCount = 14,
         jellyfishCount = 2,
+        axolotlCount = 2,
+        axolotlScale = 0.1,
         bubbleCount = 60,
         seaweedCount = 120,
         spread = 21,  
         plane_size = 30, 
         sphereRadius = 15, 
+
         
         oceanFloorDiffuseColor = "#FFFFFF",
         oceanFloorSpecularColor = "#777777",
@@ -68,12 +73,15 @@ class UnderwaterWorld extends THREE.Object3D {
         this.seaweedGroup.name = 'SeaweedGroup';
         this.schoolGroup = new THREE.Group();
         this.schoolGroup.name = 'SchoolGroup';
+        this.axolotlGroup = new THREE.Group();
+        this.axolotlGroup.name = 'AxolotlGroup';
 
         this.add(this.terrainGroup, this.rocksGroup, this.coralsGroup, this.fishGroup, 
-                 this.jellyfishGroup, this.bubblesGroup, this.seaweedGroup, this.schoolGroup);
+                 this.jellyfishGroup, this.bubblesGroup, this.seaweedGroup, this.schoolGroup, this.axolotlGroup);
 
         this.fishMixers = [];
         this.fishSchools = [];
+        this.axolotlMixers = [];
 
         const lodDistances = [0, 10];
         this.lodManager = new LODManager();
@@ -211,16 +219,7 @@ class UnderwaterWorld extends THREE.Object3D {
                     lod.quaternion.set(pathInfo.rotationValues[0], pathInfo.rotationValues[1], pathInfo.rotationValues[2], pathInfo.rotationValues[3]);
                 }
 
-                // Store fish data for avoidance behavior
-                lod.userData.fishData = {
-                    mixer: mixer,
-                    action: action,
-                    normalSpeed: 1.0,
-                    panicSpeed: 2.5,
-                    isPanicking: false,
-                    avoidanceVelocity: new THREE.Vector3(),
-                    returnToPathTimer: 0
-                };
+                AvoidanceBehavior.initializeAvoidanceData(lod, mixer, action);
 
                 this.fishMixers.push(mixer);
             } else {
@@ -293,6 +292,58 @@ class UnderwaterWorld extends THREE.Object3D {
             this.jellyfishGroup.add(lod);
             this.lodManager.register(lod);
         }
+
+        // Populate axolotls
+        for (let i = 0; i < axolotlCount; i++) {
+            const x = (Math.random() - 0.5) * spread * 0.7;
+            const z = (Math.random() - 0.5) * spread * 0.7;
+            
+            const lod = new THREE.LOD();
+            const randomScale = axolotlScale + Math.random() * 0.2; 
+            
+            const axolotl = new Axolotl({
+                scale: randomScale,
+                position: new THREE.Vector3(0, 0, 0)
+            });
+            lod.addLevel(axolotl, LODLevels.HIGH);
+            axolotl.traverse(child => { if (child.isMesh) child.frustumCulled = false; });
+            
+            const simpleAxolotl = Axolotl.createSimpleLOD(randomScale);
+            lod.addLevel(simpleAxolotl, LODLevels.LOW);
+            if (simpleAxolotl) simpleAxolotl.frustumCulled = false;
+            
+            lod.frustumCulled = false;
+            
+            const centerX = (Math.random() - 0.5) * spread * 0.5;
+            const centerZ = (Math.random() - 0.5) * spread * 0.5;
+            const centerTerrainHeight = Math.sin(centerX * 1.5) * Math.cos(centerZ * 1.5) * 0.3 + Math.sin(centerX * 0.8) * 0.2;
+            
+            const center = new THREE.Vector3(
+                centerX,
+                centerTerrainHeight + 0.4,
+                centerZ
+            );
+            const radius = 1.5 + Math.random() * 2;
+            const pathInfo = PathGenerator.circular(center, radius, 0, 6 + Math.floor(Math.random() * 3), Math.random() * Math.PI * 2);
+            const duration = 15 + Math.random() * 10;
+
+            const clip = PathGenerator.createAnimationClip(`axolotl_${i}_path`, pathInfo, duration);
+            const mixer = new THREE.AnimationMixer(lod);
+            const action = mixer.clipAction(clip);
+            action.play();
+
+            if (pathInfo.positionValues.length >= 3) {
+                lod.position.set(pathInfo.positionValues[0], pathInfo.positionValues[1], pathInfo.positionValues[2]);
+            }
+            if (pathInfo.rotationValues.length >= 4) {
+                lod.quaternion.set(pathInfo.rotationValues[0], pathInfo.rotationValues[1], pathInfo.rotationValues[2], pathInfo.rotationValues[3]);
+            }
+
+            AvoidanceBehavior.initializeAvoidanceData(lod, mixer, action);
+            this.axolotlMixers.push(mixer);
+            this.axolotlGroup.add(lod);
+            this.lodManager.register(lod);
+        }
     }
 
     setDangerousEntities(entities) {
@@ -308,11 +359,22 @@ class UnderwaterWorld extends THREE.Object3D {
         
         // Update fish schools
         if (this.fishSchools && this.fishSchools.length > 0) {
-            const dangerousEntities = this.dangerousEntities || [];
+            const dangers = this.dangerousEntities || [];
             
             this.fishSchools.forEach(school => {
+                const schoolDangers = [...dangers];
+                
+                this.axolotlGroup.children.forEach(axolotlLOD => {
+                    const isCloseToAnyBoid = school.boids.some(boid => 
+                        boid.position.distanceTo(axolotlLOD.position) < 1
+                    );
+                    if (isCloseToAnyBoid) {
+                        schoolDangers.push(axolotlLOD);
+                    }
+                });
+                
                 if (school && school.update) {
-                    school.update(deltaTime, camera, dangerousEntities);
+                    school.update(deltaTime, camera, schoolDangers);
                 }
             });
         }
@@ -320,94 +382,34 @@ class UnderwaterWorld extends THREE.Object3D {
         
         // Update individual fish with avoidance to dangerous stuff :c
         this.fishGroup.children.forEach(lod => {
-            if (lod.userData.fishData) {
-                const fishData = lod.userData.fishData;
+            const visibleLevel = lod.getCurrentLevel();
+            const fish = lod.levels[visibleLevel]?.object;
+            
+            if (lod.userData.avoidanceData) {
+                const dangers = [];
                 
-                const DANGER_RADIUS = 5.0;
-                const WAIT_BEFORE_RETURN = 1.0;
-
-                const dangerInfo = Fish.detectDanger(lod, this.dangerousEntities || [], DANGER_RADIUS);
-                
-                if (dangerInfo) {                    
-                    if (!fishData.isPanicking) {
-                        fishData.isPanicking = true;
-                        fishData.action.paused = true;
-                        fishData.pausedTime = fishData.action.time;
-                        fishData.escapedFromPos = lod.position.clone();
-                        fishData.escapedFromQuat = lod.quaternion.clone();
-                        
-                        if (!fishData.avoidanceVelocity) {
-                            fishData.avoidanceVelocity = new THREE.Vector3();
-                        }
-                    }
-                    
-                    const avoidance = Fish.computeAvoidanceVector(lod, dangerInfo, DANGER_RADIUS);
-                    fishData.avoidanceVelocity.lerp(avoidance, 0.3);
-                    
-                    lod.position.add(fishData.avoidanceVelocity.clone().multiplyScalar(deltaTime * 8.0));
-                    
-                    const targetDirection = fishData.avoidanceVelocity.clone().normalize();
-                    const targetQuaternion = new THREE.Quaternion().setFromUnitVectors(
-                        new THREE.Vector3(1, 0, 0),
-                        targetDirection
-                    );
-                    lod.quaternion.slerp(targetQuaternion, 0.2);
-                    
-                    const visibleLevel = lod.getCurrentLevel();
-                    const fish = lod.levels[visibleLevel]?.object;
-                    if (fish && fish.animate) {
-                        fish.animationTime += deltaTime * 8.0;
-                    }
-                    
-                    fishData.returnToPathTimer = 0;
-                } else if (fishData.isPanicking) {
-                    fishData.returnToPathTimer += deltaTime;
-                    
-                    if (fishData.returnToPathTimer > WAIT_BEFORE_RETURN) {
-                        fishData.isPanicking = false;
-                        fishData.isReturningToPath = true;
-                        fishData.returnProgress = 0;
-                        fishData.currentPos = lod.position.clone();
-                        fishData.currentQuat = lod.quaternion.clone();
-                        fishData.returnDistance = fishData.currentPos.distanceTo(fishData.escapedFromPos);
-                        fishData.returnSpeed = 3.0; 
-                        fishData.returnTraveled = 0;
-                    } else {
-                        fishData.avoidanceVelocity.multiplyScalar(0.9);
-                        lod.position.add(fishData.avoidanceVelocity.clone().multiplyScalar(deltaTime * 4.0));
-                        
-                        const visibleLevel = lod.getCurrentLevel();
-                        const fish = lod.levels[visibleLevel]?.object;
-                        if (fish && fish.animate) {
-                            fish.animate(deltaTime);
-                        }
-                    }
-                    
-                } else if (fishData.isReturningToPath) {
-                    fishData.returnTraveled += fishData.returnSpeed * deltaTime;
-                    const returnProgress = Math.min(fishData.returnTraveled / fishData.returnDistance, 1.0);
-                    
-                    if (returnProgress >= 1.0) {
-                        fishData.isReturningToPath = false;
-                        fishData.action.paused = false;
-                        fishData.avoidanceVelocity.set(0, 0, 0);
-                    } else {
-                        lod.position.lerpVectors(fishData.currentPos, fishData.escapedFromPos, returnProgress);
-                        lod.quaternion.slerpQuaternions(fishData.currentQuat, fishData.escapedFromQuat, returnProgress);
-                        
-                        const visibleLevel = lod.getCurrentLevel();
-                        const fish = lod.levels[visibleLevel]?.object;
-                        if (fish && fish.animate) {
-                            fish.animate(deltaTime);
-                        }
-                    }
+                if (this.dangerousEntities) {
+                    dangers.push(...this.dangerousEntities);
                 }
                 
-                if (fishData.mixer && !fishData.action.paused) {
-                    fishData.mixer.update(deltaTime);
-                }
+                this.axolotlGroup.children.forEach(axolotlLOD => {
+                    if (lod.position.distanceTo(axolotlLOD.position) < 1) {
+                        dangers.push(axolotlLOD);
+                    }
+                });
+                
+                AvoidanceBehavior.updateAvoidance(lod, dangers, deltaTime, {
+                    dangerRadius: 3.0, 
+                    waitBeforeReturn: 1.0,
+                    panicSpeed: 8.0,
+                    slowdownSpeed: 4.0,
+                    returnSpeed: 3.0
+                });
+            } else if (fish && fish.animate) {
+                fish.animate(deltaTime);
             }
         });
+
         
         // Update seaweed
         this.seaweedGroup.children.forEach(seaweed => {
@@ -417,6 +419,30 @@ class UnderwaterWorld extends THREE.Object3D {
         // Update jellyfish
         this.jellyfishGroup.children.forEach(jellyfish => {
             if (jellyfish.animate) jellyfish.animate(time / 1000);
+        });
+
+        // Update axolotls
+        this.axolotlGroup.children.forEach(lod => {
+            const visibleLevel = lod.getCurrentLevel();
+            const axolotl = lod.levels[visibleLevel]?.object;
+            
+            if (lod.userData.avoidanceData) {
+                const dangers = [];
+                
+                if (this.dangerousEntities && this.dangerousEntities.length > 0) {
+                    dangers.push(...this.dangerousEntities);
+                }
+                
+                AvoidanceBehavior.updateAvoidance(lod, dangers, deltaTime, {
+                    dangerRadius: 6.0,
+                    waitBeforeReturn: 0.8,
+                    panicSpeed: 5.0,
+                    slowdownSpeed: 3.0,
+                    returnSpeed: 2.5
+                });
+            } else if (axolotl && axolotl.animate) {
+                axolotl.animate(deltaTime);
+            }
         });
 
         // Update corals

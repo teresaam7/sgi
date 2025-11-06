@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Fish, FishSpecies } from './Fish.js';
 import { LODLevels } from '../LODManager.js';
+import { AvoidanceBehavior } from './AvoidanceBehavior.js';
 
 class Boid {
     constructor(position, species) {
@@ -220,7 +221,7 @@ class Boid {
     update(deltaTime, dangerousEntities, dangerRadius) {
     const WAIT_BEFORE_RETURN = 1.0;
     
-    const dangerInfo = Fish.detectDanger(this.lod, dangerousEntities || [], dangerRadius);
+    const dangerInfo = AvoidanceBehavior.detectDanger(this.lod, dangerousEntities || [], dangerRadius);
     
     if (dangerInfo) {
         if (!this.fishData.isPanicking) {
@@ -229,7 +230,7 @@ class Boid {
             this.fishData.escapedFromVelocity = this.velocity.clone();
         }
         
-        const avoidance = Fish.computeAvoidanceVector(this.lod, dangerInfo, dangerRadius);
+        const avoidance = AvoidanceBehavior.computeAvoidanceVector(this.lod, dangerInfo, dangerRadius);
         this.fishData.avoidanceVelocity.lerp(avoidance, 0.3);
         
         this.position.add(this.fishData.avoidanceVelocity.clone().multiplyScalar(deltaTime * 8.0));

@@ -77,7 +77,7 @@ class MyContents  {
             this.app.scene.add(this.world)
         }
         
-        this.submarine = new Submarine(this.app.cameras['Swim View']);
+        this.submarine = new Submarine(this.app.cameras['Submarine View']);
         this.app.scene.add(this.submarine);
 
         
@@ -147,9 +147,6 @@ class MyContents  {
             this.lightRay2.rotation.z = Math.cos(time * 0.25) * 0.1;
         }
         
-        if (this.world && this.world.updateFishAnimations) {
-            this.world.updateFishAnimations(deltaTime);
-        }
         
         // Update LOD
         if (this.world && this.world.fishGroup && this.app.activeCamera) {
@@ -180,12 +177,12 @@ class MyContents  {
             }
         }
 
-        if (this.app.activeCameraName == 'Swim View' && this.submarine) {
+        if (this.app.activeCameraName == 'Submarine View' && this.submarine) {
             this.submarine.update();
         }
 
         if (this.world && this.submarine) {
-            if (this.app.activeCameraName === 'Swim View' && this.submarine.isMoving()) {
+            if (this.app.activeCameraName === 'Submarine View' && this.submarine.isMoving()) {
                 this.world.setDangerousEntities([this.submarine]);
             } else {
                 this.world.setDangerousEntities([]);

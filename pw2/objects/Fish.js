@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { AvoidanceBehavior } from './AvoidanceBehavior.js';
+
 
 export const FishSpecies = {
     CLOWNFISH: {
@@ -288,47 +290,6 @@ class Fish extends THREE.Object3D {
         this.bones[2].rotation.y = Math.sin(this.animationTime * frequency + Math.PI * 0.9) * tailAmplitude;
     }
 
-    static detectDanger(lodObject, dangerousEntities, dangerRadius = 2.0) {
-        if (!dangerousEntities || dangerousEntities.length === 0) return null;
-        
-        const fishWorldPos = new THREE.Vector3();
-        lodObject.getWorldPosition(fishWorldPos);
-        
-        let closestDanger = null;
-        let closestDistance = Infinity;
-        
-        dangerousEntities.forEach(entity => {
-            const entityWorldPos = new THREE.Vector3();
-            entity.getWorldPosition(entityWorldPos);
-            
-            const distance = fishWorldPos.distanceTo(entityWorldPos);
-            
-            if (distance < dangerRadius && distance < closestDistance) {
-                closestDistance = distance;
-                closestDanger = {
-                    position: entityWorldPos,
-                    distance: distance
-                };
-            }
-        });
-        console.log(closestDanger);
-        return closestDanger;
-    }
-
-    static computeAvoidanceVector(lodObject, dangerInfo, dangerRadius = 2.0) {
-        const fishWorldPos = new THREE.Vector3();
-        lodObject.getWorldPosition(fishWorldPos);
-        
-        const avoidanceDir = new THREE.Vector3()
-            .subVectors(fishWorldPos, dangerInfo.position)
-            .normalize();
-        
-        const urgency = 1.0 - (dangerInfo.distance / dangerRadius);
-        const clampedUrgency = Math.max(0.3, urgency); 
-        const avoidanceStrength = clampedUrgency * clampedUrgency * 15.0; 
-        
-        return avoidanceDir.multiplyScalar(avoidanceStrength);
-    }
 
     createTailFinGeometry(tailFinLength, tailFinHeight, isUpper) {
         const geometry = new THREE.BufferGeometry();

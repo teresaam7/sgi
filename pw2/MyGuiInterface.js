@@ -45,7 +45,7 @@ class MyGuiInterface  {
 
         // adds a folder to the gui interface for the camera
         const cameraFolder = this.datgui.addFolder('Camera')
-        cameraFolder.add(this.app, 'activeCameraName', [ 'Free Fly', 'Swim View', 'Fixed Aquarium View' ] ).name("Active camera");
+        cameraFolder.add(this.app, 'activeCameraName', [ 'Free Fly', 'Submarine View', 'Fixed Aquarium View' ] ).name("Active camera");
         cameraFolder.open();
 
         // flock params
