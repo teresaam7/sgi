@@ -48,6 +48,15 @@ class Boid {
         if (simpleFish && simpleFish.isMesh) simpleFish.frustumCulled = false;
         this.lod.frustumCulled = false;
         
+        // Set initial rotation based on velocity
+        if (this.velocity.length() > 0.01) {
+            const direction = this.velocity.clone().normalize();
+            const targetQuaternion = new THREE.Quaternion().setFromUnitVectors(
+                new THREE.Vector3(1, 0, 0),
+                direction
+            );
+            this.lod.quaternion.copy(targetQuaternion);
+        }
         this.lod.position.copy(this.position);
     }
     
@@ -279,15 +288,11 @@ class Boid {
         
         if (this.velocity.length() > 0.01) {
             const direction = this.velocity.clone().normalize();
-            const targetQuaternion = new THREE.Quaternion();
-            const up = new THREE.Vector3(0, 1, 0);
-            const matrix = new THREE.Matrix4().lookAt(
-                new THREE.Vector3(0, 0, 0),
-                direction,
-                up
+            const targetQuaternion = new THREE.Quaternion().setFromUnitVectors(
+                new THREE.Vector3(1, 0, 0),
+                direction
             );
-            targetQuaternion.setFromRotationMatrix(matrix);
-            this.lod.quaternion.slerp(targetQuaternion, 0.02);
+            this.lod.quaternion.slerp(targetQuaternion, 0.08);
         }
     }
     
