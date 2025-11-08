@@ -409,8 +409,27 @@ class Submarine extends THREE.Object3D {
         this.position.z -= Math.sin(this.horizontalAngle) * this.forwardSpeed;
         this.position.y += this.verticalSpeed;
 
-        // Limits
-        this.position.y = Math.max(-18, Math.min(15, this.position.y));
+        // Limits 
+        const aquariusRadius = 15 - 4.2;
+        const dist = this.position.length();   // Distance to center
+
+        if (dist > aquariusRadius) {
+            this.position.normalize().multiplyScalar(aquariusRadius);
+        }
+
+        if (this.position.y < 1.5) {
+            this.position.y = 1.5;
+            
+            const distXZ = Math.sqrt(
+                this.position.x * this.position.x + 
+                this.position.z * this.position.z
+            );
+            if (distXZ > aquariusRadius) {
+                const scale = aquariusRadius / distXZ;
+                this.position.x *= scale;
+                this.position.z *= scale;
+            }
+        }
 
         this.rotation.y = this.horizontalAngle;
 

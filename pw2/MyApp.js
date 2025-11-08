@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { MyContents } from './MyContents.js';
 import { MyGuiInterface } from './MyGuiInterface.js';
 import Stats from 'three/addons/libs/stats.module.js'
-import { MoveCamera } from './camera/MoveCamera.js';
+import { MoveCamera } from './MoveCamera.js';
 
 /**
  * This class contains the application object
@@ -69,7 +69,7 @@ class MyApp  {
 
         const baseCam = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
         baseCam.position.set(0, 1.5, 3);
-        this.cameras['Free Fly'] = new MoveCamera(baseCam, this.renderer.domElement, false);
+        this.cameras['Free Fly'] = new MoveCamera(baseCam, this.renderer.domElement);
 
         const swimCam = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
         swimCam.rotation.order = 'YXZ';
