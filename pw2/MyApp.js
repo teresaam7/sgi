@@ -73,7 +73,7 @@ class MyApp  {
 
         const swimCam = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
         swimCam.rotation.order = 'YXZ';
-        this.cameras['Swim View'] = swimCam;
+        this.cameras['Submarine View'] = swimCam;
 
         const aquariumCam = new THREE.PerspectiveCamera(50, aspect, 0.1, 1000);
         aquariumCam.position.set(0, 3, 12);
