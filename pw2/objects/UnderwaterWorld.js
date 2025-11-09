@@ -129,7 +129,13 @@ class UnderwaterWorld extends THREE.Object3D {
         for (let i = 0; i < coralCount; i++) {
             const lod = new THREE.LOD();
             const species = coralSpeciesArray[Math.floor(Math.random() * coralSpeciesArray.length)];
-            const iterations = 3 + Math.floor(Math.random() * 3);
+            
+            let iterations = 2 + Math.floor(Math.random() * 3);
+            if (species.name == 'Staghorn') {
+                iterations = 3 + Math.floor(Math.random() * 3);
+            } else if (species.name == 'Brain') {
+                iterations = 2 + Math.floor(Math.random() * 2);
+            }
             
             const detailedCoral = new Coral({
                 species: species,

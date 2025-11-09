@@ -29,20 +29,20 @@ export const CoralSpecies = {
         name: 'Fan_lower',
         rules: {
             'X': [
-                { prob: 0.5, rule: 'F[+X][-X]' },
-                { prob: 0.3, rule: 'FF[++X][--X]' },
-                { prob: 0.15, rule: 'FFF[+X][-X]' },
-                { prob: 0.05, rule: 'F' }
+                { prob: 0.45, rule: 'F[+X][-X]' },
+                { prob: 0.35, rule: 'FF[++X][--X]' },
+                { prob: 0.2, rule: 'FFF[+X][-X]' },
+                { prob: 0.1, rule: 'F' }
             ],
             'F': [
-                { prob: 0.9, rule: 'FF' },
-                { prob: 0.1, rule: 'F' }
+                { prob: 0.7, rule: 'FF' },
+                { prob: 0.3, rule: 'F' }
             ]
         },
         axiom: '[X][+X][++X][+++X][-X][--X][---X]',  
         baseAngle: 18,       
         variableAngle: 6,       
-        branchLength: 0.08,     
+        branchLength: 0.2,     
         lengthFactor: 0.70,      
         color: 0xFF7F50,
         tags: ['fan']
@@ -69,52 +69,30 @@ export const CoralSpecies = {
         color: 0xFF7900,
         tags: ['fan']
     },
-    /*
+    
     BRAIN: {
         name: 'Brain',
         rules: {
             'X': [
-                { prob: 0.4, rule: 'F[&+X][&-X][^+X][^-X]' },
-                { prob: 0.3, rule: 'FF[&++X][&--X]' },
-                { prob: 0.2, rule: 'F[+X][-X]' },
-                { prob: 0.1, rule: 'F' }
+                { prob: 0.2, rule: 'FF[&+X][&-X][^+X][^-X]' },
+                { prob: 0.1, rule: 'FF[+X][-X]' },
+                { prob: 0.5, rule: 'F[+X][-X]' },
+                { prob: 0.1, rule: 'FF' },
+                { prob: 0.2, rule: 'F' }
             ],
             'F': [
-                { prob: 0.8, rule: 'FF' },
-                { prob: 0.2, rule: 'F' }
+               
+                { prob: 1, rule: 'F' }
             ]
         },
-        axiom: '[X][+X][++X][+++X][++++X][-X][--X][---X][----X][&X][&&X][^X][^^X]',
+        axiom: '[X][+X][++X][+++X][-X][--X][---X][&X][&&X][&&&X][^X][^^X][^^^X]',
         baseAngle: 35,
-        variableAngle: 15,
-        branchLength: 0.06,
+        variableAngle: 25,
+        branchLength: 0.25,
         lengthFactor: 0.65,
         color: 0xFF6B9D,
         tags: ['brain', 'hemisphere']
-    },
-
-    MUSHROOM: {
-        name: 'Mushroom',
-        rules: {
-            'X': [
-                { prob: 0.5, rule: 'F[&+X][&-X][^+X]' },
-                { prob: 0.3, rule: 'FF[+++X][---X]' },
-                { prob: 0.2, rule: 'F[+X][-X]' }
-            ],
-            'F': [
-                { prob: 0.85, rule: 'FF' },
-                { prob: 0.15, rule: 'F' }
-            ]
-        },
-        axiom: '[X][+X][++X][+++X][++++X][+++++X][-X][--X][---X][----X][-----X]',
-        baseAngle: 25,
-        variableAngle: 10,
-        branchLength: 0.08,
-        lengthFactor: 0.75,
-        color: 0x8B4789,
-        tags: ['mushroom', 'hemisphere']
     }
-        */
 };
 
 

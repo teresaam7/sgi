@@ -113,10 +113,6 @@ class MyApp  {
         orthoBack.position.set(0, R / 2 + 1, -R / 2 + 2);
         orthoBack.lookAt(new THREE.Vector3(0, R / 2, 0));
         this.cameras['Back Aquarium View'] = orthoBack;
-
-
-        this.activeCameraName = 'Free Fly';
-        this.activeCamera = this.cameras[this.activeCameraName].camera ?? this.cameras[this.activeCameraName];
     }
 
 
