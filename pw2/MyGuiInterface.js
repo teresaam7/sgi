@@ -33,9 +33,14 @@ class MyGuiInterface  {
             'diffuse color': this.contents.diffusePlaneColor,
             'specular color': this.contents.specularPlaneColor,
         };
+        const paramsAxis = {visible: true};
 
         const viewFolder = this.datgui.addFolder( 'View' );
         viewFolder.add(this.contents, 'wireframe').name("wireframe").onChange( (value) => { this.contents.updateWireframe(value) } );
+        viewFolder.add(paramsAxis, 'visible').name('axis')
+        .onChange((value) => {
+            this.contents.axis.visible = value;
+        });
 
         // adds a folder to the gui interface for the plane
         const planeFolder = this.datgui.addFolder( 'Plane' );
@@ -45,7 +50,8 @@ class MyGuiInterface  {
 
         // adds a folder to the gui interface for the camera
         const cameraFolder = this.datgui.addFolder('Camera')
-        cameraFolder.add(this.app, 'activeCameraName', [ 'Free Fly', 'Submarine View', 'Fixed Aquarium View' ] ).name("Active camera");
+        cameraFolder.add(this.app, 'activeCameraName', [ 'Free Fly', 'Submarine View', 'Fixed Aquarium View', 
+            'Left Aquarium View', 'Right Aquarium View', 'Front Aquarium View', 'Back Aquarium View'] ).name("Active camera");
         cameraFolder.open();
 
         // flock params

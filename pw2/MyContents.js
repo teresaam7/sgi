@@ -23,6 +23,7 @@ class MyContents  {
     init() {
         if (this.axis === null) {
             this.axis = new MyAxis(this)
+            this.axis.visible = true;
             this.app.scene.add(this.axis)
         }
 

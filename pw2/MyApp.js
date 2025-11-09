@@ -76,9 +76,44 @@ class MyApp  {
         this.cameras['Submarine View'] = swimCam;
 
         const aquariumCam = new THREE.PerspectiveCamera(50, aspect, 0.1, 1000);
-        aquariumCam.position.set(0, 3, 12);
+        aquariumCam.position.set(0, 3, 10);
         aquariumCam.lookAt(0, 1.5, 0);
         this.cameras['Fixed Aquarium View'] = aquariumCam;
+
+
+        // Orthographic cameras
+        const left = -this.frustumSize / 2 * aspect
+        const right = this.frustumSize /2 * aspect 
+        const top = this.frustumSize / 2 
+        const bottom = -this.frustumSize / 2
+        const near = -this.frustumSize /2
+        const far =  this.frustumSize
+        const R = this.frustumSize / 2;
+
+        const orthoLeft = new THREE.OrthographicCamera(left, right, top, bottom, near, far);
+        orthoLeft.up = new THREE.Vector3(0, 1, 0);
+        orthoLeft.position.set(-R / 2 + 2, R / 2 + 1, 0);
+        orthoLeft.lookAt(new THREE.Vector3(0, R / 2, 0));
+        this.cameras['Left Aquarium View'] = orthoLeft;
+
+        const orthoRight = new THREE.OrthographicCamera(left, right, top, bottom, near, far);
+        orthoRight.up = new THREE.Vector3(0, 1, 0);
+        orthoRight.position.set(R / 2 - 2, R / 2 + 1, 0);
+        orthoRight.lookAt(new THREE.Vector3(0, R / 2, 0));
+        this.cameras['Right Aquarium View'] = orthoRight;
+
+        const orthoFront = new THREE.OrthographicCamera(left, right, top, bottom, near, far);
+        orthoFront.up = new THREE.Vector3(0, 1, 0);
+        orthoFront.position.set(0, R / 2 + 1, R / 2 - 2);
+        orthoFront.lookAt(new THREE.Vector3(0, R / 2, 0));
+        this.cameras['Front Aquarium View'] = orthoFront;
+
+        const orthoBack = new THREE.OrthographicCamera(left, right, top, bottom, near, far);
+        orthoBack.up = new THREE.Vector3(0, 1, 0);
+        orthoBack.position.set(0, R / 2 + 1, -R / 2 + 2);
+        orthoBack.lookAt(new THREE.Vector3(0, R / 2, 0));
+        this.cameras['Back Aquarium View'] = orthoBack;
+
 
         this.activeCameraName = 'Free Fly';
         this.activeCamera = this.cameras[this.activeCameraName].camera ?? this.cameras[this.activeCameraName];
