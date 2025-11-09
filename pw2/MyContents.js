@@ -23,6 +23,7 @@ class MyContents  {
     init() {
         if (this.axis === null) {
             this.axis = new MyAxis(this)
+            this.axis.visible = true;
             this.app.scene.add(this.axis)
         }
 
@@ -79,8 +80,6 @@ class MyContents  {
         
         this.submarine = new Submarine(this.app.cameras['Submarine View']);
         this.app.scene.add(this.submarine);
-
-        
     }
 
     updateWireframe(value) {
