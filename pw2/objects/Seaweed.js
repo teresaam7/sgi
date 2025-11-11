@@ -56,7 +56,6 @@ class Seaweed extends THREE.Object3D {
     }
 
     createSeaweed() {
-        // seaweed blades
         for (let b = 0; b < this.bladeCount; b++) {
             const geometry = new THREE.PlaneGeometry(
                 this.width,

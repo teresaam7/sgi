@@ -146,13 +146,11 @@ class Coral extends THREE.Object3D {
             .multiplyScalar(branchLength);
         const endPosition = startPosition.clone().add(forward);
 
-        // Base vectors
         const right = new THREE.Vector3(1, 0, 0).applyQuaternion(turtle.quaternion);
 
         const startVertices = [];
         const endVertices = [];
 
-        // Create vertices
         for (let i = 0; i < segments; i++) {
             const angle = (i / segments) * Math.PI * 2;
             const offset = right.clone()
@@ -173,7 +171,6 @@ class Coral extends THREE.Object3D {
             endVertices.push(vertexIndex++);
         }
 
-        // Create sides of cylinder
         for (let i = 0; i < segments; i++) {
             const next = (i + 1) % segments;
             indices.push(
@@ -188,7 +185,6 @@ class Coral extends THREE.Object3D {
             );
         }
 
-        // Create upper side
         vertices.push(endPosition.x, endPosition.y, endPosition.z);
         const endCenterIndex = vertexIndex++;
         for (let i = 0; i < segments; i++) {
@@ -294,7 +290,7 @@ class Coral extends THREE.Object3D {
         this.originalPositions = new Float32Array(vertices);
         this.vertexHeights = new Float32Array(vertexIndex);
         for (let i = 0; i < vertexIndex; i++) {
-            this.vertexHeights[i] = vertices[i * 3 + 1];    // height in Y
+            this.vertexHeights[i] = vertices[i * 3 + 1];   
         }
 
         const mesh = new THREE.Mesh(geometry, this.materials.branch);

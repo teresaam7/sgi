@@ -83,7 +83,6 @@ class UnderwaterWorld extends THREE.Object3D {
         this.fishSchools = [];
         this.axolotlMixers = [];
 
-        const lodDistances = [0, 10];
         this.lodManager = new LODManager();
 
         // Populate terrain
@@ -174,10 +173,10 @@ class UnderwaterWorld extends THREE.Object3D {
                 this.fishSchools.push(mainSchool);
                 
                 const secondSchool = new FishSchool({
-                    fishCount: 15,
+                    fishCount: schoolSize,
                     species: FishSpecies.CLOWNFISH,
-                    center: new THREE.Vector3(-3, 1.5, 2),
-                    radius: 2.5
+                    center: schoolCenter,
+                    radius: schoolRadius
                 });
                 this.schoolGroup.add(secondSchool);
                 this.fishSchools.push(secondSchool);
@@ -203,13 +202,13 @@ class UnderwaterWorld extends THREE.Object3D {
             lod.frustumCulled = false;
 
             if (species === FishSpecies.CLOWNFISH) {
-                const centerY = 1.0 + Math.random() * (this.maxHeight - 2.0); // keep within bounds
+                const centerY = 1.0 + Math.random() * (this.maxHeight - 2.0); 
                 const center = new THREE.Vector3(
                     (Math.random() - 0.5) * spread * 0.6,
                     centerY,
                     (Math.random() - 0.5) * spread * 0.6
                 );
-                const radius = 2 + Math.random() * 2; // smaller radius
+                const radius = 2 + Math.random() * 2; 
                 const pathInfo = PathGenerator.circular(center, radius, 0, 8 + Math.floor(Math.random() * 4), Math.random() * Math.PI * 2);
                 const duration = 10 + Math.random() * 10;
 

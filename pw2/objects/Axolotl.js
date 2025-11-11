@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { AvoidanceBehavior } from './AvoidanceBehavior.js';
 
 class Axolotl extends THREE.Object3D {
     constructor({
@@ -93,19 +92,19 @@ class Axolotl extends THREE.Object3D {
             side: THREE.DoubleSide
         });
         
-        // HEAD - Circle
+        // HEAD
         const headGeometry = new THREE.CircleGeometry(0.5, 16);
         const head = new THREE.Mesh(headGeometry, material);
         head.position.x = 0.4;
         group.add(head);
         
-        // BODY - Rectangle 
+        // BODY 
         const bodyGeometry = new THREE.PlaneGeometry(1.2, 0.5);
         const body = new THREE.Mesh(bodyGeometry, material);
         body.position.x = -0.4;
         group.add(body);
         
-        // TAIL - Triangle 
+        // TAIL
         const tailGeometry = new THREE.BufferGeometry();
         const tailVertices = new Float32Array([
             -1.0, 0.25, 0,       

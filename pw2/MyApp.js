@@ -22,7 +22,7 @@ class MyApp  {
         this.activeCameraName = null
         this.lastCameraName = null
         this.cameras = []
-        this.frustumSize = 20
+        this.viewingBoxSize = 20
 
         // other attributes
         this.renderer = null
@@ -82,13 +82,13 @@ class MyApp  {
 
 
         // Orthographic cameras
-        const left = -this.frustumSize / 2 * aspect
-        const right = this.frustumSize /2 * aspect 
-        const top = this.frustumSize / 2 
-        const bottom = -this.frustumSize / 2
-        const near = -this.frustumSize /2
-        const far =  this.frustumSize
-        const R = this.frustumSize / 2;
+        const left = -this.viewingBoxSize / 2 * aspect
+        const right = this.viewingBoxSize /2 * aspect 
+        const top = this.viewingBoxSize / 2 
+        const bottom = -this.viewingBoxSize / 2
+        const near = -this.viewingBoxSize /2
+        const far =  this.viewingBoxSize
+        const R = this.viewingBoxSize / 2;
 
         const orthoLeft = new THREE.OrthographicCamera(left, right, top, bottom, near, far);
         orthoLeft.up = new THREE.Vector3(0, 1, 0);

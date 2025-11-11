@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 
 export const LODLevels = {
     HIGH: 0,      // Full detail

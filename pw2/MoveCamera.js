@@ -135,7 +135,7 @@ class MoveCamera {
     update(deltaTime = 1 / 60) {
         if (!this.enabled) return;
 
-        this.camera.rotation.order = 'YXZ'; // Use YXZ order - (yaw, pitch, roll)
+        this.camera.rotation.order = 'YXZ'; 
         this.camera.rotation.y = this.yaw;
         this.camera.rotation.x = this.pitch;
 
@@ -165,7 +165,7 @@ class MoveCamera {
         const targetVy = moveY * this.moveSpeed * speedMultiplier;
         const targetVz = moveZ * this.moveSpeed * speedMultiplier;
 
-        const t = 1 - Math.pow(1 - this.movementSmoothing, deltaTime * 60);     // frame-rate
+        const t = 1 - Math.pow(1 - this.movementSmoothing, deltaTime * 60);    
         this.velocity.x += (targetVx - this.velocity.x) * t;
         this.velocity.y += (targetVy - this.velocity.y) * t;
         this.velocity.z += (targetVz - this.velocity.z) * t;

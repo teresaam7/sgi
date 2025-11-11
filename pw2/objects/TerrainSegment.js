@@ -11,7 +11,6 @@ class TerrainSegment extends THREE.Object3D {
       const x = pos.getX(i);
       const y = pos.getY(i);
       
-      // Sand wave pattern
       const wave = Math.sin(x * 4) * 0.02 + Math.sin(y * 5) * 0.015 + Math.cos(x * 3 + y * 2) * 0.01;
       
       const xNorm = x / (width / 2);  

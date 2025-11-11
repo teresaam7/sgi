@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { AvoidanceBehavior } from './AvoidanceBehavior.js';
 
 
 export const FishSpecies = {
@@ -137,7 +136,6 @@ class Fish extends THREE.Object3D {
     createSkinnedBody(length, height, width, material) {
         const geometry = new THREE.BufferGeometry();
         
-        // Forma original com segmentação para melhor visualização da onda
         const vertices = new Float32Array([
             // Front section - nose (rígido)
             length/6, 0, 0,                             // 0: nose (ponta)
@@ -223,7 +221,7 @@ class Fish extends THREE.Object3D {
         bone0.add(bone1);
         bones.push(bone1);
         
-        // Bone 2: Tail - ondulação máxima
+        // Bone 2: Tail
         const bone2 = new THREE.Bone();
         bone2.position.set(-length/2, 0, 0);  
         bone1.add(bone2);

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 class Bubble extends THREE.Object3D {
     constructor({ radius = 0.06, color = 0x88ccff, opacity = 0.4 } = {}) {
         super();
-        const geom = new THREE.SphereGeometry(radius, 16, 16);
+        const geom = new THREE.SphereGeometry(radius, 8, 8);
         const mat = new THREE.MeshPhongMaterial({
             color,
             transparent: true,
