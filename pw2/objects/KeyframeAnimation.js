@@ -21,9 +21,7 @@ class PathGenerator {
             
             const tangent = new THREE.Vector3(-Math.sin(angle) * radius, 0, Math.cos(angle) * radius).normalize();
             let quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), tangent);
-            if (prevQuat && quat.dot(prevQuat) < 0) {
-                quat.set(-quat.x, -quat.y, -quat.z, -quat.w);
-            }
+        
             rotationValues.push(quat.x, quat.y, quat.z, quat.w);
             prevQuat = quat.clone();
         }

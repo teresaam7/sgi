@@ -35,9 +35,7 @@ class UnderwaterWorld extends THREE.Object3D {
         
         // Fish school
         enableFishSchool = true,
-        schoolSize = 20,
-        schoolCenter = new THREE.Vector3(3, 2, -3),
-        schoolRadius = 3
+        schoolNum = 2
     } = {}) {
         super();
 
@@ -84,6 +82,8 @@ class UnderwaterWorld extends THREE.Object3D {
         this.axolotlMixers = [];
 
         this.lodManager = new LODManager();
+
+        const fishSpeciesArray = Object.values(FishSpecies);
 
         // Populate terrain
         for (let i = 0; i < terrainCount; i++) {
@@ -163,30 +163,32 @@ class UnderwaterWorld extends THREE.Object3D {
         // fish school (Boids algorithm)
         if (enableFishSchool) {
             try {
-                const mainSchool = new FishSchool({
-                    fishCount: schoolSize,
-                    species: FishSpecies.TANG,
-                    center: schoolCenter,
-                    radius: schoolRadius
-                });
-                this.schoolGroup.add(mainSchool);
-                this.fishSchools.push(mainSchool);
+                for (let s = 0; s < schoolNum; s++) {
+                    const schoolSize = 10 + Math.floor(Math.random() * 10);
+                    const schoolSpecies = fishSpeciesArray[Math.floor(Math.random() * fishSpeciesArray.length)];
+                    const schoolCenter = new THREE.Vector3(
+                        (Math.random() - 0.5) * spread * 0.5,
+                        2.0 + Math.random() * (this.maxHeight - 4.0),
+                        (Math.random() - 0.5) * spread * 0.5
+                    );
+                    const schoolRadius = 2 + Math.random() * 3;
+
+                    const fishSchool = new FishSchool({
+                        fishCount: schoolSize,
+                        species: schoolSpecies,
+                        center: schoolCenter,
+                        radius: schoolRadius
+                    });
+                    this.schoolGroup.add(fishSchool);
+                    this.fishSchools.push(fishSchool);
+                }
                 
-                const secondSchool = new FishSchool({
-                    fishCount: schoolSize,
-                    species: FishSpecies.CLOWNFISH,
-                    center: schoolCenter,
-                    radius: schoolRadius
-                });
-                this.schoolGroup.add(secondSchool);
-                this.fishSchools.push(secondSchool);
             } catch (error) {
                 console.error('Error creating fish schools:', error);
             }
         }
 
         // Populate individual fish (non-schooling)
-        const fishSpeciesArray = Object.values(FishSpecies);
 
         for (let i = 0; i < fishCount; i++) {
             const lod = new THREE.LOD();

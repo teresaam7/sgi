@@ -105,7 +105,7 @@ class Seaweed extends THREE.Object3D {
     }
 
     update(time) {
-        this.blades.forEach((blade, index) => {
+        this.blades.forEach((blade) => {
             const positions = blade.mesh.geometry.attributes.position;
             const originalPos = blade.originalPositions;
 

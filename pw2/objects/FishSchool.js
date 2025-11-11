@@ -48,7 +48,6 @@ class Boid {
         if (simpleFish && simpleFish.isMesh) simpleFish.frustumCulled = false;
         this.lod.frustumCulled = false;
         
-        // Set initial rotation based on velocity
         if (this.velocity.length() > 0.01) {
             const direction = this.velocity.clone().normalize();
             const targetQuaternion = new THREE.Quaternion().setFromUnitVectors(
