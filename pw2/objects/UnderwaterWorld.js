@@ -35,9 +35,7 @@ class UnderwaterWorld extends THREE.Object3D {
         
         // Fish school
         enableFishSchool = true,
-        schoolSize = 20,
-        schoolCenter = new THREE.Vector3(3, 2, -3),
-        schoolRadius = 3
+        schoolNum = 2
     } = {}) {
         super();
 
@@ -83,8 +81,9 @@ class UnderwaterWorld extends THREE.Object3D {
         this.fishSchools = [];
         this.axolotlMixers = [];
 
-        const lodDistances = [0, 10];
         this.lodManager = new LODManager();
+
+        const fishSpeciesArray = Object.values(FishSpecies);
 
         // Populate terrain
         for (let i = 0; i < terrainCount; i++) {
@@ -164,30 +163,32 @@ class UnderwaterWorld extends THREE.Object3D {
         // fish school (Boids algorithm)
         if (enableFishSchool) {
             try {
-                const mainSchool = new FishSchool({
-                    fishCount: schoolSize,
-                    species: FishSpecies.TANG,
-                    center: schoolCenter,
-                    radius: schoolRadius
-                });
-                this.schoolGroup.add(mainSchool);
-                this.fishSchools.push(mainSchool);
+                for (let s = 0; s < schoolNum; s++) {
+                    const schoolSize = 10 + Math.floor(Math.random() * 10);
+                    const schoolSpecies = fishSpeciesArray[Math.floor(Math.random() * fishSpeciesArray.length)];
+                    const schoolCenter = new THREE.Vector3(
+                        (Math.random() - 0.5) * spread * 0.5,
+                        2.0 + Math.random() * (this.maxHeight - 4.0),
+                        (Math.random() - 0.5) * spread * 0.5
+                    );
+                    const schoolRadius = 2 + Math.random() * 3;
+
+                    const fishSchool = new FishSchool({
+                        fishCount: schoolSize,
+                        species: schoolSpecies,
+                        center: schoolCenter,
+                        radius: schoolRadius
+                    });
+                    this.schoolGroup.add(fishSchool);
+                    this.fishSchools.push(fishSchool);
+                }
                 
-                const secondSchool = new FishSchool({
-                    fishCount: 15,
-                    species: FishSpecies.CLOWNFISH,
-                    center: new THREE.Vector3(-3, 1.5, 2),
-                    radius: 2.5
-                });
-                this.schoolGroup.add(secondSchool);
-                this.fishSchools.push(secondSchool);
             } catch (error) {
                 console.error('Error creating fish schools:', error);
             }
         }
 
         // Populate individual fish (non-schooling)
-        const fishSpeciesArray = Object.values(FishSpecies);
 
         for (let i = 0; i < fishCount; i++) {
             const lod = new THREE.LOD();
@@ -203,13 +204,13 @@ class UnderwaterWorld extends THREE.Object3D {
             lod.frustumCulled = false;
 
             if (species === FishSpecies.CLOWNFISH) {
-                const centerY = 1.0 + Math.random() * (this.maxHeight - 2.0); // keep within bounds
+                const centerY = 1.0 + Math.random() * (this.maxHeight - 2.0); 
                 const center = new THREE.Vector3(
                     (Math.random() - 0.5) * spread * 0.6,
                     centerY,
                     (Math.random() - 0.5) * spread * 0.6
                 );
-                const radius = 2 + Math.random() * 2; // smaller radius
+                const radius = 2 + Math.random() * 2; 
                 const pathInfo = PathGenerator.circular(center, radius, 0, 8 + Math.floor(Math.random() * 4), Math.random() * Math.PI * 2);
                 const duration = 10 + Math.random() * 10;
 

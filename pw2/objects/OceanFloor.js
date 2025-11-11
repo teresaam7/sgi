@@ -18,7 +18,6 @@ class OceanFloor extends THREE.Object3D {
         this.specularColor = specularColor;
         this.shininess = shininess;
 
-        // Create circular geometry
         const circleGeometry = new THREE.CircleGeometry(
             this.radius,
             radialSegments,

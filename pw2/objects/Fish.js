@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { AvoidanceBehavior } from './AvoidanceBehavior.js';
 
 
 export const FishSpecies = {
@@ -11,7 +10,6 @@ export const FishSpecies = {
         tailFinLength: 0.12,
         tailFinHeight: 0.15,
         finSize: 0.12,
-        pectoralFinSize: 0.10,
         color: 0xff4500,
         tags: ['tropical', 'small', 'round']
     },
@@ -23,7 +21,6 @@ export const FishSpecies = {
         tailFinLength: 0.08,
         tailFinHeight: 0.20,
         finSize: 0,
-        pectoralFinSize: 0.10,
         color: 0x1e90ff,
         tags: ['tropical', 'blue', 'oval']
     },
@@ -60,7 +57,6 @@ class Fish extends THREE.Object3D {
         tailFinLength = 0.1,
         tailFinHeight = 0.15,
         finSize = 0.12,
-        pectoralFinSize = 0.1,
         color = 0xff6600,
         texture = null 
     } = {}) {
@@ -75,7 +71,6 @@ class Fish extends THREE.Object3D {
             tailFinLength = species.tailFinLength;
             tailFinHeight = species.tailFinHeight;
             finSize = species.finSize;
-            pectoralFinSize = species.pectoralFinSize;
             color = species.color;
             if(species.texturePath){
                 texture = new THREE.TextureLoader().load(species.texturePath);
@@ -85,13 +80,16 @@ class Fish extends THREE.Object3D {
         this.bodyLength = bodyLength;
         this.bodyHeight = bodyHeight;
         this.bodyWidth = bodyWidth;
+        this.tailFinLength = tailFinLength;
+        this.tailFinHeight = tailFinHeight;
+        this.finSize = finSize;
+        this.color = color;
         this.animationTime = 0;
 
         const materialOptions = {
             color: color,
             shininess: 70,
-            side: THREE.DoubleSide,
-            skinning: true
+            side: THREE.DoubleSide
         };
 
         if (texture) {
@@ -137,7 +135,6 @@ class Fish extends THREE.Object3D {
     createSkinnedBody(length, height, width, material) {
         const geometry = new THREE.BufferGeometry();
         
-        // Forma original com segmentação para melhor visualização da onda
         const vertices = new Float32Array([
             // Front section - nose (rígido)
             length/6, 0, 0,                             // 0: nose (ponta)
@@ -223,7 +220,7 @@ class Fish extends THREE.Object3D {
         bone0.add(bone1);
         bones.push(bone1);
         
-        // Bone 2: Tail - ondulação máxima
+        // Bone 2: Tail
         const bone2 = new THREE.Bone();
         bone2.position.set(-length/2, 0, 0);  
         bone1.add(bone2);
@@ -419,7 +416,7 @@ class Fish extends THREE.Object3D {
     }
 
 
-    static createSimpleLOD(color = 0xff6600, bodyLength = 0.35, bodyHeight = 0.15, bodyWidth = 0.1) {
+    static createSimpleLOD(color, bodyLength = 0.35, bodyHeight = 0.15, bodyWidth = 0.1) {
         const group = new THREE.Group();
         
         const bodyGeometry = new THREE.BufferGeometry();

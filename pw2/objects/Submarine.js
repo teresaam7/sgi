@@ -46,9 +46,8 @@ class Submarine extends THREE.Object3D {
     }
 
 
-    // Visual of submarine
     buildBody() {
-        // Main body - horizontal capsule 
+        // Main body 
         const frontBodyGeometry = new THREE.CylinderGeometry(1.2, 1, 4, 16, 1, true);
         const frontBody = new THREE.Mesh(frontBodyGeometry, this.materials.body);
         frontBody.rotation.z = Math.PI / 2;
@@ -163,7 +162,7 @@ class Submarine extends THREE.Object3D {
 
     buildSmallWindow(x, y, z, scale) {
         const windowGroup = new THREE.Group();
-        // Exterior ring - gray
+        // Exterior ring 
         const outerRingGeometry = new THREE.RingGeometry(1.5, 2, 32);
         const outerRing = new THREE.Mesh(outerRingGeometry, this.materials.ring);
         windowGroup.add(outerRing);
@@ -256,7 +255,7 @@ class Submarine extends THREE.Object3D {
         support.scale.set(0.3, 0.3, 0.3);
         periscopeGroup.add(support);
 
-        // Periscope - L-shaped tube
+        // Periscope 
         const periscopeBottomGeometry = new THREE.CylinderGeometry(0.08, 0.02, 0.4, 8, 1, true);
         const periscopeBottom = new THREE.Mesh(periscopeBottomGeometry, this.materials.body);
         periscopeBottom.position.set(-0.04, 0.22, 0);
@@ -411,7 +410,7 @@ class Submarine extends THREE.Object3D {
 
         // Limits 
         const aquariusRadius = 15 - 4.2;
-        const dist = this.position.length();   // Distance to center
+        const dist = this.position.length(); 
 
         if (dist > aquariusRadius) {
             this.position.normalize().multiplyScalar(aquariusRadius);

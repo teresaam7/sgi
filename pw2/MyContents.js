@@ -85,14 +85,10 @@ class MyContents  {
     updateWireframe(value) {
         this.wireframe = value
         if (this.world) {
-            // Update ocean floor wireframe
-            if (this.world.oceanFloor) {
-                this.world.oceanFloor.updateWireframe(this.wireframe);
-            }
-            
-            // Update all other objects
+
+            // Update all underwater world objects
             this.world.traverse((child) => {
-                if (child.isMesh && child.material && child !== this.world.oceanFloor.mesh) {
+                if (child.isMesh && child.material) {
                     child.material.wireframe = this.wireframe
                 }
             })

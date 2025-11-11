@@ -232,9 +232,6 @@ class Jellyfish extends THREE.Object3D {
 
     const skeleton = new THREE.Skeleton(bones);
     const skinnedMesh = new THREE.SkinnedMesh(geometry, material);
-    // Attach bone root to the skinned mesh. We'll bind the skeleton
-    // after the mesh is placed into the final parent so the bind
-    // matrices account for the parent's transform.
     skinnedMesh.add(bones[0]);
         
         skinnedMesh.position.set(offsetX, -this.bellHeight * 0.3, offsetZ);
