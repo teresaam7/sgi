@@ -24,11 +24,11 @@ class UnderwaterWorld extends THREE.Object3D {
         axolotlScale = 0.1,
         bubbleCount = 60,
         seaweedCount = 120,
+
         spread = 21,  
         plane_size = 30, 
         sphereRadius = 15, 
 
-        
         oceanFloorDiffuseColor = "#FFFFFF",
         oceanFloorSpecularColor = "#777777",
         oceanFloorShininess = 30,
@@ -39,8 +39,8 @@ class UnderwaterWorld extends THREE.Object3D {
     } = {}) {
         super();
 
-        this.plane_size = plane_size;
         this.spread = spread;
+        this.plane_size = plane_size;
         this.sphereRadius = sphereRadius;
         this.maxHeight = sphereRadius * 0.8; 
 
@@ -84,6 +84,8 @@ class UnderwaterWorld extends THREE.Object3D {
         this.lodManager = new LODManager();
 
         const fishSpeciesArray = Object.values(FishSpecies);
+        const coralSpeciesArray = Object.values(CoralSpecies);
+
 
         // Populate terrain
         for (let i = 0; i < terrainCount; i++) {
@@ -101,8 +103,10 @@ class UnderwaterWorld extends THREE.Object3D {
                 (Math.random() - 0.5) * (spread - depth)
             );
             seg.rotation.y = Math.random() * Math.PI;
+
             this.terrainGroup.add(seg);
         }
+
 
         // Populate rocks
         for (let i = 0; i < rockCount; i++) {
@@ -119,12 +123,12 @@ class UnderwaterWorld extends THREE.Object3D {
                 Math.random() * Math.PI,
                 (Math.random() - 0.5) * 0.3
             );
+
             this.rocksGroup.add(rock);
         }
 
-        // Populate corals
-        const coralSpeciesArray = Object.values(CoralSpecies);
 
+        // Populate corals
         for (let i = 0; i < coralCount; i++) {
             const lod = new THREE.LOD();
             const species = coralSpeciesArray[Math.floor(Math.random() * coralSpeciesArray.length)];
@@ -157,7 +161,8 @@ class UnderwaterWorld extends THREE.Object3D {
             this.lodManager.register(lod);
         }
 
-        // fish school (Boids algorithm)
+
+        // Fish school (Boids algorithm)
         if (enableFishSchool) {
             try {
                 for (let s = 0; s < schoolNum; s++) {
@@ -185,8 +190,8 @@ class UnderwaterWorld extends THREE.Object3D {
             }
         }
 
-        // Populate individual fish (non-schooling)
 
+        // Populate individual fish (non-schooling)
         for (let i = 0; i < fishCount; i++) {
             const lod = new THREE.LOD();
             const species = fishSpeciesArray[Math.floor(Math.random() * fishSpeciesArray.length)];
@@ -224,8 +229,8 @@ class UnderwaterWorld extends THREE.Object3D {
                 }
 
                 AvoidanceBehavior.initializeAvoidanceData(lod, mixer, action);
-
                 this.fishMixers.push(mixer);
+
             } else {
                 lod.position.set(
                     (Math.random() - 0.5) * spread * 0.7, 
@@ -239,19 +244,23 @@ class UnderwaterWorld extends THREE.Object3D {
             this.lodManager.register(lod);
         }
 
+
         // Populate bubbles
         for (let i = 0; i < bubbleCount; i++) {
             const bubble = new Bubble({
                 radius: 0.04 + Math.random() * 0.05,
                 opacity: 0.25 + Math.random() * 0.25,
             });
+
             bubble.position.set(
                 (Math.random() - 0.5) * spread * 0.7,
                 0.2 + Math.random() * (this.maxHeight - 1.0),
                 (Math.random() - 0.5) * spread * 0.7
             );
+
             this.bubblesGroup.add(bubble);
         }
+
 
         // Populate seaweed
         const seaweedSpeciesArray = Object.values(SeaweedSpecies);
@@ -269,12 +278,12 @@ class UnderwaterWorld extends THREE.Object3D {
             this.seaweedGroup.add(seaweed);
         }
 
+
         // Populate jellyfish 
         const jellyfishSpeciesArray = Object.values(JellyfishSpecies);
         for (let i = 0; i < jellyfishCount; i++) {
-            const species = jellyfishSpeciesArray[Math.floor(Math.random() * jellyfishSpeciesArray.length)];
-
             const lod = new THREE.LOD();
+            const species = jellyfishSpeciesArray[Math.floor(Math.random() * jellyfishSpeciesArray.length)];
 
             const detailedJelly = new Jellyfish({ species: species });
             lod.addLevel(detailedJelly, LODLevels.HIGH);
@@ -297,11 +306,9 @@ class UnderwaterWorld extends THREE.Object3D {
             this.lodManager.register(lod);
         }
 
+
         // Populate axolotls
         for (let i = 0; i < axolotlCount; i++) {
-            const x = (Math.random() - 0.5) * spread * 0.7;
-            const z = (Math.random() - 0.5) * spread * 0.7;
-            
             const lod = new THREE.LOD();
             const randomScale = axolotlScale + Math.random() * 0.2; 
             
@@ -350,10 +357,12 @@ class UnderwaterWorld extends THREE.Object3D {
         }
     }
 
+
     setDangerousEntities(entities) {
         this.dangerousEntities = entities;
     }
 
+    
     update(time, camera) {
         const deltaTime = Math.min(0.016, time * 0.001);
         

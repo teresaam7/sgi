@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 
-
 export const FishSpecies = {
     CLOWNFISH: {
         name: 'Clownfish',
@@ -47,6 +46,7 @@ export const FishSpecies = {
         tags: ['tropical', 'round', 'spiky']
     }
 };
+
 
 class Fish extends THREE.Object3D {
     constructor({ 
@@ -425,7 +425,7 @@ class Fish extends THREE.Object3D {
             -bodyLength/2, bodyHeight/2, 0,        // top back
             -bodyLength/2, -bodyHeight/2, 0,       // bottom back
         ]);
-        const bodyIndices = [0, 1, 2, 0, 2, 1];
+        const bodyIndices = [0, 1, 2];
         
         bodyGeometry.setAttribute('position', new THREE.BufferAttribute(bodyVertices, 3));
         bodyGeometry.setIndex(bodyIndices);
@@ -443,7 +443,7 @@ class Fish extends THREE.Object3D {
         const tailGeometry = new THREE.BufferGeometry();
         const tailVertices = new Float32Array([
             -bodyLength/2, 0, 0,                   // base
-            -bodyLength * 0.8, bodyHeight/3, 0,     // top fin
+            -bodyLength * 0.8, bodyHeight/3, 0,    // top fin
             -bodyLength * 0.8, -bodyHeight/3, 0,   //bottom fin
         ]);
         const tailIndices = [0, 1, 2, 0, 2, 1];
