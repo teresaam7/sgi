@@ -47,8 +47,7 @@ export const CoralSpecies = {
         color: 0xFF7F50,
         tags: ['fan']
     },
-        
-        
+   
     FAN: {
         name: 'Fan',
         rules: {
@@ -97,7 +96,7 @@ export const CoralSpecies = {
 
 
 class Coral extends THREE.Object3D {
-    constructor({ species = CoralSpecies.STAGHORN, iterations = 3 } = {}) {
+    constructor({ species = CoralSpecies.STAGHORN, iterations = 3, LString = null } = {}) {
         super();
 
         this.speciesName = species.name;
@@ -112,9 +111,17 @@ class Coral extends THREE.Object3D {
         this.lengthFactor = species.lengthFactor;
         this.color = species.color;
 
+        this.mediumLString = null;
+        this.LString = null;
+
+        if (LString) {
+            this.LString = LString;
+        } else {
+            this.LString = this.generateLSystemString();
+        }
+
         this.materials = {};
         this.createMaterials();
-        
         this.buildCoral();
     }
 
@@ -138,28 +145,43 @@ class Coral extends THREE.Object3D {
         return options[options.length - 1].rule;
     }
 
+    generateLSystemString() {
+        let currentString = this.axiom;
+        for (let i = 0; i < this.iterations; i++) {
+            let nextString = '';
+            for (const char of currentString) {
+                if (this.rules[char]) {
+                    nextString += this.chooseNextRule(this.rules[char]);
+                } else {
+                    nextString += char;
+                }
+            }
+            currentString = nextString;
+
+            if (i == (this.iterations - 2)) {
+                this.mediumLString = currentString;
+            }
+        }
+        return currentString;
+    }
+
 
     createCylinderSegment(turtle, branchLength, radius, segments, vertices, indices, vertexIndex) {
         const startPosition = turtle.position.clone();
-        const forward = new THREE.Vector3(0, 1, 0)
-            .applyQuaternion(turtle.quaternion)
-            .multiplyScalar(branchLength);
+        const forward = new THREE.Vector3(0, 1, 0).applyQuaternion(turtle.quaternion).multiplyScalar(branchLength);
         const endPosition = startPosition.clone().add(forward);
 
         const right = new THREE.Vector3(1, 0, 0).applyQuaternion(turtle.quaternion);
+        const left = new THREE.Vector3(0, 0, 1).applyQuaternion(turtle.quaternion);
 
         const startVertices = [];
         const endVertices = [];
 
+        // Create vertices
         for (let i = 0; i < segments; i++) {
             const angle = (i / segments) * Math.PI * 2;
-            const offset = right.clone()
-                .multiplyScalar(Math.cos(angle) * radius)
-                .add(
-                    new THREE.Vector3(0, 0, 1)
-                        .applyQuaternion(turtle.quaternion)
-                        .multiplyScalar(Math.sin(angle) * radius)
-                );
+            const offset = right.clone().multiplyScalar(Math.cos(angle) * radius)
+                                .add(left.clone().multiplyScalar(Math.sin(angle) * radius));
 
             const startVert = startPosition.clone().add(offset);
             const endVert = endPosition.clone().add(offset);
@@ -171,6 +193,7 @@ class Coral extends THREE.Object3D {
             endVertices.push(vertexIndex++);
         }
 
+        // Fill sides with triangles
         for (let i = 0; i < segments; i++) {
             const next = (i + 1) % segments;
             indices.push(
@@ -185,6 +208,7 @@ class Coral extends THREE.Object3D {
             );
         }
 
+        // Top lid of cylinder
         vertices.push(endPosition.x, endPosition.y, endPosition.z);
         const endCenterIndex = vertexIndex++;
         for (let i = 0; i < segments; i++) {
@@ -201,19 +225,6 @@ class Coral extends THREE.Object3D {
 
 
     buildCoral() {
-        let currentString = this.axiom;
-        for (let i = 0; i < this.iterations; i++) {
-            let nextString = '';
-            for (const char of currentString) {
-                if (this.rules[char]) {
-                    nextString += this.chooseNextRule(this.rules[char]);
-                } else {
-                    nextString += char;
-                }
-            }
-            currentString = nextString;
-        }
-
         // Turtle interpretation
         const stack = [];
         let turtle = {
@@ -236,6 +247,7 @@ class Coral extends THREE.Object3D {
         const radius = 0.04;
         const segments = 4;
 
+        let currentString = this.LString;
         for (const char of currentString) {
             switch (char) {
                 case 'F': {
@@ -301,8 +313,8 @@ class Coral extends THREE.Object3D {
     }
 
 
-    static createMediumLOD(species, iterations) {
-        const mediumCoral = new Coral({ species: species, iterations: iterations });
+    static createMediumLOD(species, iterations, mediumLString) {
+        const mediumCoral = new Coral({ species: species, iterations: iterations, LString: mediumLString });
         return mediumCoral;
     }
 
@@ -310,17 +322,13 @@ class Coral extends THREE.Object3D {
         const geometry = new THREE.CylinderGeometry(0.05, 0.05, height, 6);
         geometry.translate(0, height / 2, 0); 
         
-        const material = new THREE.MeshStandardMaterial({
-            color: color,
-            emissive: color, 
-            emissiveIntensity: 0.8, 
-            roughness: 0.6, 
-            metalness: 0.05
-        });
-        
+        const material = new THREE.MeshStandardMaterial({color: color, emissive: color, 
+                                    emissiveIntensity: 0.8, roughness: 0.6, metalness: 0.05});
         const cylinder = new THREE.Mesh(geometry, material);
+        
         return cylinder;
     }
+
 
     update(time) {
         if (!this.coralMesh || !this.originalPositions) return;

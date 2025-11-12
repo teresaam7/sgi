@@ -69,11 +69,8 @@ class MyContents  {
                 oceanFloorDiffuseColor: this.diffusePlaneColor,
                 oceanFloorSpecularColor: this.specularPlaneColor,
                 oceanFloorShininess: this.planeShininess,
-                // fish school 
                 enableFishSchool: true, 
-                schoolSize: 20,
-                schoolCenter: new THREE.Vector3(3, 2, -3),
-                schoolRadius: 3
+                schoolSize: 20
             })
             this.app.scene.add(this.world)
         }
@@ -81,6 +78,7 @@ class MyContents  {
         this.submarine = new Submarine(this.app.cameras['Submarine View']);
         this.app.scene.add(this.submarine);
     }
+
 
     updateWireframe(value) {
         this.wireframe = value
@@ -101,6 +99,7 @@ class MyContents  {
             })
         }
     }
+
     
     updateDiffusePlaneColor(value) {
         if (this.world && this.world.oceanFloor) {
@@ -108,17 +107,20 @@ class MyContents  {
         }
     }
 
+
     updateSpecularPlaneColor(value) {
         if (this.world && this.world.oceanFloor) {
             this.world.oceanFloor.updateSpecularColor(value);
         }
     }
 
+
     updatePlaneShininess(value) {
         if (this.world && this.world.oceanFloor) {
             this.world.oceanFloor.updateShininess(value);
         }
     }
+
 
     updateFlockingParam(param, value) {
         if (this.world && this.world.fishSchools) {
@@ -127,6 +129,7 @@ class MyContents  {
             });
         }
     }
+
 
     update() {
         const deltaTime = this.clock.getDelta();
@@ -142,11 +145,9 @@ class MyContents  {
             this.lightRay2.rotation.z = Math.cos(time * 0.25) * 0.1;
         }
         
-        
         // Update LOD
         if (this.world && this.world.fishGroup && this.app.activeCamera) {
             const camera = this.app.activeCamera.camera ?? this.app.activeCamera;
-            
             this.world.fishGroup.children.forEach(lod => {
                 if (lod.isLOD) {
                     lod.update(camera);
