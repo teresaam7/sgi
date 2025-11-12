@@ -136,14 +136,11 @@ class UnderwaterWorld extends THREE.Object3D {
                 iterations = 2 + Math.floor(Math.random() * 2);
             }
             
-            const detailedCoral = new Coral({
-                species: species,
-                iterations: iterations
-            });
+            const detailedCoral = new Coral({species: species, iterations: iterations});
             lod.addLevel(detailedCoral, LODLevels.HIGH);
             
             const mediumIterations = Math.max(1, iterations - 1);
-            const mediumCoral = Coral.createMediumLOD(species, mediumIterations);
+            const mediumCoral = Coral.createMediumLOD(species, mediumIterations, detailedCoral.mediumLString);
             lod.addLevel(mediumCoral, LODLevels.MEDIUM);
             
             const simpleCoral = Coral.createSimpleLOD(mediumCoral.actualHeight, species.color);
