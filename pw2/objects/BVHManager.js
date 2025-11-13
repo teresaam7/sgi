@@ -1,23 +1,78 @@
 import * as THREE from 'three';
 import { MeshBVH, acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh';
 
-// Extend THREE.BufferGeometry with BVH methods
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
 class BVHManager {
-    constructor() {
+    constructor(scene) {
+        this.scene = scene;
         this.bvhEnabled = false;
-        this.entities = new Map(); // Map<object, BVHData>
+        this.entities = new Map();
         this.submarineBVH = null;
         this.fishBVHs = [];
         this.boidBVHs = [];
+        
+        this.visualizeBounds = false;
+        this.boundingBoxHelpers = new Map();
+        this.bvhDepth = 10; 
     }
 
     setEnabled(enabled) {
         this.bvhEnabled = enabled;
         console.log(`BVH acceleration ${enabled ? 'enabled' : 'disabled'}`);
+    }
+
+    setVisualization(enabled) {
+        this.visualizeBounds = enabled;
+        
+        if (enabled) {
+            this.createAllHelpers();
+        } else {
+            this.removeAllHelpers();
+        }
+    }
+
+    setBVHDepth(depth) {
+        this.bvhDepth = Math.max(1, Math.min(depth, 20));
+        if (this.visualizeBounds) {
+            this.rebuildAllBVH();
+        }
+    }
+
+    ensureIndexedGeometry(geometry) {
+        if (!geometry || !geometry.isBufferGeometry) {
+            console.warn('Invalid geometry provided');
+            return null;
+        }
+
+        const indexedGeometry = geometry.clone();
+
+        if (indexedGeometry.index) {
+            return indexedGeometry;
+        }
+
+        console.log('Creating index for non-indexed geometry...');
+
+        const position = indexedGeometry.attributes.position;
+        if (!position) {
+            console.error('Geometry has no position attribute');
+            return null;
+        }
+
+        const indices = [];
+        for (let i = 0; i < position.count; i++) {
+            indices.push(i);
+        }
+
+        indexedGeometry.setIndex(indices);
+        
+        if (!indexedGeometry.attributes.normal) {
+            indexedGeometry.computeVertexNormals();
+        }
+
+        return indexedGeometry;
     }
 
     register(entity, type, geometry = null) {
@@ -28,29 +83,37 @@ class BVHManager {
             entity: entity,
             boundingBox: new THREE.Box3(),
             boundingSphere: new THREE.Sphere(),
-            geometry: geometry,
+            geometry: null,
             bvh: null
         };
 
-        // Create BVH for the geometry if provided
-        if (geometry && geometry.isBufferGeometry) {
-            // Ensure geometry has an index
-            if (!geometry.index) {
-                console.warn('Geometry without index, computing index...');
-                geometry = geometry.toNonIndexed();
-            }
+        if (geometry) {
+            const indexedGeometry = this.ensureIndexedGeometry(geometry);
             
-            // Compute BVH
-            geometry.computeBoundsTree();
-            data.bvh = geometry.boundsTree;
+            if (indexedGeometry) {
+                try {
+                    indexedGeometry.computeBoundsTree({
+                        maxDepth: this.bvhDepth,
+                        verbose: false
+                    });
+                    
+                    data.geometry = indexedGeometry;
+                    data.bvh = indexedGeometry.boundsTree;
+                    
+                    console.log(`✓ BVH created for ${type}:`, {
+                        triangles: indexedGeometry.index.count / 3,
+                        depth: this.bvhDepth,
+                        hasBVH: !!data.bvh
+                    });
+                } catch (error) {
+                    console.error(`✗ Failed to create BVH for ${type}:`, error);
+                }
+            }
         }
 
         this.entities.set(entity, data);
-        
-        // Update initial bounds
         this.updateBounds(entity);
 
-        // Add to type-specific lists
         if (type === 'submarine') {
             this.submarineBVH = data;
         } else if (type === 'fish') {
@@ -58,13 +121,16 @@ class BVHManager {
         } else if (type === 'boid') {
             this.boidBVHs.push(data);
         }
+
+        if (this.visualizeBounds) {
+            this.createHelper(entity, data);
+        }
     }
 
     unregister(entity) {
         const data = this.entities.get(entity);
         if (!data) return;
 
-        // Remove from type-specific lists
         if (data.type === 'submarine') {
             this.submarineBVH = null;
         } else if (data.type === 'fish') {
@@ -75,10 +141,11 @@ class BVHManager {
             if (index > -1) this.boidBVHs.splice(index, 1);
         }
 
-        // Dispose BVH
         if (data.geometry && data.geometry.boundsTree) {
             data.geometry.disposeBoundsTree();
         }
+
+        this.removeHelper(entity);
 
         this.entities.delete(entity);
     }
@@ -87,11 +154,76 @@ class BVHManager {
         const data = this.entities.get(entity);
         if (!data) return;
 
-        // Update bounding box
         data.boundingBox.setFromObject(entity);
-        
-        // Update bounding sphere
         data.boundingBox.getBoundingSphere(data.boundingSphere);
+
+        // Update helper if it exists
+        if (this.visualizeBounds) {
+            this.updateHelper(entity, data);
+        }
+    }
+
+    createHelper(entity, data) {
+        // Remove old helper if exists
+        this.removeHelper(entity);
+
+        const helper = new THREE.Box3Helper(data.boundingBox, 0x00ff00);
+        this.scene.add(helper);
+        this.boundingBoxHelpers.set(entity, helper);
+    }
+
+    updateHelper(entity, data) {
+        const helper = this.boundingBoxHelpers.get(entity);
+        if (helper) {
+            helper.box.copy(data.boundingBox);
+        }
+    }
+
+    /**
+     * Remove helper
+     */
+    removeHelper(entity) {
+        const helper = this.boundingBoxHelpers.get(entity);
+        if (helper) {
+            this.scene.remove(helper);
+            helper.geometry.dispose();
+            helper.material.dispose();
+            this.boundingBoxHelpers.delete(entity);
+        }
+    }
+
+    createAllHelpers() {
+        for (const [entity, data] of this.entities) {
+            this.createHelper(entity, data);
+        }
+    }
+
+    removeAllHelpers() {
+        for (const entity of this.entities.keys()) {
+            this.removeHelper(entity);
+        }
+    }
+
+    rebuildAllBVH() {
+        console.log(`Rebuilding all BVH with depth ${this.bvhDepth}...`);
+        
+        for (const [entity, data] of this.entities) {
+            if (data.geometry) {
+                if (data.geometry.boundsTree) {
+                    data.geometry.disposeBoundsTree();
+                }
+
+                try {
+                    data.geometry.computeBoundsTree({
+                        maxDepth: this.bvhDepth,
+                        verbose: false
+                    });
+                    data.bvh = data.geometry.boundsTree;
+                } catch (error) {
+                    console.error(`Failed to rebuild BVH for ${data.type}:`, error);
+                }
+            }
+        }
     }
 
     updateAllBounds() {
@@ -112,12 +244,10 @@ class BVHManager {
             if (entity === excludeEntity) continue;
             if (types && !types.includes(data.type)) continue;
 
-            // Quick sphere test first
             const distSq = data.boundingSphere.center.distanceToSquared(position);
             const totalRadius = data.boundingSphere.radius + radius;
             
             if (distSq < totalRadius * totalRadius) {
-                // More accurate test with bounding box
                 const closestPoint = new THREE.Vector3();
                 data.boundingBox.clampPoint(position, closestPoint);
                 const actualDistSq = position.distanceToSquared(closestPoint);
@@ -134,7 +264,6 @@ class BVHManager {
 
         return results;
     }
-
 
     findEntitiesInRadiusBruteForce(position, radius, excludeEntity = null, types = null) {
         const results = [];
@@ -164,10 +293,8 @@ class BVHManager {
         if (!data1 || !data2) return false;
 
         if (this.bvhEnabled) {
-            // Use bounding box intersection
             return data1.boundingBox.intersectsBox(data2.boundingBox);
         } else {
-            // Brute force sphere test
             return data1.boundingSphere.intersectsSphere(data2.boundingSphere);
         }
     }
@@ -183,7 +310,8 @@ class BVHManager {
     }
 
     clear() {
-        // Dispose all BVHs
+        this.removeAllHelpers();
+        
         for (const [entity, data] of this.entities) {
             if (data.geometry && data.geometry.boundsTree) {
                 data.geometry.disposeBoundsTree();
@@ -199,6 +327,8 @@ class BVHManager {
     getStats() {
         return {
             enabled: this.bvhEnabled,
+            visualizing: this.visualizeBounds,
+            depth: this.bvhDepth,
             totalEntities: this.entities.size,
             submarine: this.submarineBVH ? 1 : 0,
             fish: this.fishBVHs.length,

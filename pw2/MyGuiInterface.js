@@ -1,10 +1,8 @@
-import { GUI } from 'three/addons/libs/lil-gui.module.min.js';
-import { MyApp } from './MyApp.js';
-import { MyContents } from './MyContents.js';
+import GUI from 'three/addons/libs/lil-gui.module.min.js';
 
 /**
-    This class customizes the gui interface for the app
-*/
+ * This class customizes the gui interface for the app
+ */
 class MyGuiInterface  {
 
     /**
@@ -109,6 +107,51 @@ class MyGuiInterface  {
         flockingFolder.add(flockingData, 'dangerRadius', 2, 10).name('Danger Detection').onChange((value) => {
             this.contents.updateFlockingParam('dangerRadius', value);
         });
+        
+        // BVH Folder
+        const bvhFolder = this.datgui.addFolder('BVH Acceleration')
+        
+        bvhFolder.add(this.contents, 'bvhEnabled').name('Enable BVH').onChange((value) => {
+            this.contents.toggleBVH(value)
+        })
+
+        bvhFolder.add(this.contents, 'bvhVisualize').name('Show Bounds').onChange((value) => {
+            this.contents.toggleBVHVisualization(value)
+        })
+
+        bvhFolder.add(this.contents, 'bvhDepth', 1, 20, 1).name('BVH Depth').onChange((value) => {
+            this.contents.setBVHDepth(value)
+        })
+        
+        bvhFolder.open()
+
+        // Add BVH stats display
+        const bvhStats = {
+            totalEntities: 0,
+            submarine: 0,
+            fish: 0,
+            boids: 0,
+            status: 'Disabled'
+        }
+        
+        bvhFolder.add(bvhStats, 'status').name('Status').listen().disable()
+        bvhFolder.add(bvhStats, 'totalEntities').name('Total Entities').listen().disable()
+        bvhFolder.add(bvhStats, 'submarine').name('Submarine').listen().disable()
+        bvhFolder.add(bvhStats, 'fish').name('Large Fish').listen().disable()
+        bvhFolder.add(bvhStats, 'boids').name('Boids').listen().disable()
+        
+        // Update stats periodically
+        this.bvhStats = bvhStats
+        setInterval(() => {
+            if (this.contents && this.contents.bvhManager) {
+                const stats = this.contents.bvhManager.getStats()
+                bvhStats.totalEntities = stats.totalEntities
+                bvhStats.submarine = stats.submarine
+                bvhStats.fish = stats.fish
+                bvhStats.boids = stats.boids
+                bvhStats.status = stats.enabled ? 'Enabled' : 'Disabled'
+            }
+        }, 500)
     }
 }
 

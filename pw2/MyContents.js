@@ -2,7 +2,11 @@ import * as THREE from 'three';
 import { MyAxis } from './MyAxis.js';
 import { UnderwaterWorld } from './objects/UnderwaterWorld.js';
 import { Submarine } from './objects/Submarine.js';
+import { BVHManager } from './objects/BVHManager.js';
 
+/**
+ *  This class contains the contents of out application
+ */
 class MyContents  {
     constructor(app) {
         this.app = app
@@ -18,6 +22,12 @@ class MyContents  {
         this.underwaterSphere = null;
         
         this.clock = new THREE.Clock();
+        
+        // BVH Manager - passa a scene
+        this.bvhManager = new BVHManager(this.app.scene);
+        this.bvhEnabled = false;
+        this.bvhVisualize = false;
+        this.bvhDepth = 10;
     }
 
     init() {
@@ -66,25 +76,110 @@ class MyContents  {
                 spread: maxSpread,
                 plane_size: oceanFloorSize,
                 sphereRadius: sphereRadius, 
+                maxHeight: sphereRadius * 0.8,
                 oceanFloorDiffuseColor: this.diffusePlaneColor,
                 oceanFloorSpecularColor: this.specularPlaneColor,
                 oceanFloorShininess: this.planeShininess,
-                enableFishSchool: true, 
-                schoolSize: 20
-            })
-            this.app.scene.add(this.world)
+                enableFishSchool: true,
+                schoolNum: 2,
+                bvhManager: this.bvhManager 
+            });
+            this.app.scene.add(this.world);
         }
         
-        this.submarine = new Submarine(this.app.cameras['Submarine View']);
-        this.app.scene.add(this.submarine);
+        if (!this.submarine) {
+            const camera = this.app.cameras['Submarine View'];
+            this.submarine = new Submarine(camera ? camera.camera : null);
+            this.submarine.buildSubmarine();
+            this.app.scene.add(this.submarine);
+            
+            this.registerSubmarineInBVH();
+        }
+
+        this.registerEntitiesInBVH();
     }
 
+    registerSubmarineInBVH() {
+        if (!this.submarine || !this.bvhManager) return;
+        let submarineGeometry = null;
+        this.submarine.traverse((child) => {
+            if (child.isMesh && child.geometry && !submarineGeometry) {
+                submarineGeometry = child.geometry;
+            }
+        });
+        
+        this.bvhManager.register(this.submarine, 'submarine', submarineGeometry);
+        console.log('Submarine registered in BVH');
+    }
+
+    registerEntitiesInBVH() {
+        if (!this.world || !this.bvhManager) return;
+
+        if (this.world.fishGroup) {
+            this.world.fishGroup.traverse((child) => {
+                if (child.isLOD) {
+                    // Get geometry from highest LOD level
+                    let fishGeometry = null;
+                    if (child.levels && child.levels[0]) {
+                        const detailedFish = child.levels[0].object;
+                        detailedFish.traverse((meshChild) => {
+                            if (meshChild.isMesh && meshChild.geometry && !fishGeometry) {
+                                fishGeometry = meshChild.geometry;
+                            }
+                        });
+                    }
+                    this.bvhManager.register(child, 'fish', fishGeometry);
+                }
+            });
+            console.log(`Registered ${this.bvhManager.fishBVHs.length} large fish in BVH`);
+        }
+
+        if (this.world.fishSchools) {
+            this.world.fishSchools.forEach(school => {
+                if (school.boids) {
+                    school.boids.forEach(boid => {
+                        if (boid.lod) {
+                            let boidGeometry = null;
+                            if (boid.lod.levels && boid.lod.levels[0]) {
+                                const detailedBoid = boid.lod.levels[0].object;
+                                detailedBoid.traverse((meshChild) => {
+                                    if (meshChild.isMesh && meshChild.geometry && !boidGeometry) {
+                                        boidGeometry = meshChild.geometry;
+                                    }
+                                });
+                            }
+                            this.bvhManager.register(boid.lod, 'boid', boidGeometry);
+                        }
+                    });
+                }
+            });
+            console.log(`Registered ${this.bvhManager.boidBVHs.length} boids in BVH`);
+        }
+
+        console.log('All entities registered in BVH:', this.bvhManager.getStats());
+    }
+
+    toggleBVH(enabled) {
+        this.bvhEnabled = enabled;
+        this.bvhManager.setEnabled(enabled);
+        
+        console.log(`BVH acceleration ${enabled ? 'ENABLED' : 'DISABLED'}`);
+    }
+
+    toggleBVHVisualization(enabled) {
+        this.bvhVisualize = enabled;
+        this.bvhManager.setVisualization(enabled);
+    }
+
+    setBVHDepth(depth) {
+        this.bvhDepth = depth;
+        this.bvhManager.setBVHDepth(depth);
+    }
 
     updateWireframe(value) {
         this.wireframe = value
         if (this.world) {
 
-            // Update all underwater world objects
             this.world.traverse((child) => {
                 if (child.isMesh && child.material) {
                     child.material.wireframe = this.wireframe
@@ -133,9 +228,39 @@ class MyContents  {
 
     update() {
         const deltaTime = this.clock.getDelta();
-        const time = performance.now() * 0.001;
+        const time = this.clock.getElapsedTime();
         const camera = this.app.activeCamera?.camera ?? this.app.activeCamera;
-        
+
+        // BVH bounds for moving entities
+        if (this.bvhEnabled && this.bvhManager) {
+            // submarine bounds
+            if (this.submarine) {
+                this.bvhManager.updateBounds(this.submarine);
+            }
+            
+            // fish bounds
+            if (this.world && this.world.fishGroup) {
+                this.world.fishGroup.traverse((child) => {
+                    if (child.isLOD) {
+                        this.bvhManager.updateBounds(child);
+                    }
+                });
+            }
+            
+            // boid bounds
+            if (this.world && this.world.fishSchools) {
+                this.world.fishSchools.forEach(school => {
+                    if (school.boids) {
+                        school.boids.forEach(boid => {
+                            if (boid.lod) {
+                                this.bvhManager.updateBounds(boid.lod);
+                            }
+                        });
+                    }
+                });
+            }
+        }
+
         if (this.lightRay1) {
             this.lightRay1.material.opacity = 0.03 + Math.sin(time * 0.5) * 0.02;
             this.lightRay1.rotation.z = Math.sin(time * 0.3) * 0.1;
