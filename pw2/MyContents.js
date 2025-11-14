@@ -23,11 +23,13 @@ class MyContents  {
         
         this.clock = new THREE.Clock();
         
-        // BVH Manager - passa a scene
+        // BVH Manager
         this.bvhManager = new BVHManager(this.app.scene);
         this.bvhEnabled = false;
         this.bvhVisualize = false;
+        this.bvhVisualizeStructure = false;
         this.bvhDepth = 10;
+        this.bvhMaxBoxes = 5000; 
     }
 
     init() {
@@ -101,15 +103,10 @@ class MyContents  {
 
     registerSubmarineInBVH() {
         if (!this.submarine || !this.bvhManager) return;
-        let submarineGeometry = null;
-        this.submarine.traverse((child) => {
-            if (child.isMesh && child.geometry && !submarineGeometry) {
-                submarineGeometry = child.geometry;
-            }
-        });
         
-        this.bvhManager.register(this.submarine, 'submarine', submarineGeometry);
-        console.log('Submarine registered in BVH');
+        // NÃO passar geometria - deixar o BVHManager coletar os child meshes
+        this.bvhManager.register(this.submarine, 'submarine', null);
+        console.log('Submarine registered in BVH with child meshes');
     }
 
     registerEntitiesInBVH() {
@@ -171,9 +168,19 @@ class MyContents  {
         this.bvhManager.setVisualization(enabled);
     }
 
+    toggleBVHStructureVisualization(enabled) {
+        this.bvhVisualizeStructure = enabled;
+        this.bvhManager.setBVHStructureVisualization(enabled);
+    }
+
     setBVHDepth(depth) {
         this.bvhDepth = depth;
         this.bvhManager.setBVHDepth(depth);
+    }
+
+    setBVHMaxBoxes(max) {
+        this.bvhMaxBoxes = max;
+        this.bvhManager.setMaxBoxes(max);
     }
 
     updateWireframe(value) {

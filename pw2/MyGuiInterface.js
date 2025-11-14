@@ -115,17 +115,24 @@ class MyGuiInterface  {
             this.contents.toggleBVH(value)
         })
 
-        bvhFolder.add(this.contents, 'bvhVisualize').name('Show Bounds').onChange((value) => {
+        bvhFolder.add(this.contents, 'bvhVisualize').name('Show Bounding Boxes').onChange((value) => {
             this.contents.toggleBVHVisualization(value)
+        })
+
+        bvhFolder.add(this.contents, 'bvhVisualizeStructure').name('Show BVH Structure').onChange((value) => {
+            this.contents.toggleBVHStructureVisualization(value)
         })
 
         bvhFolder.add(this.contents, 'bvhDepth', 1, 20, 1).name('BVH Depth').onChange((value) => {
             this.contents.setBVHDepth(value)
         })
         
+        bvhFolder.add(this.contents, 'bvhMaxBoxes', 500, 20000, 500).name('Max Boxes').onChange((value) => {
+            this.contents.setBVHMaxBoxes(value)
+        })
+        
         bvhFolder.open()
 
-        // Add BVH stats display
         const bvhStats = {
             totalEntities: 0,
             submarine: 0,
