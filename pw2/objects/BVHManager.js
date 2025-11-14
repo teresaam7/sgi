@@ -51,44 +51,19 @@ class BVHManager {
     }
 
     setBVHDepth(depth) {
-        const oldDepth = this.bvhDepth;
         this.bvhDepth = Math.max(1, Math.min(depth, 20));
-        
-        if (oldDepth === this.bvhDepth) {
-            return;
-        }
-        
-        console.log(`BVH depth changing from ${oldDepth} to ${this.bvhDepth}`);
-        
+        this.rebuildAllBVH();
         if (this.visualizeBVHStructure) {
             this.removeAllBVHVisualizers();
-        }
-        
-        this.rebuildAllBVH();
-        
-        if (this.visualizeBVHStructure) {
-            console.log('Recreating BVH visualizers with new depth...');
-            setTimeout(() => {
-                this.createAllBVHVisualizers();
-            }, 100);
+            setTimeout(() => this.createAllBVHVisualizers(), 100);
         }
     }
 
     setMaxBoxes(max) {
-        const oldMax = this.maxBoxes;
         this.maxBoxes = Math.max(100, Math.min(max, 50000));
-        
-        if (oldMax === this.maxBoxes) {
-            return;
-        }
-        
-        console.log(`Max boxes changed from ${oldMax} to ${this.maxBoxes}`);
-        
         if (this.visualizeBVHStructure) {
             this.removeAllBVHVisualizers();
-            setTimeout(() => {
-                this.createAllBVHVisualizers();
-            }, 100);
+            setTimeout(() => this.createAllBVHVisualizers(), 100);
         }
     }
 
@@ -130,207 +105,90 @@ class BVHManager {
         if (!entity) return;
 
         const data = {
-            type: type,
-            entity: entity,
+            type, entity,
             boundingBox: new THREE.Box3(),
             boundingSphere: new THREE.Sphere(),
-            geometry: null,
-            bvh: null,
-            mesh: null,
-            childBVHs: [] // NOVO: array de BVHs individuais por componente
+            geometry: null, bvh: null, mesh: null,
+            childBVHs: []
         };
 
         if (geometry) {
-            // Geometria única fornecida - comportamento original
             const indexedGeometry = this.ensureIndexedGeometry(geometry);
-            
             if (indexedGeometry) {
-                try {
-                    indexedGeometry.computeBoundsTree({
-                        maxDepth: this.bvhDepth,
-                        verbose: false
-                    });
-                    
-                    data.geometry = indexedGeometry;
-                    data.bvh = indexedGeometry.boundsTree;
-                    
-                    const tempMaterial = new THREE.MeshBasicMaterial({ visible: false });
-                    const tempMesh = new THREE.Mesh(indexedGeometry, tempMaterial);
-                    tempMesh.matrixWorld.copy(entity.matrixWorld);
-                    data.mesh = tempMesh;
-                    
-                    console.log(`✓ BVH created for ${type}:`, {
-                        triangles: indexedGeometry.index.count / 3,
-                        depth: this.bvhDepth,
-                        hasBVH: !!data.bvh
-                    });
-                } catch (error) {
-                    console.error(`✗ Failed to create BVH for ${type}:`, error);
-                }
+                indexedGeometry.computeBoundsTree({ maxDepth: this.bvhDepth, verbose: false });
+                data.geometry = data.bvh = indexedGeometry;
+                data.bvh = indexedGeometry.boundsTree;
+                data.mesh = new THREE.Mesh(indexedGeometry, new THREE.MeshBasicMaterial({ visible: false }));
+                data.mesh.matrixWorld.copy(entity.matrixWorld);
             }
         } else {
-            // NOVO: Criar BVHs individuais para cada mesh filho
-            console.log(`Creating individual BVHs for child meshes of ${type}...`);
-            let meshCount = 0;
-            
             entity.traverse((child) => {
                 if (child.isMesh && child.geometry) {
                     const indexedGeometry = this.ensureIndexedGeometry(child.geometry);
-                    
-                    if (indexedGeometry && indexedGeometry.index && indexedGeometry.index.count > 0) {
-                        try {
-                            // Criar ou atualizar BVH para esta geometria
-                            if (!indexedGeometry.boundsTree) {
-                                indexedGeometry.computeBoundsTree({
-                                    maxDepth: this.bvhDepth,
-                                    verbose: false
-                                });
-                            }
-                            
-                            data.childBVHs.push({
-                                mesh: child,
-                                geometry: indexedGeometry,
-                                bvh: indexedGeometry.boundsTree,
-                                worldMatrix: child.matrixWorld.clone()
-                            });
-                            
-                            meshCount++;
-                        } catch (error) {
-                            console.warn(`Failed to create BVH for child mesh:`, error);
+                    if (indexedGeometry?.index?.count > 0) {
+                        if (!indexedGeometry.boundsTree) {
+                            indexedGeometry.computeBoundsTree({ maxDepth: this.bvhDepth, verbose: false });
                         }
+                        data.childBVHs.push({
+                            mesh: child,
+                            geometry: indexedGeometry,
+                            bvh: indexedGeometry.boundsTree,
+                            worldMatrix: child.matrixWorld.clone()
+                        });
                     }
                 }
             });
-            
-            console.log(`✓ Created ${meshCount} individual BVHs for ${type}`);
         }
 
         this.entities.set(entity, data);
         this.updateBounds(entity);
 
-        if (type === 'submarine') {
-            this.submarineBVH = data;
-        } else if (type === 'fish') {
-            this.fishBVHs.push(data);
-        } else if (type === 'boid') {
-            this.boidBVHs.push(data);
-        }
+        if (type === 'submarine') this.submarineBVH = data;
+        else if (type === 'fish') this.fishBVHs.push(data);
+        else if (type === 'boid') this.boidBVHs.push(data);
 
-        if (this.visualizeBounds) {
-            this.createHelper(entity, data);
-        }
-
-        if (this.visualizeBVHStructure) {
-            this.createBVHVisualizer(entity, data);
-        }
+        if (this.visualizeBounds) this.createHelper(entity, data);
+        if (this.visualizeBVHStructure) this.createBVHVisualizer(entity, data);
     }
 
-    /**
-     * Traverse BVH tree recursively usando shapecast com callback customizado
-     */
     traverseBVH(bvh, mesh, targetDepth) {
         const bounds = [];
-
         bvh.shapecast({
             intersectsBounds: (box, isLeaf, score, depth, nodeIndex) => {
-                // Coletar bounds em todas as profundidades até targetDepth
                 if (depth <= targetDepth) {
-                    bounds.push({ 
-                        box: box.clone(), 
-                        depth: depth, 
-                        isLeaf: isLeaf,
-                        nodeIndex: nodeIndex
-                    });
+                    bounds.push({ box: box.clone(), depth, isLeaf, nodeIndex });
                 }
-                
-                // Continuar traversal - SEMPRE continuar se não for folha
-                // para garantir que coletamos todos os níveis
                 return !isLeaf && depth < targetDepth ? 1 : 0;
             }
         });
-
-        console.log(`Traversed BVH: found ${bounds.length} nodes at depths 0-${targetDepth}`);
         return bounds;
     }
 
     createBVHVisualizer(entity, data) {
         this.removeBVHVisualizer(entity);
-
-        try {
-            const group = new THREE.Group();
-            group.name = `BVH_${data.type}`;
-            let totalBoxes = 0;
-            
-            // Visualizar BVH único
-            if (data.mesh && data.mesh.geometry && data.mesh.geometry.boundsTree) {
-                const bounds = this.traverseBVH(data.mesh.geometry.boundsTree, data.mesh, this.bvhDepth);
-                const limitedBounds = bounds.slice(0, this.maxBoxes);
-                
-                if (bounds.length > this.maxBoxes) {
-                    console.warn(`⚠ ${data.type}: Limiting from ${bounds.length} to ${this.maxBoxes} boxes`);
+        const group = new THREE.Group();
+        group.name = `BVH_${data.type}`;
+        
+        if (data.mesh?.geometry?.boundsTree) {
+            const bounds = this.traverseBVH(data.mesh.geometry.boundsTree, data.mesh, this.bvhDepth).slice(0, this.maxBoxes);
+            bounds.forEach(({ box, depth }) => this.createBVHBox(box, depth, group, data.entity.matrixWorld));
+        } else if (data.childBVHs?.length > 0) {
+            const allBounds = [];
+            data.childBVHs.forEach((childData, index) => {
+                if (childData.bvh) {
+                    this.traverseBVH(childData.bvh, childData.mesh, this.bvhDepth).forEach(boundData => {
+                        allBounds.push({ ...boundData, componentIndex: index, worldMatrix: childData.mesh.matrixWorld });
+                    });
                 }
-                
-                limitedBounds.forEach(({ box, depth }) => {
-                    this.createBVHBox(box, depth, group, data.entity.matrixWorld);
-                });
-                
-                totalBoxes = limitedBounds.length;
-            }
-            // NOVO: Visualizar BVHs individuais de cada componente
-            else if (data.childBVHs && data.childBVHs.length > 0) {
-                console.log(`Visualizing ${data.childBVHs.length} component BVHs for ${data.type}`);
-                
-                // Coletar TODAS as boxes de TODOS os componentes primeiro
-                const allComponentBounds = [];
-                
-                data.childBVHs.forEach((childData, index) => {
-                    if (childData.bvh) {
-                        const bounds = this.traverseBVH(childData.bvh, childData.mesh, this.bvhDepth);
-                        
-                        bounds.forEach(boundData => {
-                            allComponentBounds.push({
-                                ...boundData,
-                                componentIndex: index,
-                                worldMatrix: childData.mesh.matrixWorld
-                            });
-                        });
-                    }
-                });
-                
-                console.log(`Total bounds collected: ${allComponentBounds.length}`);
-                
-                // Agora limitar o total se necessário
-                const limitedBounds = allComponentBounds.slice(0, this.maxBoxes);
-                
-                if (allComponentBounds.length > this.maxBoxes) {
-                    console.warn(`⚠ ${data.type}: Limiting from ${allComponentBounds.length} to ${this.maxBoxes} boxes across all components`);
-                }
-                
-                // Criar boxes com cores baseadas na profundidade e componente
-                limitedBounds.forEach(({ box, depth, componentIndex, worldMatrix }) => {
-                    this.createBVHBox(
-                        box, 
-                        depth, 
-                        group, 
-                        worldMatrix,
-                        componentIndex / data.childBVHs.length
-                    );
-                });
-                
-                totalBoxes = limitedBounds.length;
-            } else {
-                console.warn(`No BVH data available for ${data.type}`);
-                return;
-            }
-
-            if (group.children.length > 0) {
-                this.scene.add(group);
-                this.bvhVisualizers.set(entity, group);
-                console.log(`✓ Created BVH visualizer for ${data.type}: ${totalBoxes} boxes from ${data.childBVHs?.length || 1} components`);
-            }
-            
-        } catch (error) {
-            console.error(`Failed to create BVH visualizer for ${data.type}:`, error);
+            });
+            allBounds.slice(0, this.maxBoxes).forEach(({ box, depth, componentIndex, worldMatrix }) => {
+                this.createBVHBox(box, depth, group, worldMatrix, componentIndex / data.childBVHs.length);
+            });
+        }
+        
+        if (group.children.length > 0) {
+            this.scene.add(group);
+            this.bvhVisualizers.set(entity, group);
         }
     }
 
@@ -358,28 +216,14 @@ class BVHManager {
         }
     }
 
-    // NOVO: Método auxiliar para criar uma box de visualização
     createBVHBox(box, depth, group, worldMatrix, colorOffset = 0) {
-        const hue = ((depth / this.bvhDepth) + colorOffset * 0.1) % 1.0;
-        const color = new THREE.Color().setHSL(hue, 1.0, 0.5);
-        
-        // Transformar a box para world space
         const worldBox = box.clone();
         worldBox.applyMatrix4(worldMatrix);
-        
-        const helper = new THREE.Box3Helper(worldBox, color);
+        const helper = new THREE.Box3Helper(worldBox, new THREE.Color().setHSL(((depth / this.bvhDepth) + colorOffset * 0.1) % 1.0, 1.0, 0.5));
         helper.material.transparent = true;
-        
-        // Opacidade aumenta com profundidade (boxes pequenos mais visíveis)
-        // depth=0 (raiz): muito transparente
-        // depth=max: mais opaco
-        const baseOpacity = 0.08;
-        const maxOpacity = 0.35;
-        helper.material.opacity = baseOpacity + (depth / this.bvhDepth) * (maxOpacity - baseOpacity);
-        
+        helper.material.opacity = 0.08 + (depth / this.bvhDepth) * 0.27;
         helper.material.depthTest = true;
         helper.material.depthWrite = false;
-        
         group.add(helper);
     }
 
@@ -397,33 +241,13 @@ class BVHManager {
         const data = this.entities.get(entity);
         if (!data) return;
 
-        if (data.type === 'submarine') {
-            this.submarineBVH = null;
-        } else if (data.type === 'fish') {
-            const index = this.fishBVHs.indexOf(data);
-            if (index > -1) this.fishBVHs.splice(index, 1);
-        } else if (data.type === 'boid') {
-            const index = this.boidBVHs.indexOf(data);
-            if (index > -1) this.boidBVHs.splice(index, 1);
-        }
+        if (data.type === 'submarine') this.submarineBVH = null;
+        else if (data.type === 'fish') this.fishBVHs.splice(this.fishBVHs.indexOf(data), 1);
+        else if (data.type === 'boid') this.boidBVHs.splice(this.boidBVHs.indexOf(data), 1);
 
-        // Limpar geometria única
-        if (data.geometry && data.geometry.boundsTree) {
-            data.geometry.disposeBoundsTree();
-        }
-        
-        // NOVO: Limpar BVHs de componentes
-        if (data.childBVHs) {
-            data.childBVHs.forEach(childData => {
-                if (childData.geometry && childData.geometry.boundsTree) {
-                    childData.geometry.disposeBoundsTree();
-                }
-            });
-        }
-        
-        if (data.mesh && data.mesh.material) {
-            data.mesh.material.dispose();
-        }
+        if (data.geometry?.boundsTree) data.geometry.disposeBoundsTree();
+        data.childBVHs?.forEach(childData => childData.geometry?.boundsTree && childData.geometry.disposeBoundsTree());
+        if (data.mesh?.material) data.mesh.material.dispose();
 
         this.removeHelper(entity);
         this.removeBVHVisualizer(entity);
@@ -436,22 +260,9 @@ class BVHManager {
 
         data.boundingBox.setFromObject(entity);
         data.boundingBox.getBoundingSphere(data.boundingSphere);
-        
-        // Atualizar mesh temporário matrix
-        if (data.mesh) {
-            data.mesh.matrixWorld.copy(entity.matrixWorld);
-        }
-        
-        // NOVO: Atualizar matrizes dos componentes
-        if (data.childBVHs) {
-            data.childBVHs.forEach(childData => {
-                childData.worldMatrix.copy(childData.mesh.matrixWorld);
-            });
-        }
-
-        if (this.visualizeBounds) {
-            this.updateHelper(entity, data);
-        }
+        if (data.mesh) data.mesh.matrixWorld.copy(entity.matrixWorld);
+        data.childBVHs?.forEach(childData => childData.worldMatrix.copy(childData.mesh.matrixWorld));
+        if (this.visualizeBounds) this.updateHelper(entity, data);
     }
 
     createHelper(entity, data) {
@@ -492,56 +303,21 @@ class BVHManager {
     }
 
     rebuildAllBVH() {
-        console.log(`Rebuilding all BVHs with depth ${this.bvhDepth}...`);
-        
         for (const [entity, data] of this.entities) {
-            // Rebuild para geometria única
             if (data.geometry) {
-                if (data.geometry.boundsTree) {
-                    data.geometry.disposeBoundsTree();
-                }
-
-                try {
-                    data.geometry.computeBoundsTree({
-                        maxDepth: this.bvhDepth,
-                        verbose: false
-                    });
-                    data.bvh = data.geometry.boundsTree;
-                    
-                    if (data.mesh) {
-                        data.mesh.geometry.boundsTree = data.bvh;
-                    }
-                } catch (error) {
-                    console.error(`Failed to rebuild BVH for ${data.type}:`, error);
-                }
+                if (data.geometry.boundsTree) data.geometry.disposeBoundsTree();
+                data.geometry.computeBoundsTree({ maxDepth: this.bvhDepth, verbose: false });
+                data.bvh = data.geometry.boundsTree;
+                if (data.mesh) data.mesh.geometry.boundsTree = data.bvh;
             }
             
-            // NOVO: Rebuild para BVHs de componentes individuais
-            if (data.childBVHs && data.childBVHs.length > 0) {
-                data.childBVHs.forEach((childData) => {
-                    if (childData.geometry.boundsTree) {
-                        childData.geometry.disposeBoundsTree();
-                    }
-                    
-                    try {
-                        childData.geometry.computeBoundsTree({
-                            maxDepth: this.bvhDepth,
-                            verbose: false
-                        });
-                        childData.bvh = childData.geometry.boundsTree;
-                        
-                        // Atualizar matriz do mundo
-                        childData.worldMatrix.copy(childData.mesh.matrixWorld);
-                    } catch (error) {
-                        console.error(`Failed to rebuild component BVH:`, error);
-                    }
-                });
-                
-                console.log(`✓ Rebuilt ${data.childBVHs.length} component BVHs for ${data.type}`);
-            }
+            data.childBVHs?.forEach((childData) => {
+                if (childData.geometry.boundsTree) childData.geometry.disposeBoundsTree();
+                childData.geometry.computeBoundsTree({ maxDepth: this.bvhDepth, verbose: false });
+                childData.bvh = childData.geometry.boundsTree;
+                childData.worldMatrix.copy(childData.mesh.matrixWorld);
+            });
         }
-        
-        console.log('BVH rebuild complete');
     }
 
     updateAllBounds() {
@@ -674,21 +450,9 @@ class BVHManager {
         this.removeAllBVHVisualizers();
         
         for (const [entity, data] of this.entities) {
-            if (data.geometry && data.geometry.boundsTree) {
-                data.geometry.disposeBoundsTree();
-            }
-            
-            if (data.childBVHs) {
-                data.childBVHs.forEach(childData => {
-                    if (childData.geometry && childData.geometry.boundsTree) {
-                        childData.geometry.disposeBoundsTree();
-                    }
-                });
-            }
-            
-            if (data.mesh && data.mesh.material) {
-                data.mesh.material.dispose();
-            }
+            if (data.geometry?.boundsTree) data.geometry.disposeBoundsTree();
+            data.childBVHs?.forEach(childData => childData.geometry?.boundsTree && childData.geometry.disposeBoundsTree());
+            if (data.mesh?.material) data.mesh.material.dispose();
         }
 
         this.entities.clear();
