@@ -169,21 +169,24 @@ class BVHManager {
         const group = new THREE.Group();
         group.name = `BVH_${data.type}`;
         
-        if (data.mesh?.geometry?.boundsTree) {
-            const bounds = this.traverseBVH(data.mesh.geometry.boundsTree, data.mesh, this.bvhDepth).slice(0, this.maxBoxes);
-            bounds.forEach(({ box, depth }) => this.createBVHBox(box, depth, group, data.entity.matrixWorld));
-        } else if (data.childBVHs?.length > 0) {
-            const allBounds = [];
-            data.childBVHs.forEach((childData, index) => {
-                if (childData.bvh) {
-                    this.traverseBVH(childData.bvh, childData.mesh, this.bvhDepth).forEach(boundData => {
-                        allBounds.push({ ...boundData, componentIndex: index, worldMatrix: childData.mesh.matrixWorld });
-                    });
-                }
-            });
-            allBounds.slice(0, this.maxBoxes).forEach(({ box, depth, componentIndex, worldMatrix }) => {
-                this.createBVHBox(box, depth, group, worldMatrix, componentIndex / data.childBVHs.length);
-            });
+        if (data.type === 'submarine') {
+            if (data.mesh?.geometry?.boundsTree) {
+                const bounds = this.traverseBVH(data.mesh.geometry.boundsTree, data.mesh, this.bvhDepth).slice(0, this.maxBoxes);
+                bounds.forEach(({ box, depth }) => this.createBVHBox(box, depth, group, data.entity.matrixWorld));
+            } else if (data.childBVHs?.length > 0) {
+                const allBounds = [];
+                data.childBVHs.forEach((childData, index) => {
+                    if (childData.bvh) {
+                        this.traverseBVH(childData.bvh, childData.mesh, this.bvhDepth).forEach(boundData => {
+                            allBounds.push({ ...boundData, componentIndex: index, worldMatrix: childData.mesh.matrixWorld });
+                        });
+                    }
+                });
+                
+                allBounds.slice(0, this.maxBoxes).forEach(({ box, depth, componentIndex, worldMatrix }) => {
+                    this.createBVHBox(box, depth, group, worldMatrix, componentIndex / data.childBVHs.length);
+                });
+            }
         }
         
         if (group.children.length > 0) {

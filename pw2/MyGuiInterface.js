@@ -119,15 +119,15 @@ class MyGuiInterface  {
             this.contents.toggleBVHVisualization(value)
         })
 
-        bvhFolder.add(this.contents, 'bvhVisualizeStructure').name('Show BVH Structure').onChange((value) => {
+        bvhFolder.add(this.contents, 'bvhVisualizeStructure').name('Show Submarine BVH Structure').onChange((value) => {
             this.contents.toggleBVHStructureVisualization(value)
         })
 
-        bvhFolder.add(this.contents, 'bvhDepth', 1, 20, 1).name('BVH Depth').onChange((value) => {
+        bvhFolder.add(this.contents, 'bvhDepth', 1, 20, 1).name('Submarine BVH Depth').onChange((value) => {
             this.contents.setBVHDepth(value)
         })
         
-        bvhFolder.add(this.contents, 'bvhMaxBoxes', 500, 20000, 500).name('Max Boxes').onChange((value) => {
+        bvhFolder.add(this.contents, 'bvhMaxBoxes', 500, 20000, 500).name('Max Boxes (Submarine)').onChange((value) => {
             this.contents.setBVHMaxBoxes(value)
         })
         
