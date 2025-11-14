@@ -258,10 +258,23 @@ class BVHManager {
         const data = this.entities.get(entity);
         if (!data) return;
 
+        if (!entity.matrixWorldNeedsUpdate) {
+            entity.updateMatrixWorld(true);
+        }
+
         data.boundingBox.setFromObject(entity);
         data.boundingBox.getBoundingSphere(data.boundingSphere);
-        if (data.mesh) data.mesh.matrixWorld.copy(entity.matrixWorld);
-        data.childBVHs?.forEach(childData => childData.worldMatrix.copy(childData.mesh.matrixWorld));
+        
+        if (data.mesh) {
+            data.mesh.updateMatrixWorld(true);
+            data.mesh.matrixWorld.copy(entity.matrixWorld);
+        }
+        
+        data.childBVHs?.forEach(childData => {
+            childData.mesh.updateMatrixWorld(true);
+            childData.worldMatrix.copy(childData.mesh.matrixWorld);
+        });
+        
         if (this.visualizeBounds) this.updateHelper(entity, data);
     }
 
@@ -362,7 +375,6 @@ class BVHManager {
                         }
                     });
                 }
-                // NOVO: Usar BVHs de componentes individuais
                 else if (data.childBVHs && data.childBVHs.length > 0) {
                     data.childBVHs.forEach((childData) => {
                         if (childData.bvh) {

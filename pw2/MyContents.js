@@ -159,7 +159,6 @@ class MyContents  {
     toggleBVH(enabled) {
         this.bvhEnabled = enabled;
         this.bvhManager.setEnabled(enabled);
-        
         console.log(`BVH acceleration ${enabled ? 'ENABLED' : 'DISABLED'}`);
     }
 
@@ -242,6 +241,7 @@ class MyContents  {
         if (this.bvhEnabled && this.bvhManager) {
             // submarine bounds
             if (this.submarine) {
+                this.submarine.updateMatrixWorld(true);
                 this.bvhManager.updateBounds(this.submarine);
             }
             
@@ -249,11 +249,11 @@ class MyContents  {
             if (this.world && this.world.fishGroup) {
                 this.world.fishGroup.traverse((child) => {
                     if (child.isLOD) {
+                        child.updateMatrixWorld(true);
                         this.bvhManager.updateBounds(child);
                     }
                 });
             }
-            
             // boid bounds
             if (this.world && this.world.fishSchools) {
                 this.world.fishSchools.forEach(school => {
