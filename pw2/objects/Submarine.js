@@ -27,21 +27,36 @@ class Submarine extends THREE.Object3D {
 
         this.createMaterials();
         this.buildSubmarine();
+
+        const textureLoader = new THREE.TextureLoader();
+    
+        this.metalTexture = textureLoader.load('textures/metal.jpg');
+        this.metalTexture.wrapS = THREE.RepeatWrapping;
+        this.metalTexture.wrapT = THREE.RepeatWrapping;
+        this.metalTexture.repeat.set(1, 1);
+        
+        this.metalAgedTexture = textureLoader.load('textures/metal_aged.jpg');
+        this.metalAgedTexture.wrapS = THREE.RepeatWrapping;
+        this.metalAgedTexture.wrapT = THREE.RepeatWrapping;
+        this.metalAgedTexture.repeat.set(1, 1);
+        
+
+
     }
 
 
     createMaterials() {
         this.materials = {
-            body: new THREE.MeshStandardMaterial({color: 0XFDD017, metalness: 0.7, roughness: 0.3}),    //0XFDD017 0x888888
+            body: new THREE.MeshStandardMaterial({color: 0XFDD017, metalness: 0.2, roughness: 0.4,map: this.metalTexture}),
             glass: new THREE.MeshPhysicalMaterial({color: 0x1e90ff, transparent: true, opacity: 0.4, 
                                 metalness: 0.1, roughness: 0.1, transmission: 0.6, thickness: 0.5}),
             glassIn: new THREE.MeshPhysicalMaterial({color: 0x1e90ff, transparent: true, opacity: 0.4, 
                                 metalness: 0.1, roughness: 0.1, athickness: 0.5}),
 
             // Window
-            ring: new THREE.MeshStandardMaterial({color: 0x808080, metalness: 0.7, roughness: 0.3}),
-            ringBorder: new THREE.MeshStandardMaterial({color: 0x707070, metalness: 0.8, roughness: 0.2}),
-            screw: new THREE.MeshStandardMaterial({color: 0x404040, metalness: 0.9, roughness: 0.3}),
+            ring: new THREE.MeshStandardMaterial({color: 0xD3D3D3, metalness: 0.7, roughness: 0.3, map:this.metalAgedTexture}),
+            ringBorder: new THREE.MeshStandardMaterial({color: 0xD3D3D3, metalness: 0.8, roughness: 0.2,map:this.metalAgedTexture}),
+            screw: new THREE.MeshStandardMaterial({color: 0x404040, metalness: 0.9, roughness: 0.3,map:this.metalAgedTexture}),
         };
     }
 

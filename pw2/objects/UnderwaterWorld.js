@@ -197,7 +197,7 @@ class UnderwaterWorld extends THREE.Object3D {
             const lod = new THREE.LOD();
             const species = fishSpeciesArray[Math.floor(Math.random() * fishSpeciesArray.length)];
 
-            const detailedFish = new Fish({ species: species });
+            const detailedFish = new Fish({ species: species});
             lod.addLevel(detailedFish, LODLevels.HIGH);
 
             const simpleFish = Fish.createSimpleLOD(species.color, species.bodyLength, species.bodyHeight, species.bodyWidth);
