@@ -30,6 +30,17 @@ class Boid {
             returnTraveled: 0
         };
         
+        // Selection state
+        this.isSelected = false;
+        this.originalMaterials = new Map();
+        this.selectionMaterial = new THREE.MeshStandardMaterial({
+            color: 0xffff00,
+            emissive: 0xffaa00,
+            emissiveIntensity: 0.5,
+            metalness: 0.3,
+            roughness: 0.7
+        });
+        
         this.lod = new THREE.LOD();
         
         const detailedFish = new Fish({ species: this.species });
@@ -55,11 +66,59 @@ class Boid {
         this.lod.position.copy(this.position);
     }
     
-    // Rule 1: Separation - avoid crowding neighbors
-    separate(boids, separationDistance = 1.2) { 
+    // BVH-accelerated neighbor finding
+    findNeighbors(bvhManager, searchRadius, types = ['boid']) {
+        if (!bvhManager || !bvhManager.bvhEnabled) {
+            return null; // Fall back to old method
+        }
+        
+        const neighbors = bvhManager.findEntitiesInRadius(
+            this.position,
+            searchRadius,
+            this.lod, // Exclude self
+            types
+        );
+        
+        return neighbors;
+    }
+    
+    // Rule 1: Separation - BVH accelerated
+    separate(boids, separationDistance, bvhManager) {
         const steer = new THREE.Vector3();
         let count = 0;
         
+        // Try BVH acceleration first
+        if (bvhManager && bvhManager.bvhEnabled) {
+            const neighbors = this.findNeighbors(bvhManager, separationDistance, ['boid']);
+            
+            if (neighbors) {
+                for (let neighbor of neighbors) {
+                    const other = neighbor.entity;
+                    const distance = neighbor.distance;
+                    
+                    if (distance > 0 && distance < separationDistance) {
+                        const diff = new THREE.Vector3()
+                            .subVectors(this.position, other.position)
+                            .normalize()
+                            .divideScalar(distance);
+                        steer.add(diff);
+                        count++;
+                    }
+                }
+                
+                if (count > 0) {
+                    steer.divideScalar(count);
+                    steer.normalize();
+                    steer.multiplyScalar(this.maxSpeed);
+                    steer.sub(this.velocity);
+                    steer.clampLength(0, this.maxForce);
+                }
+                
+                return steer;
+            }
+        }
+        
+        // Fallback to brute force
         for (let other of boids) {
             const distance = this.position.distanceTo(other.position);
             
@@ -84,11 +143,39 @@ class Boid {
         return steer;
     }
     
-    // Rule 2: Alignment - steer towards average heading of neighbors
-    align(boids, neighborDistance = 3.0) { 
+    // Rule 2: Alignment - BVH accelerated
+    align(boids, neighborDistance, bvhManager) {
         const steer = new THREE.Vector3();
         let count = 0;
         
+        // Try BVH acceleration first
+        if (bvhManager && bvhManager.bvhEnabled) {
+            const neighbors = this.findNeighbors(bvhManager, neighborDistance, ['boid']);
+            
+            if (neighbors) {
+                for (let neighbor of neighbors) {
+                    const other = neighbor.entity;
+                    // Find the corresponding boid
+                    const boid = boids.find(b => b.lod === other);
+                    if (boid) {
+                        steer.add(boid.velocity);
+                        count++;
+                    }
+                }
+                
+                if (count > 0) {
+                    steer.divideScalar(count);
+                    steer.normalize();
+                    steer.multiplyScalar(this.maxSpeed);
+                    steer.sub(this.velocity);
+                    steer.clampLength(0, this.maxForce);
+                }
+                
+                return steer;
+            }
+        }
+        
+        // Fallback to brute force
         for (let other of boids) {
             const distance = this.position.distanceTo(other.position);
             
@@ -109,11 +196,31 @@ class Boid {
         return steer;
     }
     
-    // Rule 3: Cohesion - steer towards average position of neighbors
-    cohesion(boids, neighborDistance = 3.0) { 
+    // Rule 3: Cohesion - BVH accelerated
+    cohesion(boids, neighborDistance, bvhManager) {
         const steer = new THREE.Vector3();
         let count = 0;
         
+        // Try BVH acceleration first
+        if (bvhManager && bvhManager.bvhEnabled) {
+            const neighbors = this.findNeighbors(bvhManager, neighborDistance, ['boid']);
+            
+            if (neighbors) {
+                for (let neighbor of neighbors) {
+                    steer.add(neighbor.entity.position);
+                    count++;
+                }
+                
+                if (count > 0) {
+                    steer.divideScalar(count);
+                    return this.seek(steer);
+                }
+                
+                return steer;
+            }
+        }
+        
+        // Fallback to brute force
         for (let other of boids) {
             const distance = this.position.distanceTo(other.position);
             
@@ -140,9 +247,7 @@ class Boid {
         steer.clampLength(0, this.maxForce);
         return steer;
     }
-    
 
-    // boids within bounds
     boundaries(center, radius) {
         const steer = new THREE.Vector3();
         const distance = this.position.distanceTo(center);
@@ -158,10 +263,10 @@ class Boid {
         return steer;
     }
     
-    flock(boids, center, radius, schoolParams) {
-        const separation = this.separate(boids, schoolParams.separationDistance);
-        const alignment = this.align(boids, schoolParams.neighborDistance);
-        const cohesion = this.cohesion(boids, schoolParams.neighborDistance);
+    flock(boids, center, radius, schoolParams, bvhManager) {
+        const separation = this.separate(boids, schoolParams.separationDistance, bvhManager);
+        const alignment = this.align(boids, schoolParams.neighborDistance, bvhManager);
+        const cohesion = this.cohesion(boids, schoolParams.neighborDistance, bvhManager);
         const boundary = this.boundaries(center, radius);
         
         separation.multiplyScalar(schoolParams.separationWeight);  
@@ -173,6 +278,30 @@ class Boid {
         this.acceleration.add(alignment);
         this.acceleration.add(cohesion);
         this.acceleration.add(boundary);
+    }
+    
+    setSelected(selected) {
+        if (this.isSelected === selected) return;
+        
+        this.isSelected = selected;
+        
+        if (selected) {
+            // Store original materials and apply selection material
+            this.lod.traverse(child => {
+                if (child.isMesh && child.material) {
+                    this.originalMaterials.set(child, child.material);
+                    child.material = this.selectionMaterial;
+                }
+            });
+        } else {
+            // Restore original materials
+            this.lod.traverse(child => {
+                if (child.isMesh && this.originalMaterials.has(child)) {
+                    child.material = this.originalMaterials.get(child);
+                }
+            });
+            this.originalMaterials.clear();
+        }
     }
     
     update(deltaTime, dangerousEntities, dangerRadius) {
@@ -269,7 +398,8 @@ class FishSchool extends THREE.Group {
         fishCount = 20,
         species = FishSpecies.TROPICAL,
         center = new THREE.Vector3(0, 2, 0),
-        radius = 4
+        radius = 4,
+        bvhManager = null
     } = {}) {
         super();
         
@@ -277,6 +407,7 @@ class FishSchool extends THREE.Group {
         this.boids = [];
         this.center = center;
         this.radius = radius;
+        this.bvhManager = bvhManager;
 
         this.flockingParams = {
             separationWeight: 1.8,
@@ -307,10 +438,14 @@ class FishSchool extends THREE.Group {
         }
     }
     
+    setBVHManager(bvhManager) {
+        this.bvhManager = bvhManager;
+    }
+    
     update(deltaTime, camera, dangerousEntities = []) {
         for (let boid of this.boids) {
             if (!boid.fishData.isPanicking && !boid.fishData.isReturningToSchool) {
-                boid.flock(this.boids, this.center, this.radius, this.flockingParams);
+                boid.flock(this.boids, this.center, this.radius, this.flockingParams, this.bvhManager);
             }
         }
         
