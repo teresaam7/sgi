@@ -34,10 +34,7 @@ class Boid {
         
         const detailedFish = new Fish({ species: this.species });
         this.lod.addLevel(detailedFish, LODLevels.HIGH);
-        detailedFish.traverse(child => { 
-            if (child.isMesh) child.frustumCulled = false; 
-        });
-
+        
         const simpleFish = Fish.createSimpleLOD(
             species.color, 
             species.bodyLength, 
@@ -45,8 +42,6 @@ class Boid {
             species.bodyWidth
         );
         this.lod.addLevel(simpleFish, LODLevels.LOW);
-        if (simpleFish && simpleFish.isMesh) simpleFish.frustumCulled = false;
-        this.lod.frustumCulled = false;
         
         if (this.velocity.length() > 0.01) {
             const direction = this.velocity.clone().normalize();

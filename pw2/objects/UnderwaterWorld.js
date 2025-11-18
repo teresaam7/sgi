@@ -85,6 +85,7 @@ class UnderwaterWorld extends THREE.Object3D {
 
         const fishSpeciesArray = Object.values(FishSpecies);
         const coralSpeciesArray = Object.values(CoralSpecies);
+        const jellyfishSpeciesArray = Object.values(JellyfishSpecies);
 
 
         // Populate terrain
@@ -198,12 +199,9 @@ class UnderwaterWorld extends THREE.Object3D {
 
             const detailedFish = new Fish({ species: species });
             lod.addLevel(detailedFish, LODLevels.HIGH);
-            detailedFish.traverse(child => { if (child.isMesh) child.frustumCulled = false; });
 
             const simpleFish = Fish.createSimpleLOD(species.color, species.bodyLength, species.bodyHeight, species.bodyWidth);
             lod.addLevel(simpleFish, LODLevels.LOW);
-            if (simpleFish && simpleFish.isMesh) simpleFish.frustumCulled = false;
-            lod.frustumCulled = false;
 
             if (species === FishSpecies.CLOWNFISH) {
                 const centerY = 1.0 + Math.random() * (this.maxHeight - 2.0); 
@@ -280,20 +278,15 @@ class UnderwaterWorld extends THREE.Object3D {
 
 
         // Populate jellyfish 
-        const jellyfishSpeciesArray = Object.values(JellyfishSpecies);
         for (let i = 0; i < jellyfishCount; i++) {
             const lod = new THREE.LOD();
             const species = jellyfishSpeciesArray[Math.floor(Math.random() * jellyfishSpeciesArray.length)];
 
             const detailedJelly = new Jellyfish({ species: species });
             lod.addLevel(detailedJelly, LODLevels.HIGH);
-            detailedJelly.traverse(child => { if (child.isMesh) child.frustumCulled = false; });
 
             const simpleJelly = Jellyfish.createSimpleLOD(species.color, species.bellRadius, species.bellHeight);
             lod.addLevel(simpleJelly, LODLevels.LOW);
-            if (simpleJelly && simpleJelly.isMesh) simpleJelly.frustumCulled = false;
-
-            lod.frustumCulled = false;
 
             lod.position.set(
                 (Math.random() - 0.5) * spread * 0.6,
@@ -317,13 +310,9 @@ class UnderwaterWorld extends THREE.Object3D {
                 position: new THREE.Vector3(0, 0, 0)
             });
             lod.addLevel(axolotl, LODLevels.HIGH);
-            axolotl.traverse(child => { if (child.isMesh) child.frustumCulled = false; });
             
             const simpleAxolotl = Axolotl.createSimpleLOD(randomScale);
             lod.addLevel(simpleAxolotl, LODLevels.LOW);
-            if (simpleAxolotl) simpleAxolotl.frustumCulled = false;
-            
-            lod.frustumCulled = false;
             
             const centerX = (Math.random() - 0.5) * spread * 0.5;
             const centerZ = (Math.random() - 0.5) * spread * 0.5;
