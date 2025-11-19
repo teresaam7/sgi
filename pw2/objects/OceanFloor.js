@@ -9,6 +9,8 @@ class OceanFloor extends THREE.Object3D {
         specularColor = "#777777",
         shininess = 30,
         texturePath = 'textures/sand.jpg',
+        displacementMapPath = 'textures/sand_displacement.jpg',
+        displacementScale = 0.3,
         textureRepeat = { x: 10, y: 10 }
     } = {}) {
         super();
@@ -18,14 +20,18 @@ class OceanFloor extends THREE.Object3D {
         this.specularColor = specularColor;
         this.shininess = shininess;
 
-        const circleGeometry = new THREE.CircleGeometry(
-            this.radius,
-            radialSegments,
-            0,
-            Math.PI * 2
+        const planeGeometry = new THREE.PlaneGeometry(
+            this.radius * 2,
+            this.radius * 2,
+            radialSegments, 
+            radialSegments   
         );
 
-        this.applyWaveDisplacement(circleGeometry);
+    
+
+        this.applyWaveDisplacement(planeGeometry);
+
+        const circleGeometry = planeGeometry; 
 
         const textureLoader = new THREE.TextureLoader();
         const sandTexture = textureLoader.load(texturePath);
@@ -33,13 +39,40 @@ class OceanFloor extends THREE.Object3D {
         sandTexture.wrapT = THREE.RepeatWrapping;
         sandTexture.repeat.set(textureRepeat.x, textureRepeat.y);
 
+        const displacementMap = textureLoader.load(displacementMapPath);
+        displacementMap.wrapS = THREE.RepeatWrapping;
+        displacementMap.wrapT = THREE.RepeatWrapping;
+        displacementMap.repeat.set(textureRepeat.x, textureRepeat.y);
+
         this.material = new THREE.MeshPhongMaterial({
             map: sandTexture,
+            displacementMap: displacementMap,
+            displacementScale: displacementScale,
             color: this.diffuseColor,
             specular: this.specularColor,
             emissive: "#000000",
-            shininess: this.shininess
+            shininess: this.shininess,
+            alphaTest: 0.5,  
+            transparent: true,
+            side: THREE.FrontSide 
         });
+
+        const size = 512;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0)';
+        ctx.fillRect(0, 0, size, size);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 1)';
+        ctx.beginPath();
+        ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        const alphaMap = new THREE.CanvasTexture(canvas);
+        this.material.alphaMap = alphaMap;
 
         this.mesh = new THREE.Mesh(circleGeometry, this.material);
         this.mesh.rotation.x = -Math.PI / 2; 
@@ -55,18 +88,24 @@ class OceanFloor extends THREE.Object3D {
         for (let i = 0; i < pos.count; i++) {
             const x = pos.getX(i);
             const y = pos.getY(i);
+            const z = pos.getZ(i);
+            
+            if (z < -999) continue;
             
             const distanceFromCenter = Math.sqrt(x * x + y * y);
-            const angle = Math.atan2(y, x);
             
-            const wave = Math.sin(x * 4) * 0.02 + 
-                        Math.sin(y * 5) * 0.015 + 
-                        Math.cos(x * 3 + y * 2) * 0.01 +
-                        Math.sin(distanceFromCenter * 3 + angle * 2) * 0.015; 
-            
-            const displacement = wave + (Math.random() - 0.5) * 0.01;
-            
-            pos.setZ(i, displacement);
+            if (distanceFromCenter <= this.radius) {
+                const angle = Math.atan2(y, x);
+                
+                const wave = Math.sin(x * 4) * 0.02 + 
+                            Math.sin(y * 5) * 0.015 + 
+                            Math.cos(x * 3 + y * 2) * 0.01 +
+                            Math.sin(distanceFromCenter * 3 + angle * 2) * 0.015; 
+                
+                const displacement = wave + (Math.random() - 0.5) * 0.01;
+                
+                pos.setZ(i, displacement);
+            }
         }
         
         geometry.computeVertexNormals();
