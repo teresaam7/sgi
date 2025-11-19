@@ -21,7 +21,9 @@ export const CoralSpecies = {
         variableAngle: 8,
         branchLength: 0.2,
         lengthFactor: 0.7,
-        color: 0xD4AF37,
+        color: 0xD4AF37, //0xD4AF37
+        texturePath: 'textures/corals/coral.jpg',
+        textureRepeat: { x: 1, y: 1 },
         tags: ['staghorn']
     },
 
@@ -45,6 +47,8 @@ export const CoralSpecies = {
         branchLength: 0.2,     
         lengthFactor: 0.70,      
         color: 0xFF7F50,
+        texturePath: 'textures/corals/coral.jpg',
+        textureRepeat: { x: 1, y: 1 },
         tags: ['fan']
     },
    
@@ -66,6 +70,8 @@ export const CoralSpecies = {
         branchLength: 0.14,      
         lengthFactor: 0.90,    
         color: 0xFF7900,
+        texturePath: 'textures/corals/coral.jpg',
+        textureRepeat: { x: 1, y: 1 },
         tags: ['fan']
     },
     
@@ -90,6 +96,8 @@ export const CoralSpecies = {
         branchLength: 0.25,
         lengthFactor: 0.65,
         color: 0xFF6B9D,
+        texturePath: 'textures/corals/coral.jpg',
+        textureRepeat: { x: 1, y: 1 },
         tags: ['brain', 'hemisphere']
     }
 };
@@ -101,6 +109,8 @@ class Coral extends THREE.Object3D {
 
         this.speciesName = species.name;
         this.tags = [...species.tags];
+        this.texturePath = species.texturePath || null;
+        this.textureRepeat = species.textureRepeat || { x: 2, y: 2 };
 
         this.iterations = iterations;
         this.rules = species.rules;
@@ -126,8 +136,25 @@ class Coral extends THREE.Object3D {
     }
 
     createMaterials() {
+        const materialConfig = {
+            color: this.color,
+            emissive: this.color,
+            emissiveIntensity: 0.8,
+            roughness: 0.6,
+            metalness: 0.05
+        };
+
+        if (this.texturePath) {
+            const textureLoader = new THREE.TextureLoader();
+            const texture = textureLoader.load(this.texturePath);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            texture.repeat.set(this.textureRepeat.x, this.textureRepeat.y);
+            materialConfig.map = texture;
+        }
+
         this.materials = {
-            branch: new THREE.MeshStandardMaterial({color: this.color, emissive: this.color, emissiveIntensity: 0.8, roughness: 0.6, metalness: 0.05})
+            branch: new THREE.MeshStandardMaterial(materialConfig)
         };
     }
     
@@ -166,7 +193,7 @@ class Coral extends THREE.Object3D {
     }
 
 
-    createCylinderSegment(turtle, branchLength, radius, segments, vertices, indices, vertexIndex) {
+    createCylinderSegment(turtle, branchLength, radius, segments, vertices, indices, uvs, vertexIndex) {
         const startPosition = turtle.position.clone();
         const forward = new THREE.Vector3(0, 1, 0).applyQuaternion(turtle.quaternion).multiplyScalar(branchLength);
         const endPosition = startPosition.clone().add(forward);
@@ -187,9 +214,11 @@ class Coral extends THREE.Object3D {
             const endVert = endPosition.clone().add(offset);
 
             vertices.push(startVert.x, startVert.y, startVert.z);
+            uvs.push(i / segments, 0);
             startVertices.push(vertexIndex++);
             
             vertices.push(endVert.x, endVert.y, endVert.z);
+            uvs.push(i / segments, 1);
             endVertices.push(vertexIndex++);
         }
 
@@ -210,6 +239,7 @@ class Coral extends THREE.Object3D {
 
         // Top lid of cylinder
         vertices.push(endPosition.x, endPosition.y, endPosition.z);
+        uvs.push(0.5, 0.5);
         const endCenterIndex = vertexIndex++;
         for (let i = 0; i < segments; i++) {
             const next = (i + 1) % segments;
@@ -234,6 +264,7 @@ class Coral extends THREE.Object3D {
 
         const vertices = [];
         const indices = [];
+        const uvs = [];
         let vertexIndex = 0;
         let maxHeight = 0;
 
@@ -252,7 +283,7 @@ class Coral extends THREE.Object3D {
             switch (char) {
                 case 'F': {
                     const { endPosition, vertexIndex: newVertexIndex } = this.createCylinderSegment(
-                            turtle, this.branchLength, radius, segments, vertices, indices, vertexIndex);
+                            turtle, this.branchLength, radius, segments, vertices, indices, uvs, vertexIndex);
                     maxHeight = Math.max(maxHeight, endPosition.y);
                     vertexIndex = newVertexIndex;
                     turtle.position.copy(endPosition);
@@ -296,6 +327,7 @@ class Coral extends THREE.Object3D {
         // Create the geomatry for the branches
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+        geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); 
         geometry.setIndex(indices);
         geometry.computeVertexNormals();
 
