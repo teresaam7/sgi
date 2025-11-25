@@ -11,7 +11,8 @@ class OceanFloor extends THREE.Object3D {
         texturePath = 'textures/sand.jpg',
         displacementMapPath = 'textures/sand_displacement.jpg',
         displacementScale = 0.3,
-        textureRepeat = { x: 10, y: 10 }
+        textureRepeat = { x: 10, y: 10 },
+        renderer = null
     } = {}) {
         super();
 
@@ -19,6 +20,8 @@ class OceanFloor extends THREE.Object3D {
         this.diffuseColor = diffuseColor;
         this.specularColor = specularColor;
         this.shininess = shininess;
+        this.renderer = renderer;
+        this.anisotropicFiltering = true;
 
         const planeGeometry = new THREE.PlaneGeometry(
             this.radius * 2,
@@ -26,8 +29,6 @@ class OceanFloor extends THREE.Object3D {
             radialSegments, 
             radialSegments   
         );
-
-    
 
         this.applyWaveDisplacement(planeGeometry);
 
@@ -38,11 +39,21 @@ class OceanFloor extends THREE.Object3D {
         sandTexture.wrapS = THREE.RepeatWrapping;
         sandTexture.wrapT = THREE.RepeatWrapping;
         sandTexture.repeat.set(textureRepeat.x, textureRepeat.y);
+        this.sandTexture = sandTexture;
+        
+        if (this.renderer && this.anisotropicFiltering) {
+            this.sandTexture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+        }
 
         const displacementMap = textureLoader.load(displacementMapPath);
         displacementMap.wrapS = THREE.RepeatWrapping;
         displacementMap.wrapT = THREE.RepeatWrapping;
         displacementMap.repeat.set(textureRepeat.x, textureRepeat.y);
+        this.displacementMap = displacementMap;
+        
+        if (this.renderer && this.anisotropicFiltering) {
+            this.displacementMap.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+        }
 
         this.material = new THREE.MeshPhongMaterial({
             map: sandTexture,
@@ -121,17 +132,29 @@ class OceanFloor extends THREE.Object3D {
         this.material.specular.set(color);
     }
 
-
     updateShininess(value) {
         this.shininess = value;
         this.material.shininess = value;
     }
 
-
     updateWireframe(value) {
         this.material.wireframe = value;
     }
 
+    updateAnisotropicFiltering(value) {
+        this.anisotropicFiltering = value;
+        if (this.renderer) {
+            const maxAnisotropy = value ? this.renderer.capabilities.getMaxAnisotropy() : 1;
+            if (this.sandTexture) {
+                this.sandTexture.anisotropy = maxAnisotropy;
+                this.sandTexture.needsUpdate = true;
+            }
+            if (this.displacementMap) {
+                this.displacementMap.anisotropy = maxAnisotropy;
+                this.displacementMap.needsUpdate = true;
+            }
+        }
+    }
 
     getHeightAt(worldX, worldZ) {
         const localX = worldX;

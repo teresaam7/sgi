@@ -35,7 +35,8 @@ class UnderwaterWorld extends THREE.Object3D {
         
         // Fish school
         enableFishSchool = true,
-        schoolNum = 2
+        schoolNum = 2,
+        renderer = null 
     } = {}) {
         super();
 
@@ -51,7 +52,8 @@ class UnderwaterWorld extends THREE.Object3D {
             diffuseColor: oceanFloorDiffuseColor,
             specularColor: oceanFloorSpecularColor,
             shininess: oceanFloorShininess,
-            textureRepeat: { x: 8, y: 8 }
+            textureRepeat: { x: 8, y: 8 },
+            renderer: renderer
         });
         this.add(this.oceanFloor);
 

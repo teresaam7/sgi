@@ -46,11 +46,19 @@ class MyGuiInterface  {
         planeFolder.addColor( data, 'specular color' ).onChange( (value) => { this.contents.updateSpecularPlaneColor(value) } );
         planeFolder.add(this.contents, 'planeShininess', 0, 1000).name("shininess").onChange( (value) => { this.contents.updatePlaneShininess(value) } );
 
+
+        // Anisotropic filtering toggle
+        const textureData = { anisotropicFiltering: true };
+        planeFolder.add(textureData, 'anisotropicFiltering').name("Anisotropic Filtering").onChange( (value) => { 
+            this.contents.updateAnisotropicFiltering(value);
+        } );
+
         // adds a folder to the gui interface for the camera
         const cameraFolder = this.datgui.addFolder('Camera')
         cameraFolder.add(this.app, 'activeCameraName', [ 'Free Fly', 'Submarine View', 'Fixed Aquarium View', 
             'Left Aquarium View', 'Right Aquarium View', 'Front Aquarium View', 'Back Aquarium View'] ).name("Active camera");
         cameraFolder.open();
+
 
         // flock params
         const flockingFolder = this.datgui.addFolder('Fish School Behavior');

@@ -70,6 +70,14 @@ class Submarine extends THREE.Object3D {
         this.add(frontBody);
 
         const backBodyGeometry = new THREE.CylinderGeometry(0.6, 1.2, 2, 16);
+        
+        const uvAttribute = backBodyGeometry.attributes.uv;
+        for (let i = 0; i < uvAttribute.count; i++) {
+            const v = uvAttribute.getY(i);
+            uvAttribute.setY(i, 1 - v);
+        }
+        uvAttribute.needsUpdate = true;
+        
         const backBody = new THREE.Mesh(backBodyGeometry, this.materials.body);
         backBody.rotation.z = Math.PI / 2;
         backBody.position.x = -2;

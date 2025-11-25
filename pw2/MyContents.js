@@ -87,18 +87,17 @@ class MyContents  {
                 oceanFloorShininess: this.planeShininess,
                 enableFishSchool: true,
                 schoolNum: 2,
-                bvhManager: this.bvhManager 
+                bvhManager: this.bvhManager ,
+                renderer: this.app.renderer
             });
             this.app.scene.add(this.world);
         }
         
-        if (!this.submarine) {
-            const camera = this.app.cameras['Submarine View'];
-            this.submarine = new Submarine(camera ? camera.camera : null);
-            this.submarine.buildSubmarine();
-            this.app.scene.add(this.submarine);
-            
-            this.registerSubmarineInBVH();
+        if (!this.submarine) {            
+            this.submarine = new Submarine(this.app.cameras['Submarine View']);            
+            this.submarine.buildSubmarine();            
+            this.app.scene.add(this.submarine);                        
+            this.registerSubmarineInBVH();        
         }
 
         this.initPickingManager();
@@ -355,6 +354,12 @@ class MyContents  {
     updatePlaneShininess(value) {
         if (this.world && this.world.oceanFloor) {
             this.world.oceanFloor.updateShininess(value);
+        }
+    }
+
+    updateAnisotropicFiltering(value) {
+        if (this.world && this.world.oceanFloor) {
+            this.world.oceanFloor.updateAnisotropicFiltering(value);
         }
     }
 
