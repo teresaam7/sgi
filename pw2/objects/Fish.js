@@ -9,7 +9,10 @@ export const FishSpecies = {
         tailFinLength: 0.12,
         tailFinHeight: 0.15,
         finSize: 0.12,
-        color: 0xff4500,
+        color: 0xffD3A5,
+        texturePath: 'textures/fishes/scales_clown.jpg',
+        textureRepeatS: 2,  
+        textureRepeatT: 1,  
         tags: ['tropical', 'small', 'round']
     },
     TANG: {
@@ -21,6 +24,9 @@ export const FishSpecies = {
         tailFinHeight: 0.20,
         finSize: 0,
         color: 0x1e90ff,
+        texturePath: 'textures/fishes/scales_tang.jpg',
+        textureRepeatS: 1,  
+        textureRepeatT: 1,  
         tags: ['tropical', 'blue', 'oval']
     },
     SWORDFISH: {
@@ -31,7 +37,10 @@ export const FishSpecies = {
         tailFinLength: 0.05,
         tailFinHeight: 0.06,
         finSize: 0.06,
-        color: 0x2f4f4f,
+        color: 0x828282, //0x2f4f4f
+        texturePath: 'textures/fishes/scales2.jpg',
+        textureRepeatS: 10,  
+        textureRepeatT: 1,  
         tags: ['elongated']
     },
     PUFFERFISH: {
@@ -42,7 +51,10 @@ export const FishSpecies = {
         tailFinLength: 0.08,
         tailFinHeight: 0.10,
         finSize: 0.10,
-        color: 0x98fb98,
+        color: 0x88e788,
+        texturePath: 'textures/fishes/pufferfish.jpg',
+        textureRepeatS: 1,  
+        textureRepeatT: 1,  
         tags: ['tropical', 'round', 'spiky']
     }
 };
@@ -61,6 +73,9 @@ class Fish extends THREE.Object3D {
         texture = null 
     } = {}) {
         super();
+
+        let textureRepeatS = 1;
+        let textureRepeatT = 1;
         
         if (species) {
             this.speciesName = species.name;
@@ -74,6 +89,8 @@ class Fish extends THREE.Object3D {
             color = species.color;
             if(species.texturePath){
                 texture = new THREE.TextureLoader().load(species.texturePath);
+                textureRepeatS = species.textureRepeatS || 1; 
+                textureRepeatT = species.textureRepeatT || 1;
             }
         }
         
@@ -93,6 +110,9 @@ class Fish extends THREE.Object3D {
         };
 
         if (texture) {
+            texture.wrapS = THREE.RepeatWrapping;  
+            texture.wrapT = THREE.RepeatWrapping;
+            texture.repeat.set(textureRepeatS, textureRepeatT);
             materialOptions.map = texture;
         }
 
