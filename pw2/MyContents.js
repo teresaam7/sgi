@@ -4,6 +4,7 @@ import { UnderwaterWorld } from './objects/UnderwaterWorld.js';
 import { Submarine } from './objects/Submarine.js';
 import { BVHManager } from './objects/BVHManager.js';
 import { PickingManager } from './objects/PickingManager.js';
+import { UnderwaterVideoSphere, VideoPlane } from './VideoTexture.js';
 
 /**
  *  This class contains the contents of out application
