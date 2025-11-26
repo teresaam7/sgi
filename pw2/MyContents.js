@@ -4,7 +4,7 @@ import { UnderwaterWorld } from './objects/UnderwaterWorld.js';
 import { Submarine } from './objects/Submarine.js';
 import { BVHManager } from './objects/BVHManager.js';
 import { PickingManager } from './objects/PickingManager.js';
-import { UnderwaterVideoSphere, VideoPlane } from './VideoTexture.js';
+import { UnderwaterVideoSphere} from './VideoTexture.js';
 
 /**
  *  This class contains the contents of out application
@@ -55,6 +55,7 @@ class MyContents  {
         this.app.scene.add( ambientLight );
 
         const sphereRadius = 15;
+        /*
         const hemisphereGeometry = new THREE.SphereGeometry(sphereRadius, 32, 32, 0, Math.PI * 2, 0, Math.PI / 2);
         const sphereMaterial = new THREE.MeshBasicMaterial({
             color: 0x001a33,
@@ -64,6 +65,16 @@ class MyContents  {
         });
         const sphereGeometry = hemisphereGeometry;
         this.underwaterSphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+        this.app.scene.add(this.underwaterSphere);
+        */
+
+        this.underwaterSphere = new UnderwaterVideoSphere({
+            radius: 15,
+            videoPath: 'textures/ocean_video.mp4',
+            opacity: 1,
+            blendWithColor: true,
+            tintColor: 0x001a33
+        });
         this.app.scene.add(this.underwaterSphere);
 
         this.app.scene.fog = new THREE.Fog(0x003d5c, 10, 25);
