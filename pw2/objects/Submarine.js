@@ -27,25 +27,11 @@ class Submarine extends THREE.Object3D {
 
         this.createTextures();
         this.createMaterials();
+        this.createSharedGeometries();
 
         this.buildSubmarine();
     }
 
-
-    createMaterials() {
-        this.materials = {
-            body: new THREE.MeshStandardMaterial({color: 0XFDD017, metalness: 0.2, roughness: 0.4, map: this.textures.metal}),
-            glass: new THREE.MeshPhysicalMaterial({color: 0x1e90ff, transparent: true, opacity: 0.4, 
-                                                        metalness: 0.1, roughness: 0.1, transmission: 0.6, thickness: 0.5}),
-            glassIn: new THREE.MeshPhysicalMaterial({color: 0x1e90ff, transparent: true, opacity: 0.4, 
-                                                        metalness: 0.1, roughness: 0.1, athickness: 0.5}),
-
-            // Window
-            ring: new THREE.MeshStandardMaterial({color: 0xD3D3D3, metalness: 0.7, roughness: 0.3, map: this.textures.metalAged}),
-            ringBorder: new THREE.MeshStandardMaterial({color: 0xD3D3D3, metalness: 0.8, roughness: 0.2, map: this.textures.metalAged}),
-            screw: new THREE.MeshStandardMaterial({color: 0x404040, metalness: 0.9, roughness: 0.3, map: this.textures.metalAged}),
-        };
-    }
 
     createTextures() {
         const textureLoader = new THREE.TextureLoader();
@@ -66,7 +52,30 @@ class Submarine extends THREE.Object3D {
         };
     }
 
+    createMaterials() {
+        this.materials = {
+            body: new THREE.MeshStandardMaterial({color: 0XFDD017, metalness: 0.2, roughness: 0.4, map: this.textures.metal}),
+            glass: new THREE.MeshPhysicalMaterial({color: 0x1e90ff, transparent: true, opacity: 0.4, 
+                                                        metalness: 0.1, roughness: 0.1, transmission: 0.6, thickness: 0.5}),
+            glassIn: new THREE.MeshPhysicalMaterial({color: 0x1e90ff, transparent: true, opacity: 0.4, 
+                                                        metalness: 0.1, roughness: 0.1, athickness: 0.5}),
 
+            // Window
+            ring: new THREE.MeshStandardMaterial({color: 0xD3D3D3, metalness: 0.7, roughness: 0.3, map: this.textures.metalAged}),
+            ringBorder: new THREE.MeshStandardMaterial({color: 0xD3D3D3, metalness: 0.8, roughness: 0.2, map: this.textures.metalAged}),
+            screw: new THREE.MeshStandardMaterial({color: 0x404040, metalness: 0.9, roughness: 0.3, map: this.textures.metalAged}),
+        };
+    }
+
+    createSharedGeometries() {
+        this.sharedGeometries = {
+            screwHead: new THREE.CylinderGeometry(0.12, 0.12, 0.08, 6, 1, true),
+            screwCap: new THREE.CircleGeometry(0.12, 6)
+        };
+    }
+
+    
+    // Building functions 
     buildBody() {
         // Main body 
         const frontBodyGeometry = new THREE.CylinderGeometry(1.2, 1, 4, 16, 1, true);
@@ -75,8 +84,8 @@ class Submarine extends THREE.Object3D {
         frontBody.position.x = 1;
         this.add(frontBody);
 
+        // Back body 
         const backBodyGeometry = new THREE.CylinderGeometry(0.6, 1.2, 2, 16);
-        
         const uvAttribute = backBodyGeometry.attributes.uv;
         for (let i = 0; i < uvAttribute.count; i++) {
             const v = uvAttribute.getY(i);
@@ -140,48 +149,61 @@ class Submarine extends THREE.Object3D {
         const screwRadius = 1.1;
         const screwScale = 0.35;
 
+        // Create instanced meshes for screw components
+        const headInstance = new THREE.InstancedMesh(this.sharedGeometries.screwHead, this.materials.screw, screwPositions);
+        const capInstance = new THREE.InstancedMesh(this.sharedGeometries.screwCap, this.materials.screw, screwPositions);
+
+        const matrix = new THREE.Matrix4();
+        const position = new THREE.Vector3();
+        const quaternion = new THREE.Quaternion();
+        const scaleVec = new THREE.Vector3(screwScale, screwScale, screwScale);
+        const lookAtTarget = new THREE.Vector3(3, 0, 0);
+
         for (let i = 0; i < screwPositions; i++) {
             const angle = (i / screwPositions) * Math.PI * 2;
             const y = Math.cos(angle) * screwRadius;
             const z = Math.sin(angle) * screwRadius;
 
-            const screw = this.buildScrew();
-            screw.scale.set(screwScale, screwScale, screwScale);
-            screw.position.set(3., y, z);
+            position.set(3, y, z);
 
-            screw.lookAt(new THREE.Vector3(3, 0, 0));
-            screw.rotateY(Math.PI); 
+            // Calculate rotation to look at center
+            const tempObj = new THREE.Object3D();
+            tempObj.position.copy(position);
+            tempObj.lookAt(lookAtTarget);
+            tempObj.rotateY(Math.PI);
+            quaternion.copy(tempObj.quaternion);
 
-            windowGroup.add(screw);
+            const headQuat = quaternion.clone().multiply(
+                new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0))
+            );
+            const headOffset = new THREE.Vector3(0, 0, 0.06).applyQuaternion(quaternion);
+            const headPos = position.clone().add(headOffset.multiplyScalar(screwScale));
+            matrix.compose(headPos, headQuat, scaleVec);
+            headInstance.setMatrixAt(i, matrix);
+
+            const capQuat = quaternion.clone().multiply(
+                new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2))
+            );
+            const capOffset = new THREE.Vector3(0, 0, 0.1).applyQuaternion(quaternion);
+            const capPos = position.clone().add(capOffset.multiplyScalar(screwScale));
+            matrix.compose(capPos, capQuat, scaleVec);
+            capInstance.setMatrixAt(i, matrix);
         }
-    }
+        headInstance.instanceMatrix.needsUpdate = true;
+        capInstance.instanceMatrix.needsUpdate = true;
 
-    buildScrew() {
-        const screwGroup = new THREE.Group();
-        
-        const headGeometry = new THREE.CylinderGeometry(0.12, 0.12, 0.08, 6, 1, true);
-        const head = new THREE.Mesh(headGeometry, this.materials.screw);
-        head.position.z = 0.06;
-        head.rotation.x = Math.PI / 2;
-        screwGroup.add(head);
-
-        const capGeometry = new THREE.CircleGeometry(0.12, 6);
-        const cap = new THREE.Mesh(capGeometry, this.materials.screw);
-        cap.rotation.z = Math.PI / 2;
-        cap.position.z = 0.1;
-        screwGroup.add(cap);
-
-        return screwGroup;
+        windowGroup.add(headInstance);
+        windowGroup.add(capInstance);
     }
 
     buildSmallWindow(x, y, z, scale) {
         const windowGroup = new THREE.Group();
-        // Exterior ring 
+
+        // Ring 
         const outerRingGeometry = new THREE.RingGeometry(1.5, 2, 32);
         const outerRing = new THREE.Mesh(outerRingGeometry, this.materials.ring);
         windowGroup.add(outerRing);
 
-        // Border ring
         const borderGeometry = new THREE.CylinderGeometry(2, 2, 0.3, 32, 1, true);
         const border = new THREE.Mesh(borderGeometry, this.materials.ringBorder);
         border.rotation.x = Math.PI / 2;
@@ -190,26 +212,55 @@ class Submarine extends THREE.Object3D {
         // Glass
         const glassGeometry = new THREE.CircleGeometry(1.5, 32);
         const glass = new THREE.Mesh(glassGeometry, this.materials.glass);
-        glass.position.z = 0.05;
         windowGroup.add(glass);
 
         // Screws
-        const screwsGroup = new THREE.Group();
         const screwPositions = 8;
         const screwRadius = 1.75;
+        const screwScale = 1;
+
+        // Create instanced meshes for screw components
+        const headInstance = new THREE.InstancedMesh(this.sharedGeometries.screwHead, this.materials.screw, screwPositions);
+        const capInstance = new THREE.InstancedMesh(this.sharedGeometries.screwCap, this.materials.screw, screwPositions);
+
+        const matrix = new THREE.Matrix4();
+        const position = new THREE.Vector3();
+        const quaternion = new THREE.Quaternion();
+        const scaleVec = new THREE.Vector3(screwScale, screwScale, screwScale);
+        
+        const baseRotation = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -Math.PI / 2, 0));
         for (let i = 0; i < screwPositions; i++) {
             const angle = (i / screwPositions) * Math.PI * 2;
             const y = Math.cos(angle) * screwRadius;
             const z = Math.sin(angle) * screwRadius;
 
-            const screw = this.buildScrew();
-            screw.position.set(0.05, y, z);
-            screw.rotation.y = Math.PI / 2;
+            const localPos = new THREE.Vector3(0.05, y, z);
+            position.copy(localPos).applyQuaternion(baseRotation);
 
-            screwsGroup.add(screw);
+            const screwRotation = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0));
+            quaternion.copy(baseRotation).multiply(screwRotation);
+
+            const headQuat = quaternion.clone().multiply(
+                new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0))
+            );
+            const headOffset = new THREE.Vector3(0, 0, 0.06).applyQuaternion(quaternion);
+            const headPos = position.clone().add(headOffset);
+            matrix.compose(headPos, headQuat, scaleVec);
+            headInstance.setMatrixAt(i, matrix);
+
+            const capQuat = quaternion.clone().multiply(
+                new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2))
+            );
+            const capOffset = new THREE.Vector3(0, 0, 0.1).applyQuaternion(quaternion);
+            const capPos = position.clone().add(capOffset);
+            matrix.compose(capPos, capQuat, scaleVec);
+            capInstance.setMatrixAt(i, matrix);
         }
-        screwsGroup.rotateY(-Math.PI / 2);
-        windowGroup.add(screwsGroup);
+        headInstance.instanceMatrix.needsUpdate = true;
+        capInstance.instanceMatrix.needsUpdate = true;
+
+        windowGroup.add(headInstance);
+        windowGroup.add(capInstance);
 
         windowGroup.position.set(x, y, z);
         windowGroup.scale.set(scale, scale, scale);
@@ -226,7 +277,6 @@ class Submarine extends THREE.Object3D {
         upperSide.rotation.x = -Math.PI/2;
         upperSide.rotation.z = -Math.PI/2;
         upperSideGroup.add(upperSide);
-
 
         // Door structure
         const doorGroup = new THREE.Group();
@@ -319,25 +369,6 @@ class Submarine extends THREE.Object3D {
             spoke.rotation.y = angle;
             hatchGroup.add(spoke);
         }
-    
-        const screwsGroup = new THREE.Group();
-        const screwPositions = 10;
-        const screwRadius = 1.75;
-        for (let i = 0; i < screwPositions; i++) {
-            const angle = (i / screwPositions) * Math.PI * 2;
-            const y = Math.cos(angle) * screwRadius;
-            const z = Math.sin(angle) * screwRadius;
-
-            const screw = this.buildScrew();
-            screw.position.set(0.05, y, z);
-            screw.rotation.y = Math.PI / 2;
-            screw.scale.set(0.8, 0.8, 0.8);
-
-            screwsGroup.add(screw);
-        }
-        screwsGroup.rotation.z = Math.PI / 2;
-        screwsGroup.scale.set(0.23, 0.23, 0.23);
-        hatchGroup.add(screwsGroup);
     
         hatchGroup.scale.set(0.7, 0.7, 0.7);
         hatchGroup.position.set(-2, 0.89, 0);
