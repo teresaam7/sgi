@@ -69,11 +69,12 @@ class MyContents  {
         */
 
         this.underwaterSphere = new UnderwaterVideoSphere({
-            radius: 15,
+            raius: 15,
             videoPath: 'textures/ocean_video.mp4',
-            opacity: 1,
+            opacity: 1.0,
             blendWithColor: true,
-            tintColor: 0x001a33
+            tintColor: 0x003366,
+            emissiveIntensity: 0.6
         });
         this.app.scene.add(this.underwaterSphere);
 
