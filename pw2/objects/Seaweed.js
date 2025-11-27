@@ -298,7 +298,7 @@ class Seaweed extends THREE.Object3D {
                     waveOffset: { value: this.waveOffset },
                     phaseOffset: { value: Math.random() * Math.PI * 2 },
                     height: { value: this.height },
-                    noiseScale: { value: 0.5 + Math.random() * 0.3 },
+                    noiseScale: { value: 2 + Math.random() * 1 },
                     noiseSpeed: { value: 0.15 }
                 },
                 side: THREE.DoubleSide,

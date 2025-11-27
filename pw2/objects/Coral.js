@@ -146,11 +146,21 @@ class Coral extends THREE.Object3D {
 
         if (this.texturePath) {
             const textureLoader = new THREE.TextureLoader();
+            
+            // Load color texture
             const texture = textureLoader.load(this.texturePath);
             texture.wrapS = THREE.RepeatWrapping;
             texture.wrapT = THREE.RepeatWrapping;
             texture.repeat.set(this.textureRepeat.x, this.textureRepeat.y);
             materialConfig.map = texture;
+            
+            // Load bump map
+            const bumpMap = textureLoader.load(this.texturePath);
+            bumpMap.wrapS = THREE.RepeatWrapping;
+            bumpMap.wrapT = THREE.RepeatWrapping;
+            bumpMap.repeat.set(this.textureRepeat.x, this.textureRepeat.y);
+            materialConfig.bumpMap = bumpMap;
+            materialConfig.bumpScale = 0.3;
         }
 
         this.materials = {
