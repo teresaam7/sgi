@@ -55,25 +55,12 @@ class MyContents  {
         this.app.scene.add( ambientLight );
 
         const sphereRadius = 15;
-        /*
-        const hemisphereGeometry = new THREE.SphereGeometry(sphereRadius, 32, 32, 0, Math.PI * 2, 0, Math.PI / 2);
-        const sphereMaterial = new THREE.MeshBasicMaterial({
-            color: 0x001a33,
-            side: THREE.BackSide,
-            transparent: true,
-            opacity: 0.95
-        });
-        const sphereGeometry = hemisphereGeometry;
-        this.underwaterSphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
-        this.app.scene.add(this.underwaterSphere);
-        */
-
         this.underwaterSphere = new UnderwaterVideoSphere({
             raius: 15,
-            videoPath: 'textures/ocean_video.mp4',
+            videoPath: 'textures/videos/ocean_underwater.mp4',
             opacity: 1.0,
             blendWithColor: true,
-            tintColor: 0x003366,
+            tintColor: 0x023569ff,
             emissiveIntensity: 0.6
         });
         this.app.scene.add(this.underwaterSphere);

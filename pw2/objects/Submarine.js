@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { WindowVideoCircle} from '../VideoTexture.js';
 
 class Submarine extends THREE.Object3D {
     constructor(camera) {
@@ -196,7 +197,7 @@ class Submarine extends THREE.Object3D {
         windowGroup.add(capInstance);
     }
 
-    buildSmallWindow(x, y, z, scale) {
+    buildSmallWindow(x, y, z, scale, video) {
         const windowGroup = new THREE.Group();
 
         // Ring 
@@ -210,8 +211,19 @@ class Submarine extends THREE.Object3D {
         windowGroup.add(border);
 
         // Glass
-        const glassGeometry = new THREE.CircleGeometry(1.5, 32);
-        const glass = new THREE.Mesh(glassGeometry, this.materials.glass);
+        let glass;
+        if (video) {
+            glass = new WindowVideoCircle({
+                radius: 1.5,
+                videoPath: 'textures/videos/window_party.mp4',
+                blendWithColor: true,
+                tintColor: 0x236c21ff,
+                emissiveIntensity: 0.6
+            });
+        } else {
+            const glassGeometry = new THREE.CircleGeometry(1.5, 32);
+            glass = new THREE.Mesh(glassGeometry, this.materials.glass);
+        }
         windowGroup.add(glass);
 
         // Screws
@@ -385,10 +397,10 @@ class Submarine extends THREE.Object3D {
         const windowPositions = [{ x: -0.3, y: 0, z: 1.19, scale:0.2 }, { x: 0.8, y: 0, z: 1.15, scale:0.2 }, 
                                     { x: 1.9, y: 0, z: 1.11, scale:0.2 }, { x: 2.05, y: 1.35, z: 0.4, scale:0.1 }];
         for (const pos of windowPositions) {
-            const window = this.buildSmallWindow(pos.x, pos.y, pos.z, pos.scale);
+            const window = this.buildSmallWindow(pos.x, pos.y, pos.z, pos.scale, true);
             this.add(window);
 
-            const mirroredWindow = this.buildSmallWindow(pos.x, pos.y, -pos.z, pos.scale);
+            const mirroredWindow = this.buildSmallWindow(pos.x, pos.y, -pos.z, pos.scale, false);
             mirroredWindow.rotateY(Math.PI);
             this.add(mirroredWindow);
         }

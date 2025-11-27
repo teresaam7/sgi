@@ -46,7 +46,7 @@ class VideoTexture {
 
 
 class UnderwaterVideoSphere extends THREE.Object3D {
-  constructor({ radius = 15, videoPath = 'textures/ocean_video.mp4', opacity = 0.95, 
+  constructor({ radius = 15, videoPath = 'textures/ocean_underwater.mp4', opacity = 0.95, 
                                                 blendWithColor = true, tintColor = 0x001a33} = {}) {
     super();
     
@@ -91,5 +91,45 @@ class UnderwaterVideoSphere extends THREE.Object3D {
 }
 
 
+class WindowVideoCircle extends THREE.Object3D {
+  constructor({ radius = 1.5, videoPath = 'textures/videos/window_party.mp4',  
+                                blendWithColor = false, tintColor = 0x001a33} = {}) {
+    super();
+    this.videoTexture = new VideoTexture({ videoPath });
 
-export { VideoTexture, UnderwaterVideoSphere };
+    const windowGeometry = new THREE.CircleGeometry(radius, 32);
+    const materialConfig = {side: THREE.FrontSide};
+    
+    if (blendWithColor) {
+      materialConfig.map = this.videoTexture.getTexture();
+      materialConfig.color = new THREE.Color(tintColor);
+      materialConfig.combine = THREE.MultiplyOperation;
+    } else {
+      materialConfig.map = this.videoTexture.getTexture();
+    }
+    
+    const sphereMaterial = new THREE.MeshBasicMaterial(materialConfig);
+    this.mesh = new THREE.Mesh(windowGeometry, sphereMaterial);
+    this.add(this.mesh);
+    
+    this.radius = radius;
+  }
+  
+  play() {
+    this.videoTexture.play();
+  }
+  
+  pause() {
+    this.videoTexture.pause();
+  }
+  
+  dispose() {
+    this.videoTexture.dispose();
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+  }
+}
+
+
+
+export { VideoTexture, UnderwaterVideoSphere, WindowVideoCircle };
