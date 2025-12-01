@@ -43,7 +43,7 @@ class TerrainSegment extends THREE.Object3D {
     const mesh = new THREE.Mesh(geom, mat);
     mesh.rotation.x = -Math.PI / 2;
     mesh.receiveShadow = true;
-    mesh.castShadow = false;
+    mesh.castShadow = true;
     this.add(mesh);
   }
 }

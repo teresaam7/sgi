@@ -44,7 +44,7 @@ class MyContents  {
         }
 
         const mainLight = new THREE.DirectionalLight(0x2e567cff, 1.5);
-        mainLight.position.set(0, 20, 0);
+        mainLight.position.set(0, 25, 0);
         mainLight.castShadow = true;
         this.app.scene.add(mainLight);
 
