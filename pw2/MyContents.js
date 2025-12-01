@@ -43,7 +43,7 @@ class MyContents  {
             this.app.scene.add(this.axis)
         }
 
-        const pointLight = new THREE.PointLight( 0xffffff, 500, 0 );
+        const pointLight = new THREE.PointLight( 0x2e567cff, 500, 50);
         pointLight.position.set( 0, 20, 0 );
         this.app.scene.add( pointLight );
 

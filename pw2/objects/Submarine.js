@@ -394,13 +394,13 @@ class Submarine extends THREE.Object3D {
 
         this.buildBody();
 
-        const windowPositions = [{ x: -0.3, y: 0, z: 1.19, scale:0.2 }, { x: 0.8, y: 0, z: 1.15, scale:0.2 }, 
-                                    { x: 1.9, y: 0, z: 1.11, scale:0.2 }, { x: 2.05, y: 1.35, z: 0.4, scale:0.1 }];
+        const windowPositions = [{ x: -0.3, y: 0, z: 1.19, scale: 0.2, video: false }, { x: 0.8, y: 0, z: 1.15, scale: 0.2, video: true }, 
+                                    { x: 1.9, y: 0, z: 1.11, scale: 0.2, video: false }, { x: 2.05, y: 1.35, z: 0.4, scale: 0.1, video: false }];
         for (const pos of windowPositions) {
-            const window = this.buildSmallWindow(pos.x, pos.y, pos.z, pos.scale, true);
+            const window = this.buildSmallWindow(pos.x, pos.y, pos.z, pos.scale, pos.video);
             this.add(window);
 
-            const mirroredWindow = this.buildSmallWindow(pos.x, pos.y, -pos.z, pos.scale, false);
+            const mirroredWindow = this.buildSmallWindow(pos.x, pos.y, -pos.z, pos.scale, pos.video);
             mirroredWindow.rotateY(Math.PI);
             this.add(mirroredWindow);
         }
