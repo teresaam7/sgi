@@ -31,6 +31,7 @@ class Submarine extends THREE.Object3D {
         this.createSharedGeometries();
 
         this.buildSubmarine();
+        this.enableShadows();
     }
 
 
@@ -511,6 +512,15 @@ class Submarine extends THREE.Object3D {
         const movementThreshold = 0.001;
         return Math.abs(this.forwardSpeed) > movementThreshold || 
             Math.abs(this.verticalSpeed) > movementThreshold;
+    }
+
+    enableShadows() {
+        this.traverse((child) => {
+        if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+        }
+        });
     }
 
     dispose() {

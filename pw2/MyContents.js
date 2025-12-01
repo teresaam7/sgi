@@ -43,13 +43,10 @@ class MyContents  {
             this.app.scene.add(this.axis)
         }
 
-        const pointLight = new THREE.PointLight( 0x2e567cff, 500, 50);
-        pointLight.position.set( 0, 20, 0 );
-        this.app.scene.add( pointLight );
-
-        const sphereSize = 0.5;
-        const pointLightHelper = new THREE.PointLightHelper( pointLight, sphereSize );
-        this.app.scene.add( pointLightHelper );
+        const mainLight = new THREE.DirectionalLight(0x2e567cff, 1.5);
+        mainLight.position.set(0, 20, 0);
+        mainLight.castShadow = true;
+        this.app.scene.add(mainLight);
 
         const ambientLight = new THREE.AmbientLight( 0xffffff, 0.5 );  
         this.app.scene.add( ambientLight );
