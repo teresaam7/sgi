@@ -522,7 +522,7 @@ class Submarine extends THREE.Object3D {
     }
 
     update() {
-        this.warningLightTime += 0.05;
+        this.warningLightTime += 0.035;
         const flashIntensity = Math.abs(Math.sin(this.warningLightTime));
         if (this.warningLight && this.warningLight.material) {
             const intensity = 0.5 + flashIntensity * 2.5;
@@ -558,8 +558,8 @@ class Submarine extends THREE.Object3D {
         
         this.spotlight.angle = Math.PI / 3;
         this.spotlight.penumbra = 0.5;
-        this.spotlight.decay = 1;
-        this.spotlight.distance = 20;
+        this.spotlight.decay = 3;
+        this.spotlight.distance = 10;
         
         this.spotlight.castShadow = true;
         this.spotlight.shadow.mapSize.width = 1024;
