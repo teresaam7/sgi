@@ -43,20 +43,28 @@ class MyContents  {
             this.app.scene.add(this.axis)
         }
 
-        const pointLight = new THREE.PointLight( 0xffffff, 500, 0 );
-        pointLight.position.set( 0, 20, 0 );
-        this.app.scene.add( pointLight );
+        const mainLight = new THREE.DirectionalLight(0x2e567cff, 1.5);
+        mainLight.position.set(0, 15, 0);
+        mainLight.castShadow = true;
+        mainLight.shadow.mapSize.width = 1024;
+        mainLight.shadow.mapSize.height = 1024;
+        mainLight.shadow.camera.left = -15;
+        mainLight.shadow.camera.right = 15;
+        mainLight.shadow.camera.top = 15;
+        mainLight.shadow.camera.bottom = -15;
+        mainLight.shadow.camera.near = 1;
+        mainLight.shadow.camera.far = 16;
+        this.app.scene.add(mainLight);
 
-        const sphereSize = 0.5;
-        const pointLightHelper = new THREE.PointLightHelper( pointLight, sphereSize );
-        this.app.scene.add( pointLightHelper );
+        const helper = new THREE.CameraHelper(mainLight.shadow.camera);
+        this.app.scene.add(helper);
 
         const ambientLight = new THREE.AmbientLight( 0xffffff, 0.5 );  
         this.app.scene.add( ambientLight );
 
         const sphereRadius = 15;
         this.underwaterSphere = new UnderwaterVideoSphere({
-            raius: 15,
+            raius: sphereRadius,
             videoPath: 'textures/videos/ocean_underwater.mp4',
             opacity: 1.0,
             blendWithColor: true,

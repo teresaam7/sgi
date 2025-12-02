@@ -133,6 +133,7 @@ class Coral extends THREE.Object3D {
         this.materials = {};
         this.createMaterials();
         this.buildCoral();
+        this.enableShadows();
     }
 
     createMaterials() {
@@ -390,6 +391,16 @@ class Coral extends THREE.Object3D {
 
         this.coralMesh.geometry.attributes.position.needsUpdate = true;
         this.coralMesh.geometry.computeVertexNormals();
+    }
+
+
+    enableShadows() {
+        this.traverse((child) => {
+        if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+        }
+        });
     }
 }
 
