@@ -19,7 +19,9 @@ class Submarine extends THREE.Object3D {
         this.acceleration = 0.003;
         this.friction = 0.98;
         this.turnSpeed = 0.02;
+
         this.warningLightTime = 0;
+        this.warningLightSpeed = 0.035;
 
         // Controles
         this.keys = {};
@@ -522,7 +524,7 @@ class Submarine extends THREE.Object3D {
     }
 
     update() {
-        this.warningLightTime += 0.035;
+        this.warningLightTime += this.warningLightSpeed;
         const flashIntensity = Math.abs(Math.sin(this.warningLightTime));
         if (this.warningLight && this.warningLight.material) {
             const intensity = 0.5 + flashIntensity * 2.5;
