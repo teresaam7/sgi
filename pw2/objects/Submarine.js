@@ -19,6 +19,7 @@ class Submarine extends THREE.Object3D {
         this.acceleration = 0.003;
         this.friction = 0.98;
         this.turnSpeed = 0.02;
+        this.warningLightTime = 0;
 
         // Controles
         this.keys = {};
@@ -353,6 +354,25 @@ class Submarine extends THREE.Object3D {
         periscopeGroup.add(window);
         
         periscopeGroup.position.set(2.05, 1.8, 0);
+
+
+        // Blinking light
+        const warningLightGeometry = new THREE.SphereGeometry(0.08, 16, 16);
+        const warningLightMaterial = new THREE.MeshStandardMaterial({
+            color: 0xff0000,
+            emissive: 0xff0000,
+            emissiveIntensity: 2,
+            metalness: 0.3,
+            roughness: 0.2
+        });
+        this.warningLight = new THREE.Mesh(warningLightGeometry, warningLightMaterial);
+        this.warningLight.position.set(0.3, 0.65, 0);
+        periscopeGroup.add(this.warningLight);
+
+        this.warningPointLight = new THREE.PointLight(0xff0000, 8, 3);
+        this.warningPointLight.position.set(0.3, 0.65, 0);
+        periscopeGroup.add(this.warningPointLight);
+
         this.add(periscopeGroup);
     }
 
@@ -437,7 +457,7 @@ class Submarine extends THREE.Object3D {
         this.keys[event.code] = false;
     }
 
-    update() {
+    updateMovement() {
         if (this.keys['KeyW']) {
             this.forwardSpeed = Math.min(this.forwardSpeed + this.acceleration, this.maxForwardSpeed);
         }
@@ -498,6 +518,19 @@ class Submarine extends THREE.Object3D {
 
             this.camera.rotation.y = this.horizontalAngle;
             this.camera.rotateY(-Math.PI / 2);
+        }
+    }
+
+    update() {
+        this.warningLightTime += 0.05;
+        const flashIntensity = Math.abs(Math.sin(this.warningLightTime));
+        if (this.warningLight && this.warningLight.material) {
+            const intensity = 0.5 + flashIntensity * 2.5;
+            this.warningLight.material.emissiveIntensity = intensity;
+            this.warningLight.material.color.setRGB(1, flashIntensity * 0.5, flashIntensity * 0.5);
+        }
+        if (this.warningPointLight) {
+            this.warningPointLight.intensity = flashIntensity * 20;
         }
     }
 

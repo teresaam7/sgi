@@ -455,8 +455,11 @@ class MyContents  {
             }
         }
 
-        if (this.app.activeCameraName == 'Submarine View' && this.submarine) {
-            this.submarine.update();
+        if (this.submarine) {
+            this.submarine.update(); 
+            if (this.app.activeCameraName == 'Submarine View') {
+                this.submarine.updateMovement(); 
+            }
         }
 
         if (this.world && this.submarine) {
