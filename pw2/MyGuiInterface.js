@@ -59,6 +59,49 @@ class MyGuiInterface  {
             'Left Aquarium View', 'Right Aquarium View', 'Front Aquarium View', 'Back Aquarium View'] ).name("Active camera");
         cameraFolder.open();
 
+        // Submarine lights folder
+        const lightsFolder = this.datgui.addFolder('Submarine Lights');
+
+        const lightsData = {
+            frontLightColor: '#ffdd88',
+            frontLightIntensity: 5,
+            frontLightDecay: 2.5,
+            frontLightDistance: 12,
+            warningLightSpeed: 0.1
+        };
+
+        lightsFolder.addColor(lightsData, 'frontLightColor').name('Front Light Color').onChange((value) => {
+            if (this.contents.submarine && this.contents.submarine.spotlight) {
+                this.contents.submarine.spotlight.color.setStyle(value);
+            }
+        });
+
+        lightsFolder.add(lightsData, 'frontLightIntensity', 0, 20).name('Front Light Intensity').onChange((value) => {
+            if (this.contents.submarine && this.contents.submarine.spotlight) {
+                this.contents.submarine.spotlight.intensity = value;
+            }
+        });
+
+        lightsFolder.add(lightsData, 'frontLightDecay', 0.5, 5).name('Front Light Decay').onChange((value) => {
+            if (this.contents.submarine && this.contents.submarine.spotlight) {
+                this.contents.submarine.spotlight.decay = value;
+            }
+        });
+
+        lightsFolder.add(lightsData, 'frontLightDistance', 5, 25).name('Front Light Distance').onChange((value) => {
+            if (this.contents.submarine && this.contents.submarine.spotlight) {
+                this.contents.submarine.spotlight.distance = value;
+            }
+        });
+
+        lightsFolder.add(lightsData, 'warningLightSpeed', 0.01, 0.3).name('Warning Light Speed').onChange((value) => {
+            if (this.contents.submarine) {
+                this.contents.submarine.warningLightSpeed = value;
+            }
+        });
+
+        lightsFolder.open();
+
 
         // flock params
         const flockingFolder = this.datgui.addFolder('Fish School Behavior');
