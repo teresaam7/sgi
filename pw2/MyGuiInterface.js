@@ -114,8 +114,8 @@ class MyGuiInterface  {
             boundaryWeight: 1.5,
             separationDistance: 1.2,
             neighborDistance: 3.0,
-            maxSpeed: 0.15,
-            maxForce: 0.01,
+            maxSpeed: 0.05,
+            maxForce: 0.005,
             dangerRadius: 5.0
         };
         
