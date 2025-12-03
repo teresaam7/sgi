@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { WindowVideoCircle} from './VideoTexture.js';
+import { ShieldEffect } from './ShieldEffect.js';
 
 class Submarine extends THREE.Object3D {
     constructor(camera) {
@@ -35,6 +36,7 @@ class Submarine extends THREE.Object3D {
 
         this.buildSubmarine();
         this.createFrontSpotlight();
+        this.createShieldEffect();
         this.enableShadows();
     }
 
@@ -439,6 +441,67 @@ class Submarine extends THREE.Object3D {
         this.position.set(0.8, 0.98, -0.6);
     }
 
+    // Shield Effect Methods
+    createShieldEffect() {
+        this.shield = new ShieldEffect({
+            radius: 2.5,
+            color: 0x00ffff,
+            intensity: 1.5,
+            opacity: 0.4,
+            pulseSpeed: 1.0
+        });
+        
+        // Position shield to center on submarine
+        this.shield.position.set(0.5, 0, 0);
+        this.add(this.shield);
+    }
+
+    toggleShield() {
+        if (this.shield) {
+            this.shield.toggle();
+        }
+    }
+
+    activateShield() {
+        if (this.shield) {
+            this.shield.activate();
+        }
+    }
+
+    deactivateShield() {
+        if (this.shield) {
+            this.shield.deactivate();
+        }
+    }
+
+    isShieldActive() {
+        return this.shield && this.shield.isActive;
+    }
+
+    setShieldColor(color) {
+        if (this.shield) {
+            this.shield.setColor(color);
+        }
+    }
+
+    setShieldIntensity(value) {
+        if (this.shield) {
+            this.shield.setIntensity(value);
+        }
+    }
+
+    setShieldOpacity(value) {
+        if (this.shield) {
+            this.shield.setOpacity(value);
+        }
+    }
+
+    setShieldPulseSpeed(value) {
+        if (this.shield) {
+            this.shield.setPulseSpeed(value);
+        }
+    }
+
 
     // Controls
     connectControls() {
@@ -523,7 +586,7 @@ class Submarine extends THREE.Object3D {
         }
     }
 
-    update() {
+    update(deltaTime = 0.016) {
         this.warningLightTime += this.warningLightSpeed;
         const flashIntensity = Math.abs(Math.sin(this.warningLightTime));
         if (this.warningLight && this.warningLight.material) {
@@ -533,6 +596,11 @@ class Submarine extends THREE.Object3D {
         }
         if (this.warningPointLight) {
             this.warningPointLight.intensity = flashIntensity * 20;
+        }
+        
+        // Update shield effect
+        if (this.shield) {
+            this.shield.update(deltaTime);
         }
     }
 

@@ -130,6 +130,54 @@ class MyGuiInterface  {
         lightsFolder.open();
 
 
+        // Shield controls folder
+        const shieldFolder = this.datgui.addFolder('Shield Effect');
+
+        const shieldData = {
+            enabled: false,
+            color: '#00ffff',
+            intensity: 1.5,
+            opacity: 0.4,
+            pulseSpeed: 1.0
+        };
+
+        shieldFolder.add(shieldData, 'enabled').name('Activate Shield').onChange((value) => {
+            if (this.contents.submarine) {
+                if (value) {
+                    this.contents.submarine.activateShield();
+                } else {
+                    this.contents.submarine.deactivateShield();
+                }
+            }
+        });
+
+        shieldFolder.addColor(shieldData, 'color').name('Shield Color').onChange((value) => {
+            if (this.contents.submarine) {
+                this.contents.submarine.setShieldColor(value);
+            }
+        });
+
+        shieldFolder.add(shieldData, 'intensity', 0, 5).name('Intensity').onChange((value) => {
+            if (this.contents.submarine) {
+                this.contents.submarine.setShieldIntensity(value);
+            }
+        });
+
+        shieldFolder.add(shieldData, 'opacity', 0, 1).name('Opacity').onChange((value) => {
+            if (this.contents.submarine) {
+                this.contents.submarine.setShieldOpacity(value);
+            }
+        });
+
+        shieldFolder.add(shieldData, 'pulseSpeed', 0, 3).name('Pulse Speed').onChange((value) => {
+            if (this.contents.submarine) {
+                this.contents.submarine.setShieldPulseSpeed(value);
+            }
+        });
+
+        shieldFolder.open();
+
+
         // flock params
         const flockingFolder = this.datgui.addFolder('Fish School Behavior');
         

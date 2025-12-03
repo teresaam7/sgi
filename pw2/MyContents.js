@@ -444,7 +444,8 @@ class MyContents  {
         }
 
         if (this.submarine) {
-            this.submarine.update(); 
+            // IMPORTANTE: Passar o deltaTime para o update do submarino
+            this.submarine.update(deltaTime); 
             if (this.app.activeCameraName == 'Submarine View') {
                 this.submarine.updateMovement(); 
             }
