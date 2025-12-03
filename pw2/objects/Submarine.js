@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { WindowVideoCircle} from '../VideoTexture.js';
+import { WindowVideoCircle} from './VideoTexture.js';
 
 class Submarine extends THREE.Object3D {
     constructor(camera) {

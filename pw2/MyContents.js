@@ -4,7 +4,6 @@ import { UnderwaterWorld } from './objects/UnderwaterWorld.js';
 import { Submarine } from './objects/Submarine.js';
 import { BVHManager } from './objects/BVHManager.js';
 import { PickingManager } from './objects/PickingManager.js';
-import { UnderwaterVideoSphere} from './VideoTexture.js';
 
 /**
  *  This class contains the contents of out application
@@ -21,12 +20,12 @@ class MyContents  {
         
         this.world = null
         this.submarine = null;
-        this.underwaterSphere = null;
         
         this.clock = new THREE.Clock();
         
         // BVH Manager
         this.bvhManager = new BVHManager(this.app.scene);
+        this.bvhManager.setEnabled(true);
         this.bvhEnabled = false;
         this.bvhVisualize = false;
         this.bvhVisualizeStructure = false;
@@ -62,21 +61,10 @@ class MyContents  {
         const ambientLight = new THREE.AmbientLight( 0xffffff, 0.5 );  
         this.app.scene.add( ambientLight );
 
-        const sphereRadius = 15;
-        this.underwaterSphere = new UnderwaterVideoSphere({
-            raius: sphereRadius,
-            videoPath: 'textures/videos/ocean_underwater.mp4',
-            opacity: 1.0,
-            blendWithColor: true,
-            tintColor: 0x023569ff,
-            emissiveIntensity: 0.6
-        });
-        this.app.scene.add(this.underwaterSphere);
-
-        this.app.scene.fog = new THREE.Fog(0x003d5c, 10, 25);
-        
+        const sphereRadius = 15;    
         const oceanFloorSize = sphereRadius * 2; 
         const maxSpread = oceanFloorSize * 0.7; 
+        this.app.scene.fog = new THREE.Fog(0x003d5c, 10, 25);
         
         if (!this.world) {
             this.world = new UnderwaterWorld({
@@ -95,7 +83,7 @@ class MyContents  {
                 oceanFloorShininess: this.planeShininess,
                 enableFishSchool: true,
                 schoolNum: 2,
-                bvhManager: this.bvhManager ,
+                bvhManager: this.bvhManager,
                 renderer: this.app.renderer
             });
             this.app.scene.add(this.world);

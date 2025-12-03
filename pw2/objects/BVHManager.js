@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { MeshBVH, acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
@@ -14,15 +13,17 @@ class BVHManager {
         this.submarineBVH = null;
         this.fishBVHs = [];
         this.boidBVHs = [];
+        this.staticColliders = new Map(); 
         
         this.visualizeBounds = false;
         this.visualizeBVHStructure = false;
         this.boundingBoxHelpers = new Map();
         this.bvhVisualizers = new Map();
         this.bvhDepth = 10;
-        this.maxBoxes = 5000; 
+        this.maxBoxes = 5000;
         
-        this.mergeGeometries = mergeGeometries;
+        this.raycaster = new THREE.Raycaster();
+        this.raycaster.firstHitOnly = true;
     }
 
     setEnabled(enabled) {
@@ -32,22 +33,14 @@ class BVHManager {
 
     setVisualization(enabled) {
         this.visualizeBounds = enabled;
-        
-        if (enabled) {
-            this.createAllHelpers();
-        } else {
-            this.removeAllHelpers();
-        }
+        if (enabled) this.createAllHelpers();
+        else this.removeAllHelpers();
     }
 
     setBVHStructureVisualization(enabled) {
         this.visualizeBVHStructure = enabled;
-        
-        if (enabled) {
-            this.createAllBVHVisualizers();
-        } else {
-            this.removeAllBVHVisualizers();
-        }
+        if (enabled) this.createAllBVHVisualizers();
+        else this.removeAllBVHVisualizers();
     }
 
     setBVHDepth(depth) {
@@ -68,18 +61,13 @@ class BVHManager {
     }
 
     ensureIndexedGeometry(geometry) {
-        if (!geometry || !geometry.isBufferGeometry) {
+        if (!geometry?.isBufferGeometry) {
             console.warn('Invalid geometry provided');
             return null;
         }
 
         const indexedGeometry = geometry.clone();
-
-        if (indexedGeometry.index) {
-            return indexedGeometry;
-        }
-
-        console.log('Creating index for non-indexed geometry...');
+        if (indexedGeometry.index) return indexedGeometry;
 
         const position = indexedGeometry.attributes.position;
         if (!position) {
@@ -87,12 +75,15 @@ class BVHManager {
             return null;
         }
 
-        const indices = [];
-        for (let i = 0; i < position.count; i++) {
-            indices.push(i);
+        if (indexedGeometry.mergeVertices) {
+            indexedGeometry.mergeVertices();
+        } else {
+            const indices = [];
+            for (let i = 0; i < position.count; i++) {
+                indices.push(i);
+            }
+            indexedGeometry.setIndex(indices);
         }
-
-        indexedGeometry.setIndex(indices);
         
         if (!indexedGeometry.attributes.normal) {
             indexedGeometry.computeVertexNormals();
@@ -116,7 +107,7 @@ class BVHManager {
             const indexedGeometry = this.ensureIndexedGeometry(geometry);
             if (indexedGeometry) {
                 indexedGeometry.computeBoundsTree({ maxDepth: this.bvhDepth, verbose: false });
-                data.geometry = data.bvh = indexedGeometry;
+                data.geometry = indexedGeometry;
                 data.bvh = indexedGeometry.boundsTree;
                 data.mesh = new THREE.Mesh(indexedGeometry, new THREE.MeshBasicMaterial({ visible: false }));
                 data.mesh.matrixWorld.copy(entity.matrixWorld);
@@ -222,7 +213,14 @@ class BVHManager {
     createBVHBox(box, depth, group, worldMatrix, colorOffset = 0) {
         const worldBox = box.clone();
         worldBox.applyMatrix4(worldMatrix);
-        const helper = new THREE.Box3Helper(worldBox, new THREE.Color().setHSL(((depth / this.bvhDepth) + colorOffset * 0.1) % 1.0, 1.0, 0.5));
+        const helper = new THREE.Box3Helper(
+            worldBox, 
+            new THREE.Color().setHSL(
+                ((depth / this.bvhDepth) + colorOffset * 0.1) % 1.0, 
+                1.0, 
+                0.5
+            )
+        );
         helper.material.transparent = true;
         helper.material.opacity = 0.08 + (depth / this.bvhDepth) * 0.27;
         helper.material.depthTest = true;
@@ -233,7 +231,7 @@ class BVHManager {
     updateAllBVHVisualizers() {
         for (const [entity, visualizer] of this.bvhVisualizers) {
             const data = this.entities.get(entity);
-            if (data) {
+            if (data && entity.matrixWorldNeedsUpdate) {
                 this.removeBVHVisualizer(entity);
                 this.createBVHVisualizer(entity, data);
             }
@@ -249,7 +247,8 @@ class BVHManager {
         else if (data.type === 'boid') this.boidBVHs.splice(this.boidBVHs.indexOf(data), 1);
 
         if (data.geometry?.boundsTree) data.geometry.disposeBoundsTree();
-        data.childBVHs?.forEach(childData => childData.geometry?.boundsTree && childData.geometry.disposeBoundsTree());
+        data.childBVHs?.forEach(childData => 
+            childData.geometry?.boundsTree && childData.geometry.disposeBoundsTree());
         if (data.mesh?.material) data.mesh.material.dispose();
 
         this.removeHelper(entity);
@@ -261,20 +260,16 @@ class BVHManager {
         const data = this.entities.get(entity);
         if (!data) return;
 
-        if (!entity.matrixWorldNeedsUpdate) {
-            entity.updateMatrixWorld(true);
-        }
+        entity.updateMatrixWorld(true);
 
         data.boundingBox.setFromObject(entity);
         data.boundingBox.getBoundingSphere(data.boundingSphere);
         
         if (data.mesh) {
-            data.mesh.updateMatrixWorld(true);
             data.mesh.matrixWorld.copy(entity.matrixWorld);
         }
         
         data.childBVHs?.forEach(childData => {
-            childData.mesh.updateMatrixWorld(true);
             childData.worldMatrix.copy(childData.mesh.matrixWorld);
         });
         
@@ -282,8 +277,7 @@ class BVHManager {
     }
 
     createHelper(entity, data) {
-        this.removeHelper(entity);
-
+        this.removeHelper(entity);        
         const helper = new THREE.Box3Helper(data.boundingBox, 0x00ff00);
         this.scene.add(helper);
         this.boundingBoxHelpers.set(entity, helper);
@@ -291,9 +285,7 @@ class BVHManager {
 
     updateHelper(entity, data) {
         const helper = this.boundingBoxHelpers.get(entity);
-        if (helper) {
-            helper.box.copy(data.boundingBox);
-        }
+        if (helper) helper.box.copy(data.boundingBox);
     }
 
     removeHelper(entity) {
@@ -337,7 +329,7 @@ class BVHManager {
     }
 
     updateAllBounds() {
-        for (const [entity, data] of this.entities) {
+        for (const entity of this.entities.keys()) {
             this.updateBounds(entity);
         }
     }
@@ -362,8 +354,7 @@ class BVHManager {
             if (distSq < totalRadius * totalRadius) {
                 let closestDistance = Infinity;
                 
-                // Usar BVH único
-                if (data.mesh && data.mesh.geometry && data.mesh.geometry.boundsTree) {
+                if (data.mesh?.geometry?.boundsTree) {
                     const invMat = new THREE.Matrix4().copy(data.mesh.matrixWorld).invert();
                     const localSphere = sphere.clone().applyMatrix4(invMat);
                     
@@ -377,8 +368,7 @@ class BVHManager {
                             return 0;
                         }
                     });
-                }
-                else if (data.childBVHs && data.childBVHs.length > 0) {
+                } else if (data.childBVHs?.length > 0) {
                     data.childBVHs.forEach((childData) => {
                         if (childData.bvh) {
                             const invMat = new THREE.Matrix4().copy(childData.worldMatrix).invert();
@@ -396,8 +386,7 @@ class BVHManager {
                             });
                         }
                     });
-                }
-                else {
+                } else {
                     const closestPoint = new THREE.Vector3();
                     data.boundingBox.clampPoint(position, closestPoint);
                     closestDistance = position.distanceTo(closestPoint);
@@ -450,6 +439,221 @@ class BVHManager {
         }
     }
 
+
+    registerStaticCollider(name, mesh, options = {}) {
+        if (!mesh || !mesh.geometry) {
+            console.warn(`Invalid mesh for collider: ${name}`);
+            return;
+        }
+
+        const geometry = this.ensureIndexedGeometry(mesh.geometry);
+        if (!geometry) return;
+
+        if (!geometry.boundsTree) {
+            console.log(`Building BVH for ${name}...`);
+            geometry.computeBoundsTree({ 
+                maxDepth: this.bvhDepth, 
+                verbose: false 
+            });
+        }
+
+        const collider = {
+            name,
+            mesh,
+            geometry,
+            bvh: geometry.boundsTree,
+            inverted: options.inverted || false,
+            avoidanceDistance: options.avoidanceDistance || 2.0,
+            boundingBox: new THREE.Box3().setFromObject(mesh),
+            boundingSphere: new THREE.Sphere()
+        };
+
+        collider.boundingBox.getBoundingSphere(collider.boundingSphere);
+
+        this.staticColliders.set(name, collider);
+
+        if (this.visualizeBVHStructure) {
+            this.createStaticColliderVisualizer(name, collider);
+        }
+    }
+
+    unregisterStaticCollider(name) {
+        const collider = this.staticColliders.get(name);
+        if (collider) {
+            if (collider.geometry.boundsTree) {
+                collider.geometry.disposeBoundsTree();
+            }
+            this.removeStaticColliderVisualizer(name);
+            this.staticColliders.delete(name);
+        }
+    }
+
+
+    checkEnvironmentCollision(entity, avoidanceDistance = 2.0) {
+        if (!this.bvhEnabled) return null;
+
+        const position = entity.position;
+        const velocity = entity.userData.velocity || new THREE.Vector3(0, 0, 1);
+        
+        let closestCollision = null;
+        let minDistance = Infinity;
+
+        for (const [name, collider] of this.staticColliders) {
+            const distToBounds = position.distanceTo(collider.boundingSphere.center);
+            const maxCheckDist = collider.boundingSphere.radius + avoidanceDistance;
+            
+            if (distToBounds > maxCheckDist) continue;
+
+            const collision = this.findClosestPointOnMesh(
+                position,
+                velocity,
+                collider,
+                avoidanceDistance
+            );
+
+            if (collision && collision.distance < minDistance) {
+                minDistance = collision.distance;
+                closestCollision = {
+                    ...collision,
+                    colliderName: name,
+                    urgency: 1.0 - (collision.distance / avoidanceDistance)
+                };
+            }
+        }
+
+        return closestCollision;
+    }
+
+    findClosestPointOnMesh(position, velocity, collider, maxDistance) {
+        const mesh = collider.mesh;
+        const bvh = collider.bvh;
+        
+        if (!bvh) return null;
+
+        const invMatrix = new THREE.Matrix4().copy(mesh.matrixWorld).invert();
+        const localPos = position.clone().applyMatrix4(invMatrix);
+
+        let closestDistance = Infinity;
+        let closestPoint = null;
+        let closestNormal = null;
+        let closestFaceIndex = null;
+
+        bvh.shapecast({
+            intersectsBounds: (box) => {
+                const dist = box.distanceToPoint(localPos);
+                if (dist > closestDistance) return false;
+                if (dist > maxDistance) return false;
+                return true;
+            },
+
+            intersectsTriangle: (triangle, triangleIndex, contained, depth) => {
+                const point = new THREE.Vector3();
+                triangle.closestPointToPoint(localPos, point);
+                
+                const dist = localPos.distanceTo(point);
+                
+                if (dist < closestDistance) {
+                    closestDistance = dist;
+                    closestPoint = point.clone();
+                    closestNormal = triangle.getNormal(new THREE.Vector3());
+                    closestFaceIndex = triangleIndex;
+                }
+
+                return false;
+            }
+        });
+
+        if (closestPoint) {
+            const worldPoint = closestPoint.applyMatrix4(mesh.matrixWorld);
+            const worldNormal = closestNormal
+                .transformDirection(mesh.matrixWorld)
+                .normalize();
+
+            if (collider.inverted) {
+                worldNormal.negate();
+            }
+
+            const actualDistance = position.distanceTo(worldPoint);
+            if (actualDistance < maxDistance) {
+                const suggestedPos = worldPoint.clone()
+                    .add(worldNormal.multiplyScalar(maxDistance));
+
+                return {
+                    type: 'mesh',
+                    point: worldPoint,
+                    normal: worldNormal,
+                    distance: actualDistance,
+                    avoidDirection: worldNormal.clone(),
+                    suggestedPosition: suggestedPos,
+                    faceIndex: closestFaceIndex
+                };
+            }
+        }
+
+        return null;
+    }
+
+
+    applyAvoidanceForce(velocity, collision, strength = 0.5) {
+        if (!collision) return velocity;
+        
+        const urgency = Math.min(collision.urgency || 0, 1.0);
+        const avoidForce = collision.avoidDirection
+            .clone()
+            .multiplyScalar(urgency * strength);
+        
+        const newVelocity = velocity.clone()
+            .add(avoidForce)
+            .normalize()
+            .multiplyScalar(velocity.length());
+        
+        return newVelocity;
+    }
+
+
+    createStaticColliderVisualizer(name, collider) {
+        this.removeStaticColliderVisualizer(name);
+        
+        const group = new THREE.Group();
+        group.name = `StaticCollider_${name}`;
+        
+        if (collider.bvh) {
+            const bounds = this.traverseBVH(
+                collider.bvh, 
+                collider.mesh, 
+                this.bvhDepth
+            ).slice(0, this.maxBoxes);
+            
+            bounds.forEach(({ box, depth }) => {
+                const worldBox = box.clone();
+                worldBox.applyMatrix4(collider.mesh.matrixWorld);
+                
+                const color = collider.inverted ? 0xff0000 : 0x00ff00;
+                const helper = new THREE.Box3Helper(worldBox, color);
+                helper.material.transparent = true;
+                helper.material.opacity = 0.05 + (depth / this.bvhDepth) * 0.15;
+                group.add(helper);
+            });
+        }
+        
+        if (group.children.length > 0) {
+            this.scene.add(group);
+            this.bvhVisualizers.set(`static_${name}`, group);
+        }
+    }
+
+    removeStaticColliderVisualizer(name) {
+        const visualizer = this.bvhVisualizers.get(`static_${name}`);
+        if (visualizer) {
+            visualizer.traverse(child => {
+                if (child.geometry) child.geometry.dispose();
+                if (child.material) child.material.dispose();
+            });
+            this.scene.remove(visualizer);
+            this.bvhVisualizers.delete(`static_${name}`);
+        }
+    }
+
     getEntitiesByType(type) {
         const results = [];
         for (const [entity, data] of this.entities) {
@@ -466,7 +670,8 @@ class BVHManager {
         
         for (const [entity, data] of this.entities) {
             if (data.geometry?.boundsTree) data.geometry.disposeBoundsTree();
-            data.childBVHs?.forEach(childData => childData.geometry?.boundsTree && childData.geometry.disposeBoundsTree());
+            data.childBVHs?.forEach(childData => 
+                childData.geometry?.boundsTree && childData.geometry.disposeBoundsTree());
             if (data.mesh?.material) data.mesh.material.dispose();
         }
 
@@ -485,7 +690,8 @@ class BVHManager {
             totalEntities: this.entities.size,
             submarine: this.submarineBVH ? 1 : 0,
             fish: this.fishBVHs.length,
-            boids: this.boidBVHs.length
+            boids: this.boidBVHs.length,
+            worldBounds: this.worldBounds
         };
     }
 }
