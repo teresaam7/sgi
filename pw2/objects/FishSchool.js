@@ -262,22 +262,49 @@ class Boid {
         }
         return steer;
     }
+
+    avoidEnvironment(bvhManager, avoidanceDistance = 2.0) {
+        if (!bvhManager || !bvhManager.bvhEnabled) return new THREE.Vector3();
+        
+        const collision = bvhManager.checkEnvironmentCollision(
+            this.lod, 
+            avoidanceDistance
+        );
+        
+        if (!collision) return new THREE.Vector3();
+        
+        // Create repulsion force greater than rules of boid
+        const avoidForce = collision.avoidDirection
+            .clone()
+            .multiplyScalar(collision.urgency * this.maxForce * 5.0);
+        
+        //If too close, push back
+        if (collision.urgency > 0.95) {
+            const pushAmount = (1.0 - collision.urgency) * 0.05;
+            this.position.add(collision.avoidDirection.clone().multiplyScalar(pushAmount));
+        }
+        
+        return avoidForce;
+    }
     
     flock(boids, center, radius, schoolParams, bvhManager) {
         const separation = this.separate(boids, schoolParams.separationDistance, bvhManager);
         const alignment = this.align(boids, schoolParams.neighborDistance, bvhManager);
         const cohesion = this.cohesion(boids, schoolParams.neighborDistance, bvhManager);
         const boundary = this.boundaries(center, radius);
+        const environment = this.avoidEnvironment(bvhManager, 0.8);
         
         separation.multiplyScalar(schoolParams.separationWeight);  
         alignment.multiplyScalar(schoolParams.alignmentWeight);   
         cohesion.multiplyScalar(schoolParams.cohesionWeight);    
         boundary.multiplyScalar(schoolParams.boundaryWeight);
+        environment.multiplyScalar(4.0);
         
         this.acceleration.add(separation);
         this.acceleration.add(alignment);
         this.acceleration.add(cohesion);
         this.acceleration.add(boundary);
+        this.acceleration.add(environment);
     }
     
     setSelected(selected) {

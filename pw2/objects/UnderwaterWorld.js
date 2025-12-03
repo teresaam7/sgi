@@ -12,6 +12,7 @@ import { FishSchool } from './FishSchool.js';
 import { Axolotl } from './Axolotl.js';
 import { AvoidanceBehavior } from './AvoidanceBehavior.js';
 import { OceanFloor } from './OceanFloor.js';
+import { UnderwaterVideoSphere} from './VideoTexture.js';
 
 class UnderwaterWorld extends THREE.Object3D {
     constructor({
@@ -36,14 +37,18 @@ class UnderwaterWorld extends THREE.Object3D {
         // Fish school
         enableFishSchool = true,
         schoolNum = 2,
-        renderer = null 
+
+        bvhManager = null,
+        renderer = null
     } = {}) {
         super();
 
         this.spread = spread;
         this.plane_size = plane_size;
         this.sphereRadius = sphereRadius;
-        this.maxHeight = sphereRadius * 0.8; 
+        this.maxHeight = sphereRadius * 0.8;
+
+        this.bvhManager = bvhManager;
 
         this.oceanFloor = new OceanFloor({
             radius: plane_size / 2, 
@@ -56,6 +61,27 @@ class UnderwaterWorld extends THREE.Object3D {
             renderer: renderer
         });
         this.add(this.oceanFloor);
+
+        bvhManager.registerStaticCollider('terrain', this.oceanFloor.mesh, {
+            avoidanceDistance: 0.2,
+            inverted: false
+        });
+        
+
+        this.underwaterSphere = new UnderwaterVideoSphere({
+            raius: sphereRadius,
+            videoPath: 'textures/videos/ocean_underwater.mp4',
+            opacity: 1.0,
+            blendWithColor: true,
+            tintColor: 0x023569ff,
+            emissiveIntensity: 0.6
+        });
+        this.add(this.underwaterSphere);
+
+        bvhManager.registerStaticCollider('sphere', this.underwaterSphere.mesh, {
+            avoidanceDistance: 0.2,
+            inverted: true
+        });
 
         this.terrainGroup = new THREE.Group();
         this.terrainGroup.name = 'TerrainGroup';
@@ -176,7 +202,7 @@ class UnderwaterWorld extends THREE.Object3D {
                         2.0 + Math.random() * (this.maxHeight - 4.0),
                         (Math.random() - 0.5) * spread * 0.5
                     );
-                    const schoolRadius = 2 + Math.random() * 3;
+                    const schoolRadius = 5 + Math.random() * 3;
 
                     const fishSchool = new FishSchool({
                         fishCount: schoolSize,
@@ -184,6 +210,7 @@ class UnderwaterWorld extends THREE.Object3D {
                         center: schoolCenter,
                         radius: schoolRadius
                     });
+                    fishSchool.setBVHManager(bvhManager);
                     this.schoolGroup.add(fishSchool);
                     this.fishSchools.push(fishSchool);
                 }
@@ -362,6 +389,20 @@ class UnderwaterWorld extends THREE.Object3D {
         }
         
         // Update fish schools
+        if (this.bvhManager && this.fishSchools) {  // Register/update boids on BHV
+            this.fishSchools.forEach(school => {
+                school.boids.forEach(boid => {
+                    // Registar se ainda não estiver
+                    if (!this.bvhManager.entities.has(boid.lod)) {
+                        this.bvhManager.register(boid.lod, 'boid');
+                    } else {
+                        // Atualizar bounds
+                        this.bvhManager.updateBounds(boid.lod);
+                    }
+                });
+            });
+        }
+
         if (this.fishSchools && this.fishSchools.length > 0) {
             const dangers = this.dangerousEntities || [];
             
