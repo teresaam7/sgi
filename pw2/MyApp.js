@@ -1,10 +1,13 @@
-
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { MyContents } from './MyContents.js';
 import { MyGuiInterface } from './MyGuiInterface.js';
 import Stats from 'three/addons/libs/stats.module.js'
 import { MoveCamera } from './MoveCamera.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 /**
  * This class contains the application object
@@ -30,6 +33,12 @@ class MyApp  {
         this.gui = null
         this.axis = null
         this.contents == null
+        
+        // Post-processing
+        this.composer = null
+        this.bokehPass = null
+        this.outputPass = null
+        this.usePostProcessing = false
     }
     /**
      * initializes the application
@@ -56,12 +65,14 @@ class MyApp  {
 
         this.initCameras();
         this.setActiveCamera('Free Fly');
+        
+        this.initPostProcessing();
 
         // Append Renderer to DOM
         document.getElementById("canvas").appendChild( this.renderer.domElement );
 
         // manage window resizes
-        window.addEventListener('resize', this.onResize.bind(this), false );
+        window.addEventListener('resize', this.onResize.bind(this));
     }
 
     /**
@@ -147,15 +158,60 @@ class MyApp  {
         }
     }
 
-    /**
-     * the window resize handler
-     */
+    initPostProcessing() {
+        const freeFlyCamera = this.cameras['Free Fly'].camera;
+        
+        this.composer = new EffectComposer(this.renderer);
+        
+        const renderPass = new RenderPass(this.scene, freeFlyCamera);
+        this.composer.addPass(renderPass);
+        
+        this.bokehPass = new BokehPass(this.scene, freeFlyCamera, {
+            focus: 5.0,
+            aperture: 0.002,
+            maxblur: 0.01
+        });
+        this.bokehPass.enabled = false;
+        this.composer.addPass(this.bokehPass);
+        
+        this.outputPass = new OutputPass();
+        this.composer.addPass(this.outputPass);
+    }
+
+ 
+    setDepthOfFieldEnabled(enabled) {
+        this.usePostProcessing = enabled;
+        if (this.bokehPass) {
+            this.bokehPass.enabled = enabled;
+        }
+    }
+
+
+    updateBokehPass(params) {
+        if (this.bokehPass) {
+            if (params.focus !== undefined) {
+                this.bokehPass.uniforms['focus'].value = params.focus;
+            }
+            if (params.aperture !== undefined) {
+                this.bokehPass.uniforms['aperture'].value = params.aperture;
+            }
+            if (params.maxblur !== undefined) {
+                this.bokehPass.uniforms['maxblur'].value = params.maxblur;
+            }
+        }
+    }
+
+
     onResize() {
-        if (this.activeCamera) {
-            const cam = this.activeCamera.camera ?? this.activeCamera;
-            cam.aspect = window.innerWidth / window.innerHeight;
-            cam.updateProjectionMatrix();
-            this.renderer.setSize(window.innerWidth, window.innerHeight);
+        if (this.activeCamera !== undefined && this.activeCamera !== null) {
+            const camera = this.activeCamera.camera ?? this.activeCamera;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            this.renderer.setSize( window.innerWidth, window.innerHeight );
+            
+            if (this.composer) {
+                this.composer.setSize(window.innerWidth, window.innerHeight);
+            }
         }
     }
     /**
@@ -187,7 +243,13 @@ class MyApp  {
             // Render the scene
             if (this.cameras[this.activeCameraName].camera !== undefined) {
                 this.activeCamera.update(0.016);
-                this.renderer.render(this.scene, this.activeCamera.camera);
+                
+                // Use composer for Free Fly camera with DoF enabled
+                if (this.activeCameraName === 'Free Fly' && this.usePostProcessing) {
+                    this.composer.render();
+                } else {
+                    this.renderer.render(this.scene, this.activeCamera.camera);
+                }
             } else {
                 this.renderer.render(this.scene, this.activeCamera.camera ?? this.activeCamera);
             }

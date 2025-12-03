@@ -59,6 +59,33 @@ class MyGuiInterface  {
             'Left Aquarium View', 'Right Aquarium View', 'Front Aquarium View', 'Back Aquarium View'] ).name("Active camera");
         cameraFolder.open();
 
+        const dofFolder = this.datgui.addFolder('Depth of Field');
+        
+        const dofData = {
+            enabled: false,
+            focus: 5,
+            aperture: 5,
+            maxblur: 0.01
+        };
+
+        dofFolder.add(dofData, 'enabled').name('Enable DoF').onChange((value) => {
+            this.app.setDepthOfFieldEnabled(value);
+        });
+
+        dofFolder.add(dofData, 'focus', 0.001, 10).name('Focus Distance').onChange((value) => {
+            this.app.updateBokehPass({ focus: value });
+        });
+
+        dofFolder.add(dofData, 'aperture', 0, 10).name('Aperture').onChange((value) => {
+            this.app.updateBokehPass({ aperture: value });
+        });
+
+        dofFolder.add(dofData, 'maxblur', 0.0, 0.01).name('Max Blur').onChange((value) => {
+            this.app.updateBokehPass({ maxblur: value });
+        });
+
+        dofFolder.open();
+
         // Submarine lights folder
         const lightsFolder = this.datgui.addFolder('Submarine Lights');
 
