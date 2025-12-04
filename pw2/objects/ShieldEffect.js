@@ -1,8 +1,5 @@
 import * as THREE from 'three';
 
-/**
- * Shield effect with Fresnel-based edge glow
- */
 class ShieldEffect extends THREE.Object3D {
     constructor(options = {}) {
         super();
@@ -12,6 +9,7 @@ class ShieldEffect extends THREE.Object3D {
         this.intensity = options.intensity || 1.5;
         this.opacity = options.opacity || 0.4;
         this.pulseSpeed = options.pulseSpeed || 1.0;
+        this.edgeThickness = options.edgeThickness || 0.3;
         
         this.time = 0;
         this.isActive = false;
@@ -21,49 +19,58 @@ class ShieldEffect extends THREE.Object3D {
     }
 
     createShieldMaterial() {
-        // Vertex shader with Fresnel calculation
         const vertexShader = `
             varying vec3 vNormal;
             varying vec3 vViewPosition;
+            varying vec3 vWorldPosition;
             
             void main() {
                 vNormal = normalize(normalMatrix * normal);
                 vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
                 vViewPosition = -mvPosition.xyz;
+                vWorldPosition = (modelMatrix * vec4(position, 1.0)).xyz;
                 gl_Position = projectionMatrix * mvPosition;
             }
         `;
 
-        // Fragment shader with Fresnel edge glow
         const fragmentShader = `
             uniform vec3 glowColor;
             uniform float intensity;
             uniform float opacity;
             uniform float time;
+            uniform float edgeThickness;
+            uniform float edgeIntensity;
             
             varying vec3 vNormal;
             varying vec3 vViewPosition;
+            varying vec3 vWorldPosition;
             
             void main() {
-                // Fresnel effect - more glow at edges
+                vec3 N = normalize(vNormal);
                 vec3 viewDir = normalize(vViewPosition);
-                float fresnel = dot(viewDir, vNormal);
+                
+                float fresnel = dot(viewDir, N);
                 fresnel = clamp(1.0 - fresnel, 0.0, 1.0);
                 
-                // Enhanced edge glow with power function
-                float glowStrength = pow(fresnel, 2.5);
+                float edgeFactor = pow(fresnel, 3.0);
+                float edge = smoothstep(1.0 - edgeThickness, 1.0, edgeFactor);
                 
-                // Pulsing effect
-                float pulse = 0.8 + 0.2 * sin(time * 2.0);
+                float baseOpacity = 0.2;
+                float glowStrength = baseOpacity + pow(fresnel, 2.0) * (1.0 - baseOpacity);
+                
+                float pulse = 0.85 + 0.15 * sin(time * 2.0);
                 glowStrength *= pulse;
                 
-                // Animated energy patterns
-                float pattern = sin(vNormal.y * 10.0 + time * 3.0) * 0.1 + 0.9;
+                float pattern = sin(N.y * 10.0 + time * 3.0) * 0.08 + 0.92;
                 glowStrength *= pattern;
                 
-                // Calculate final color
-                vec3 finalColor = glowColor * glowStrength * intensity;
-                float finalOpacity = glowStrength * opacity;
+                vec3 baseColor = glowColor * intensity;
+                vec3 edgeColor = glowColor * intensity * edgeIntensity;
+                vec3 finalColor = mix(baseColor, edgeColor, edge);
+                
+                float edgeGlow = edge * edgeIntensity * 0.3;
+                float finalOpacity = (glowStrength + edgeGlow) * opacity;
+                finalOpacity = max(finalOpacity, 0.03);
                 
                 gl_FragColor = vec4(finalColor, finalOpacity);
             }
@@ -74,51 +81,43 @@ class ShieldEffect extends THREE.Object3D {
                 glowColor: { value: this.glowColor },
                 intensity: { value: this.intensity },
                 opacity: { value: this.opacity },
-                time: { value: 0.0 }
+                time: { value: 0.0 },
+                edgeThickness: { value: this.edgeThickness },
+                edgeIntensity: { value: this.edgeIntensity }
             },
             vertexShader: vertexShader,
             fragmentShader: fragmentShader,
             transparent: true,
-            side: THREE.FrontSide,
+            depthWrite: false,
+            depthTest: true,
             blending: THREE.AdditiveBlending,
-            depthWrite: false
+            side: THREE.DoubleSide
         });
     }
 
     createShield() {
-        // Create ellipsoid shield to match submarine shape
         const geometry = new THREE.SphereGeometry(1, 32, 32);
         
         this.shieldMesh = new THREE.Mesh(geometry, this.shieldMaterial);
         this.shieldMesh.scale.set(
-            this.shieldRadius * 1.8,  // Elongated along submarine length
-            this.shieldRadius * 0.8,   // Narrower vertically
-            this.shieldRadius * 0.8    // Narrower on sides
+            this.shieldRadius * 1.6,
+            this.shieldRadius * 1.2,
+            this.shieldRadius * 0.6
         );
         
         this.shieldMesh.visible = false;
+        this.shieldMesh.renderOrder = 999;
         this.add(this.shieldMesh);
-
-        // Add back face for double-sided glow effect
-        const backMaterial = this.shieldMaterial.clone();
-        backMaterial.side = THREE.BackSide;
-        
-        this.shieldMeshBack = new THREE.Mesh(geometry, backMaterial);
-        this.shieldMeshBack.scale.copy(this.shieldMesh.scale);
-        this.shieldMeshBack.visible = false;
-        this.add(this.shieldMeshBack);
     }
 
     activate() {
         this.isActive = true;
         if (this.shieldMesh) this.shieldMesh.visible = true;
-        if (this.shieldMeshBack) this.shieldMeshBack.visible = true;
     }
 
     deactivate() {
         this.isActive = false;
         if (this.shieldMesh) this.shieldMesh.visible = false;
-        if (this.shieldMeshBack) this.shieldMeshBack.visible = false;
     }
 
     toggle() {
@@ -132,51 +131,43 @@ class ShieldEffect extends THREE.Object3D {
     setColor(color) {
         this.glowColor.set(color);
         this.shieldMaterial.uniforms.glowColor.value = this.glowColor;
-        if (this.shieldMeshBack) {
-            this.shieldMeshBack.material.uniforms.glowColor.value = this.glowColor;
-        }
     }
 
     setIntensity(value) {
         this.intensity = value;
         this.shieldMaterial.uniforms.intensity.value = value;
-        if (this.shieldMeshBack) {
-            this.shieldMeshBack.material.uniforms.intensity.value = value;
-        }
     }
 
     setOpacity(value) {
         this.opacity = value;
         this.shieldMaterial.uniforms.opacity.value = value;
-        if (this.shieldMeshBack) {
-            this.shieldMeshBack.material.uniforms.opacity.value = value;
-        }
     }
 
     setPulseSpeed(value) {
         this.pulseSpeed = value;
     }
 
+    setEdgeThickness(value) {
+        this.edgeThickness = value;
+        this.shieldMaterial.uniforms.edgeThickness.value = value;
+    }
+
+    setEdgeIntensity(value) {
+        this.edgeIntensity = value;
+        this.shieldMaterial.uniforms.edgeIntensity.value = value;
+    }
+
     update(deltaTime) {
         if (!this.isActive) return;
         
         this.time += deltaTime * this.pulseSpeed;
-        
-        // Update shader uniforms
         this.shieldMaterial.uniforms.time.value = this.time;
-        if (this.shieldMeshBack) {
-            this.shieldMeshBack.material.uniforms.time.value = this.time;
-        }
     }
 
     dispose() {
         if (this.shieldMesh) {
             this.shieldMesh.geometry.dispose();
             this.shieldMesh.material.dispose();
-        }
-        if (this.shieldMeshBack) {
-            this.shieldMeshBack.geometry.dispose();
-            this.shieldMeshBack.material.dispose();
         }
     }
 }

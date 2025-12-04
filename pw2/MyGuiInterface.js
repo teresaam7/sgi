@@ -1,31 +1,16 @@
 import GUI from 'three/addons/libs/lil-gui.module.min.js';
 
-/**
- * This class customizes the gui interface for the app
- */
 class MyGuiInterface  {
-
-    /**
-     * 
-     * @param {MyApp} app The application object 
-     */
     constructor(app) {
         this.app = app
         this.datgui =  new GUI();
         this.contents = null
     }
 
-    /**
-     * Set the contents object
-     * @param {MyContents} contents the contents objects 
-     */
     setContents(contents) {
         this.contents = contents
     }
 
-    /**
-     * Initialize the gui interface
-     */
     init() {
         const data = {  
             'diffuse color': this.contents.diffusePlaneColor,
@@ -40,20 +25,16 @@ class MyGuiInterface  {
             this.contents.axis.visible = value;
         });
 
-        // adds a folder to the gui interface for the plane
         const planeFolder = this.datgui.addFolder( 'Plane' );
         planeFolder.addColor( data, 'diffuse color' ).onChange( (value) => { this.contents.updateDiffusePlaneColor(value) } );
         planeFolder.addColor( data, 'specular color' ).onChange( (value) => { this.contents.updateSpecularPlaneColor(value) } );
         planeFolder.add(this.contents, 'planeShininess', 0, 1000).name("shininess").onChange( (value) => { this.contents.updatePlaneShininess(value) } );
 
-
-        // Anisotropic filtering toggle
         const textureData = { anisotropicFiltering: true };
         planeFolder.add(textureData, 'anisotropicFiltering').name("Anisotropic Filtering").onChange( (value) => { 
             this.contents.updateAnisotropicFiltering(value);
         } );
 
-        // adds a folder to the gui interface for the camera
         const cameraFolder = this.datgui.addFolder('Camera')
         cameraFolder.add(this.app, 'activeCameraName', [ 'Free Fly', 'Submarine View', 'Fixed Aquarium View', 
             'Left Aquarium View', 'Right Aquarium View', 'Front Aquarium View', 'Back Aquarium View'] ).name("Active camera");
@@ -86,7 +67,6 @@ class MyGuiInterface  {
 
         dofFolder.open();
 
-        // Submarine lights folder
         const lightsFolder = this.datgui.addFolder('Submarine Lights');
 
         const lightsData = {
@@ -129,8 +109,7 @@ class MyGuiInterface  {
 
         lightsFolder.open();
 
-
-        // Shield controls folder
+        // Shield folder with edge controls
         const shieldFolder = this.datgui.addFolder('Shield Effect');
 
         const shieldData = {
@@ -138,7 +117,8 @@ class MyGuiInterface  {
             color: '#00ffff',
             intensity: 1.5,
             opacity: 0.4,
-            pulseSpeed: 1.0
+            pulseSpeed: 1.0,
+            edgeThickness: 0.3
         };
 
         shieldFolder.add(shieldData, 'enabled').name('Activate Shield').onChange((value) => {
@@ -157,7 +137,7 @@ class MyGuiInterface  {
             }
         });
 
-        shieldFolder.add(shieldData, 'intensity', 0, 5).name('Intensity').onChange((value) => {
+        shieldFolder.add(shieldData, 'intensity', 0, 5).name('Core Intensity').onChange((value) => {
             if (this.contents.submarine) {
                 this.contents.submarine.setShieldIntensity(value);
             }
@@ -175,10 +155,14 @@ class MyGuiInterface  {
             }
         });
 
+        shieldFolder.add(shieldData, 'edgeThickness', 0.1, 0.8).name('Edge Thickness').onChange((value) => {
+            if (this.contents.submarine && this.contents.submarine.shield) {
+                this.contents.submarine.shield.setEdgeThickness(value);
+            }
+        });
+
         shieldFolder.open();
 
-
-        // flock params
         const flockingFolder = this.datgui.addFolder('Fish School Behavior');
         
         const flockingData = {
@@ -234,7 +218,6 @@ class MyGuiInterface  {
             this.contents.updateFlockingParam('dangerRadius', value);
         });
         
-        // BVH Folder
         const bvhFolder = this.datgui.addFolder('BVH Acceleration')
         
         bvhFolder.add(this.contents, 'bvhEnabled').name('Enable BVH').onChange((value) => {
@@ -273,7 +256,6 @@ class MyGuiInterface  {
         bvhFolder.add(bvhStats, 'fish').name('Large Fish').listen().disable()
         bvhFolder.add(bvhStats, 'boids').name('Boids').listen().disable()
         
-        // Update stats periodically
         this.bvhStats = bvhStats
         setInterval(() => {
             if (this.contents && this.contents.bvhManager) {
