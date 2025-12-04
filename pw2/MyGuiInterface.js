@@ -1,4 +1,5 @@
 import GUI from 'three/addons/libs/lil-gui.module.min.js';
+import * as THREE from 'three';
 
 class MyGuiInterface  {
     constructor(app) {
@@ -43,9 +44,9 @@ class MyGuiInterface  {
         const dofFolder = this.datgui.addFolder('Depth of Field');
         
         const dofData = {
-            enabled: false,
+            enabled: true,
             focus: 5,
-            aperture: 5,
+            aperture: 0.002,
             maxblur: 0.01
         };
 
@@ -66,6 +67,35 @@ class MyGuiInterface  {
         });
 
         dofFolder.open();
+
+        // Periscope HUD Controls
+        const periscopeFolder = this.datgui.addFolder('Periscope HUD');
+        
+        const periscopeData = {
+            enabled: true,
+            tintColorHex: '#b3d999',
+            vignetteRadius: 0.75,
+            vignetteHardness: 0.8
+        };
+
+        periscopeFolder.add(periscopeData, 'enabled').name('Enable Periscope HUD').onChange((value) => {
+            this.app.setPeriscopeHUDEnabled(value);
+        });
+
+        periscopeFolder.addColor(periscopeData, 'tintColorHex').name('Tint Color').onChange((value) => {
+            const color = new THREE.Color(value);
+            this.app.updatePeriscopeParams({ tintColor: new THREE.Vector3(color.r, color.g, color.b) });
+        });
+
+        periscopeFolder.add(periscopeData, 'vignetteRadius', 0.5, 1.0).name('Viewport Size').onChange((value) => {
+            this.app.updatePeriscopeParams({ vignetteRadius: value });
+        });
+
+        periscopeFolder.add(periscopeData, 'vignetteHardness', 0.0, 1.5).name('Edge Darkness').onChange((value) => {
+            this.app.updatePeriscopeParams({ vignetteHardness: value });
+        });
+
+        periscopeFolder.open();
 
         const lightsFolder = this.datgui.addFolder('Submarine Lights');
 
