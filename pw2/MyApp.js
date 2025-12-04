@@ -92,9 +92,7 @@ class MyApp  {
         window.addEventListener('resize', this.onResize.bind(this));
     }
 
-    /**
-     * Creates a character spritesheet for rendering coordinates
-     */
+
     createCharacterSpritesheet() {
         const canvas = document.createElement('canvas');
         const spriteSize = 32;
@@ -110,7 +108,7 @@ class MyApp  {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         
         // Style for HUD text
-        ctx.fillStyle = '#00ff96';
+        ctx.fillStyle = '#07c430ff';
         ctx.font = 'bold 24px monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -135,9 +133,6 @@ class MyApp  {
         };
     }
 
-    /**
-     * Updates the coordinate texture with current submarine position
-     */
     updateCoordinateTexture(x, y, z) {
         if (!this.coordCanvas) {
             this.coordCanvas = document.createElement('canvas');
@@ -149,16 +144,14 @@ class MyApp  {
         const ctx = this.coordCanvas.getContext('2d');
         const { texture: spriteTexture, charMap, spriteSize, cols } = this.spritesheet;
         
-        // Clear canvas with transparency
         ctx.clearRect(0, 0, 512, 512);
         
-        // Helper function to draw text using spritesheet
-        const drawText = (text, startX, startY, scale = 1.5) => {
+        const drawText = (text, startX, startY, scale = 0.5) => {
             let currentX = startX;
             for (let char of text) {
                 const index = charMap.indexOf(char);
                 if (index === -1) {
-                    currentX += spriteSize * scale * 0.7;
+                    currentX += spriteSize * scale * 0.6;
                     continue;
                 }
                 
@@ -174,15 +167,18 @@ class MyApp  {
                     spriteSize * scale, spriteSize * scale
                 );
                 
-                currentX += spriteSize * scale * 0.7;
+                currentX += spriteSize * scale * 0.6;
             }
         };
         
-        // Draw coordinates
-        const lineHeight = 50;
-        drawText(`X: ${x.toFixed(2)}`, 30, 30);
-        drawText(`Y: ${y.toFixed(2)}`, 30, 30 + lineHeight);
-        drawText(`Z: ${z.toFixed(2)}`, 30, 30 + lineHeight * 2);
+        const marginLeft = 140;
+        const marginBottom = 140;
+        const lineHeight = 35;
+        const startY = 512 - marginBottom - (lineHeight * 2);
+        
+        drawText(`X: ${x.toFixed(2)}`, marginLeft, startY);
+        drawText(`Y: ${y.toFixed(2)}`, marginLeft, startY + lineHeight);
+        drawText(`Z: ${z.toFixed(2)}`, marginLeft, startY + lineHeight * 2);
         
         this.coordTexture.needsUpdate = true;
     }
