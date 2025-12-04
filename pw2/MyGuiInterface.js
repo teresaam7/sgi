@@ -73,26 +73,18 @@ class MyGuiInterface  {
         
         const periscopeData = {
             enabled: true,
-            tintColorHex: '#b3d999',
             vignetteRadius: 0.75,
-            vignetteHardness: 0.8
+            vignetteHardness: 0.8,
+            scratchesIntensity: 0.3,
+            hudOpacity: 0.8
         };
 
         periscopeFolder.add(periscopeData, 'enabled').name('Enable Periscope HUD').onChange((value) => {
             this.app.setPeriscopeHUDEnabled(value);
         });
 
-        periscopeFolder.addColor(periscopeData, 'tintColorHex').name('Tint Color').onChange((value) => {
-            const color = new THREE.Color(value);
-            this.app.updatePeriscopeParams({ tintColor: new THREE.Vector3(color.r, color.g, color.b) });
-        });
-
         periscopeFolder.add(periscopeData, 'vignetteRadius', 0.5, 1.0).name('Viewport Size').onChange((value) => {
             this.app.updatePeriscopeParams({ vignetteRadius: value });
-        });
-
-        periscopeFolder.add(periscopeData, 'vignetteHardness', 0.0, 1.5).name('Edge Darkness').onChange((value) => {
-            this.app.updatePeriscopeParams({ vignetteHardness: value });
         });
 
         periscopeFolder.open();

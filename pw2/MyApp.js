@@ -1,7 +1,5 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { MyContents } from './MyContents.js';
-import { MyGuiInterface } from './MyGuiInterface.js';
 import Stats from 'three/addons/libs/stats.module.js'
 import { MoveCamera } from './MoveCamera.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -71,7 +69,6 @@ class MyApp  {
         this.renderer.shadowMap.enabled = true;
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-        // Configure renderer size
         this.renderer.setSize( window.innerWidth, window.innerHeight );
 
         this.initCameras();
@@ -112,7 +109,6 @@ class MyApp  {
             undefined,
             (error) => {
                 console.error('Error loading scratches texture:', error);
-                // Create fallback texture
                 this.periscopeTextures.scratches = this.createFallbackTexture();
                 checkComplete();
             }
@@ -128,7 +124,6 @@ class MyApp  {
             undefined,
             (error) => {
                 console.error('Error loading HUD texture:', error);
-                // Create fallback texture
                 this.periscopeTextures.hud = this.createFallbackHUDTexture();
                 checkComplete();
             }
@@ -141,16 +136,30 @@ class MyApp  {
         canvas.height = 512;
         const ctx = canvas.getContext('2d');
         
-        // Add some random scratches
-        for (let i = 0; i < 50; i++) {
-            ctx.strokeStyle = `rgba(255, 255, 255, ${Math.random() * 0.3})`;
-            ctx.lineWidth = Math.random() * 2;
+        ctx.fillStyle = 'rgba(200, 200, 200, 1.0)';
+        ctx.fillRect(0, 0, 512, 512);
+        
+        for (let i = 0; i < 150; i++) {
+            ctx.strokeStyle = `rgba(0, 0, 0, ${Math.random() * 0.6 + 0.3})`;
+            ctx.lineWidth = Math.random() * 3 + 1;
             ctx.beginPath();
             const x = Math.random() * 512;
             const y = Math.random() * 512;
+            const length = Math.random() * 150 + 50;
+            const angle = Math.random() * Math.PI * 2;
             ctx.moveTo(x, y);
-            ctx.lineTo(x + Math.random() * 100 - 50, y + Math.random() * 100 - 50);
+            ctx.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length);
             ctx.stroke();
+        }
+        
+        for (let i = 0; i < 30; i++) {
+            ctx.fillStyle = `rgba(0, 0, 0, ${Math.random() * 0.4 + 0.2})`;
+            const x = Math.random() * 512;
+            const y = Math.random() * 512;
+            const radius = Math.random() * 20 + 5;
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fill();
         }
         
         const texture = new THREE.CanvasTexture(canvas);
@@ -267,8 +276,6 @@ class MyApp  {
             this.activeCamera = this.cameras[this.activeCameraName]
             document.getElementById("camera").innerHTML = this.activeCameraName
            
-            // call on resize to update the camera aspect ratio
-            // among other things
             this.onResize()
         }
     }
@@ -298,7 +305,9 @@ class MyApp  {
                 'tScratches': { value: this.periscopeTextures.scratches },
                 'tHUD': { value: this.periscopeTextures.hud },
                 'resolution': { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
-                'tintColor': { value: new THREE.Vector3(0.7, 0.85, 0.6) },
+
+                'tintColor': { value: new THREE.Vector3(2.2, 1.2, 0.05) },
+
                 'vignetteRadius': { value: 0.75 },
                 'vignetteHardness': { value: 0.8 }
             },
@@ -317,49 +326,44 @@ class MyApp  {
                 uniform vec3 tintColor;
                 uniform float vignetteRadius;
                 uniform float vignetteHardness;
-                
+
                 varying vec2 vUv;
-                
+
                 void main() {
                     vec2 center = vec2(0.5, 0.5);
                     vec2 uv = vUv;
                     
-                    // Calculate distance from center
-                    float aspectRatio = resolution.x / resolution.y;
-                    vec2 adjustedUV = (uv - center) * vec2(aspectRatio, 1.0);
+                    float aspect = resolution.x / resolution.y;
+                    vec2 uvAdjusted = (uv - center) * vec2(aspect, 1.0) + center;
+
+                    vec2 adjustedUV = (uv - center) * vec2(aspect, 1.0);
                     float dist = length(adjustedUV);
-                    
-                    // Circular clip with smooth edge
+
                     float clipMask = 1.0 - smoothstep(vignetteRadius - 0.05, vignetteRadius, dist);
-                    
-                    // Base scene color
-                    vec4 color = texture2D(tDiffuse, vUv);
-                    
-                    // Apply color tint (greenish/yellowish)
-                    color.rgb *= tintColor;
-                    
-                    // Apply scratches/dirt
-                    vec4 scratches = texture2D(tScratches, vUv);
-                    color.rgb = mix(color.rgb, color.rgb * scratches.rgb, scratches.a * 0.3);
-                    
-                    // Apply HUD overlay (crosshair)
-                    vec4 hud = texture2D(tHUD, vUv);
+
+                    vec4 color = texture2D(tDiffuse, uv);
+
+                    color.rgb = mix(color.rgb, color.rgb * tintColor, 0.85);
+
+                    vec4 scratches = texture2D(tScratches, uvAdjusted);
+                    float scratchIntensity = 1.0 - scratches.r;
+                    color.rgb = mix(color.rgb, color.rgb * 0.2, scratchIntensity * 0.9);
+
+                    vec4 hud = texture2D(tHUD, uvAdjusted);
                     color.rgb = mix(color.rgb, hud.rgb, hud.a * 0.8);
-                    
-                    // Apply vignette for depth
+
                     float vignette = smoothstep(vignetteRadius + 0.2, vignetteRadius * 0.3, dist);
                     color.rgb *= vignette * 0.3 + 0.7;
-                    
-                    // Apply circular clip
+
                     color.rgb *= clipMask;
-                    
-                    // Black border outside circle
+
                     if (clipMask < 0.01) {
                         color = vec4(0.0, 0.0, 0.0, 1.0);
                     }
-                    
+
                     gl_FragColor = color;
                 }
+
             `
         };
         
@@ -433,33 +437,22 @@ class MyApp  {
             }
         }
     }
-    /**
-     * 
-     * @param {MyContents} contents the contents object 
-     */
+
     setContents(contents) {
         this.contents = contents;
     }
 
-    /**
-     * @param {MyGuiInterface} contents the gui interface object
-     */
     setGui(gui) {   
         this.gui = gui
     }
 
-    /**
-    * the main render function. Called in a requestAnimationFrame loop
-    */
     render () {
         this.stats.begin()
         this.updateCameraIfRequired()
 
-        // update the animation if contents were provided
         if (this.activeCamera !== undefined && this.activeCamera !== null) {
             this.contents.update()
 
-            // Render the scene
             if (this.cameras[this.activeCameraName].camera !== undefined) {
                 this.activeCamera.update(0.016);
                 this.renderer.render(this.scene, this.activeCamera.camera);
@@ -472,13 +465,11 @@ class MyApp  {
             }
         }
 
-        // subsequent async calls to the render loop
         requestAnimationFrame( this.render.bind(this) );
 
         this.lastCameraName = this.activeCameraName
         this.stats.end()
     }
 }
-
 
 export { MyApp };
