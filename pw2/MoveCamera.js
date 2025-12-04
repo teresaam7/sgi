@@ -1,5 +1,3 @@
-
-
 class MoveCamera {
     constructor(camera, domElement) {
         this.camera = camera;

@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import Stats from 'three/addons/libs/stats.module.js'
 import { MoveCamera } from './MoveCamera.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -31,7 +30,7 @@ class MyApp  {
         this.controls = null
         this.gui = null
         this.axis = null
-        this.contents == null
+        this.contents = null
         
         // Post-processing
         this.composer = null
@@ -48,6 +47,11 @@ class MyApp  {
             hud: null
         }
         this.texturesLoaded = false
+        
+        // Coordinate display
+        this.spritesheet = null
+        this.coordCanvas = null
+        this.coordTexture = null
     }
     /**
      * initializes the application
@@ -74,6 +78,9 @@ class MyApp  {
         this.initCameras();
         this.setActiveCamera('Free Fly');
         
+        // Create character spritesheet for coordinates
+        this.spritesheet = this.createCharacterSpritesheet();
+        
         this.loadPeriscopeTextures(() => {
             this.initPostProcessing();
         });
@@ -83,6 +90,101 @@ class MyApp  {
 
         // manage window resizes
         window.addEventListener('resize', this.onResize.bind(this));
+    }
+
+    /**
+     * Creates a character spritesheet for rendering coordinates
+     */
+    createCharacterSpritesheet() {
+        const canvas = document.createElement('canvas');
+        const spriteSize = 32;
+        const chars = '0123456789.-XYZ: ';
+        const cols = 8;
+        const rows = Math.ceil(chars.length / cols);
+        
+        canvas.width = cols * spriteSize;
+        canvas.height = rows * spriteSize;
+        const ctx = canvas.getContext('2d');
+        
+        // Clear background
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        // Style for HUD text
+        ctx.fillStyle = '#00ff96';
+        ctx.font = 'bold 24px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        
+        chars.split('').forEach((char, i) => {
+            const col = i % cols;
+            const row = Math.floor(i / cols);
+            const x = col * spriteSize + spriteSize / 2;
+            const y = row * spriteSize + spriteSize / 2;
+            ctx.fillText(char, x, y);
+        });
+        
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.needsUpdate = true;
+        
+        return { 
+            texture, 
+            charMap: chars, 
+            spriteSize, 
+            cols,
+            rows 
+        };
+    }
+
+    /**
+     * Updates the coordinate texture with current submarine position
+     */
+    updateCoordinateTexture(x, y, z) {
+        if (!this.coordCanvas) {
+            this.coordCanvas = document.createElement('canvas');
+            this.coordCanvas.width = 512;
+            this.coordCanvas.height = 512;
+            this.coordTexture = new THREE.CanvasTexture(this.coordCanvas);
+        }
+        
+        const ctx = this.coordCanvas.getContext('2d');
+        const { texture: spriteTexture, charMap, spriteSize, cols } = this.spritesheet;
+        
+        // Clear canvas with transparency
+        ctx.clearRect(0, 0, 512, 512);
+        
+        // Helper function to draw text using spritesheet
+        const drawText = (text, startX, startY, scale = 1.5) => {
+            let currentX = startX;
+            for (let char of text) {
+                const index = charMap.indexOf(char);
+                if (index === -1) {
+                    currentX += spriteSize * scale * 0.7;
+                    continue;
+                }
+                
+                const col = index % cols;
+                const row = Math.floor(index / cols);
+                
+                // Draw character from spritesheet
+                ctx.drawImage(
+                    spriteTexture.image,
+                    col * spriteSize, row * spriteSize,
+                    spriteSize, spriteSize,
+                    currentX, startY,
+                    spriteSize * scale, spriteSize * scale
+                );
+                
+                currentX += spriteSize * scale * 0.7;
+            }
+        };
+        
+        // Draw coordinates
+        const lineHeight = 50;
+        drawText(`X: ${x.toFixed(2)}`, 30, 30);
+        drawText(`Y: ${y.toFixed(2)}`, 30, 30 + lineHeight);
+        drawText(`Z: ${z.toFixed(2)}`, 30, 30 + lineHeight * 2);
+        
+        this.coordTexture.needsUpdate = true;
     }
 
     loadPeriscopeTextures(callback) {
@@ -183,7 +285,6 @@ class MyApp  {
         ctx.arc(centerX, centerY, 10, 0, Math.PI * 2);
         ctx.stroke();
         
-        // Lines
         ctx.beginPath();
         ctx.moveTo(centerX, centerY - 50);
         ctx.lineTo(centerX, centerY - 15);
@@ -298,16 +399,15 @@ class MyApp  {
         this.bokehPass.enabled = true;
         this.composerSubmarine.addPass(this.bokehPass);
         
-        // Periscope HUD Shader
+        // Periscope HUD Shader with Coordinates
         const PeriscopeShader = {
             uniforms: {
                 'tDiffuse': { value: null },
                 'tScratches': { value: this.periscopeTextures.scratches },
                 'tHUD': { value: this.periscopeTextures.hud },
+                'tCoordinates': { value: null },
                 'resolution': { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
-
                 'tintColor': { value: new THREE.Vector3(2.2, 1.2, 0.05) },
-
                 'vignetteRadius': { value: 0.75 },
                 'vignetteHardness': { value: 0.8 }
             },
@@ -322,6 +422,7 @@ class MyApp  {
                 uniform sampler2D tDiffuse;
                 uniform sampler2D tScratches;
                 uniform sampler2D tHUD;
+                uniform sampler2D tCoordinates;
                 uniform vec2 resolution;
                 uniform vec3 tintColor;
                 uniform float vignetteRadius;
@@ -352,6 +453,11 @@ class MyApp  {
                     vec4 hud = texture2D(tHUD, uvAdjusted);
                     color.rgb = mix(color.rgb, hud.rgb, hud.a * 0.8);
 
+                    vec4 coords = texture2D(tCoordinates, uv);
+                    if (coords.a > 0.1) {
+                        color.rgb = mix(color.rgb, coords.rgb, coords.a * 0.9);
+                    }
+
                     float vignette = smoothstep(vignetteRadius + 0.2, vignetteRadius * 0.3, dist);
                     color.rgb *= vignette * 0.3 + 0.7;
 
@@ -363,7 +469,6 @@ class MyApp  {
 
                     gl_FragColor = color;
                 }
-
             `
         };
         
@@ -452,6 +557,15 @@ class MyApp  {
 
         if (this.activeCamera !== undefined && this.activeCamera !== null) {
             this.contents.update()
+
+            if (this.contents && this.contents.submarine && this.activeCameraName === 'Submarine View') {
+                const pos = this.contents.submarine.position;
+                this.updateCoordinateTexture(pos.x, pos.y, pos.z);
+                
+                if (this.periscopePass && this.periscopePass.uniforms && this.coordTexture) {
+                    this.periscopePass.uniforms['tCoordinates'].value = this.coordTexture;
+                }
+            }
 
             if (this.cameras[this.activeCameraName].camera !== undefined) {
                 this.activeCamera.update(0.016);
