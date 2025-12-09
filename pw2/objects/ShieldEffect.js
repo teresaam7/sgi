@@ -9,7 +9,8 @@ class ShieldEffect extends THREE.Object3D {
         this.intensity = options.intensity || 1.5;
         this.opacity = options.opacity || 0.4;
         this.pulseSpeed = options.pulseSpeed || 1.0;
-        this.edgeThickness = options.edgeThickness || 0.3;
+        this.edgeThickness = options.edgeThickness || 0.5;
+        this.edgeIntensity = options.edgeIntensity || 2.0;
         
         this.time = 0;
         this.isActive = false;
@@ -21,15 +22,12 @@ class ShieldEffect extends THREE.Object3D {
     createShieldMaterial() {
         const vertexShader = `
             varying vec3 vNormal;
-            varying vec3 vViewPosition;
-            varying vec3 vWorldPosition;
+            varying vec3 vPosition;
             
             void main() {
                 vNormal = normalize(normalMatrix * normal);
-                vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-                vViewPosition = -mvPosition.xyz;
-                vWorldPosition = (modelMatrix * vec4(position, 1.0)).xyz;
-                gl_Position = projectionMatrix * mvPosition;
+                vPosition = position;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
             }
         `;
 
@@ -42,35 +40,35 @@ class ShieldEffect extends THREE.Object3D {
             uniform float edgeIntensity;
             
             varying vec3 vNormal;
-            varying vec3 vViewPosition;
-            varying vec3 vWorldPosition;
+            varying vec3 vPosition;
             
             void main() {
                 vec3 N = normalize(vNormal);
-                vec3 viewDir = normalize(vViewPosition);
                 
-                float fresnel = dot(viewDir, N);
-                fresnel = clamp(1.0 - fresnel, 0.0, 1.0);
+                float edgeFactor = abs(N.z);
+                edgeFactor = 1.0 - edgeFactor;
                 
-                float edgeFactor = pow(fresnel, 3.0);
-                float edge = smoothstep(1.0 - edgeThickness, 1.0, edgeFactor);
+                edgeFactor = pow(edgeFactor, 1.5);
                 
-                float baseOpacity = 0.2;
-                float glowStrength = baseOpacity + pow(fresnel, 2.0) * (1.0 - baseOpacity);
+                float edgeStart = max(0.0, 1.0 - edgeThickness);
+                float edge = smoothstep(edgeStart, 1.0, edgeFactor);
+                
+                float baseOpacity = 0.25 + 0.15 * abs(vPosition.y);
+                float glowStrength = baseOpacity + edgeFactor * 0.5;
                 
                 float pulse = 0.85 + 0.15 * sin(time * 2.0);
                 glowStrength *= pulse;
                 
-                float pattern = sin(N.y * 10.0 + time * 3.0) * 0.08 + 0.92;
+                float pattern = sin(vPosition.y * 10.0 + time * 3.0) * 0.08 + 0.92;
                 glowStrength *= pattern;
                 
                 vec3 baseColor = glowColor * intensity;
-                vec3 edgeColor = glowColor * intensity * edgeIntensity;
+                vec3 edgeColor = glowColor * intensity * edgeIntensity * 1.5;
                 vec3 finalColor = mix(baseColor, edgeColor, edge);
                 
-                float edgeGlow = edge * edgeIntensity * 0.3;
+                float edgeGlow = edge * edgeIntensity * 0.4;
                 float finalOpacity = (glowStrength + edgeGlow) * opacity;
-                finalOpacity = max(finalOpacity, 0.03);
+                finalOpacity = clamp(finalOpacity, 0.05, 1.0);
                 
                 gl_FragColor = vec4(finalColor, finalOpacity);
             }
