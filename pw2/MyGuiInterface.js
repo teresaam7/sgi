@@ -239,6 +239,70 @@ class MyGuiInterface  {
         flockingFolder.add(flockingData, 'dangerRadius', 2, 10).name('Danger Detection').onChange((value) => {
             this.contents.updateFlockingParam('dangerRadius', value);
         });
+
+        
+        const bubblesFolder = this.datgui.addFolder('Bubble Emitters');
+
+        const bubblesData = {
+            emissionRate: 2.5,
+            riseSpeed: 0.4,
+            riseAcceleration: 0.08,
+            wobbleStrength: 0.2,
+            wobbleFrequency: 1.5,
+            minRadius: 0.04,
+            maxRadius: 0.08,
+            minOpacity: 0.25,
+            maxOpacity: 0.45,
+            fadeDistance: 2.0
+        };
+
+        bubblesFolder.add(bubblesData, 'emissionRate', 0.5, 10).name('Emission Rate').onChange((value) => {
+            if (this.contents.world && this.contents.world.bubbleSystem) {
+                this.contents.world.bubbleSystem.emitters.forEach(emitter => {
+                    emitter.emissionRate = value;
+                });
+            }
+        });
+
+        bubblesFolder.add(bubblesData, 'riseSpeed', 0.1, 2).name('Rise Speed').onChange((value) => {
+            if (this.contents.world && this.contents.world.bubbleSystem) {
+                this.contents.world.bubbleSystem.emitters.forEach(emitter => {
+                    emitter.riseSpeed = value;
+                });
+            }
+        });
+
+        bubblesFolder.add(bubblesData, 'riseAcceleration', 0, 0.3).name('Acceleration').onChange((value) => {
+            if (this.contents.world && this.contents.world.bubbleSystem) {
+                this.contents.world.bubbleSystem.emitters.forEach(emitter => {
+                    emitter.riseAcceleration = value;
+                });
+            }
+        });
+
+        bubblesFolder.add(bubblesData, 'wobbleStrength', 0, 1).name('Wobble Strength').onChange((value) => {
+            if (this.contents.world && this.contents.world.bubbleSystem) {
+                this.contents.world.bubbleSystem.emitters.forEach(emitter => {
+                    emitter.wobbleStrength = value;
+                });
+            }
+        });
+
+        bubblesFolder.add(bubblesData, 'wobbleFrequency', 0.5, 5).name('Wobble Speed').onChange((value) => {
+            if (this.contents.world && this.contents.world.bubbleSystem) {
+                this.contents.world.bubbleSystem.emitters.forEach(emitter => {
+                    emitter.wobbleFrequency = value;
+                });
+            }
+        });
+
+        bubblesFolder.add(bubblesData, 'fadeDistance', 0.5, 5).name('Fade Distance').onChange((value) => {
+            if (this.contents.world && this.contents.world.bubbleSystem) {
+                this.contents.world.bubbleSystem.emitters.forEach(emitter => {
+                    emitter.fadeDistance = value;
+                });
+            }
+        });
         
         const bvhFolder = this.datgui.addFolder('BVH Acceleration')
         
