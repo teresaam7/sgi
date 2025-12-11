@@ -4,7 +4,7 @@ import { Rock } from './Rock.js';
 import { Coral, CoralSpecies } from './Coral.js';  
 import { Fish, FishSpecies } from './Fish.js';
 import { Jellyfish, JellyfishSpecies } from './Jellyfish.js';
-import { Bubble } from './Bubble.js';
+import { BubbleSystem } from './Bubble.js';
 import { Seaweed, SeaweedSpecies } from './Seaweed.js';
 import { PathGenerator } from './KeyframeAnimation.js';
 import { LODManager, LODLevels } from '../LODManager.js';
@@ -272,21 +272,42 @@ class UnderwaterWorld extends THREE.Object3D {
         }
 
 
-        // Populate bubbles
-        for (let i = 0; i < bubbleCount; i++) {
-            const bubble = new Bubble({
-                radius: 0.04 + Math.random() * 0.05,
-                opacity: 0.25 + Math.random() * 0.25,
+        // Populate bubbles - Create bubble emitter sources
+        this.bubbleSystem = new BubbleSystem({
+            defaultEmitterConfig: {
+                riseSpeed: 0.4,
+                riseAcceleration: 0.08,
+                wobbleStrength: 0.2,
+                wobbleFrequency: 1.5,
+                maxHeight: this.maxHeight,
+                fadeDistance: 2.0,
+                minRadius: 0.04,
+                maxRadius: 0.08,
+                minLifetime: 10.0,
+                maxLifetime: 18.0,
+                minOpacity: 0.25,
+                maxOpacity: 0.45
+            }
+        });
+
+        // Create 3-5 bubble sources scattered on the sea bed
+        const numSources = 3 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < numSources; i++) {
+            const x = (Math.random() - 0.5) * spread * 0.6;
+            const z = (Math.random() - 0.5) * spread * 0.6;
+            
+            // Calculate terrain height at this position
+            const terrainHeight = Math.sin(x * 1.5) * Math.cos(z * 1.5) * 0.3 + Math.sin(x * 0.8) * 0.2;
+            
+            this.bubbleSystem.addEmitter({
+                position: new THREE.Vector3(x, terrainHeight + 0.1, z),
+                emissionRate: 1.5 + Math.random() * 2.0,  // 1.5-3.5 bubbles/sec
+                bubbleCount: 15 + Math.floor(Math.random() * 10),  // 15-25 bubbles per source
+                spreadRadius: 0.2 + Math.random() * 0.3
             });
-
-            bubble.position.set(
-                (Math.random() - 0.5) * spread * 0.7,
-                0.2 + Math.random() * (this.maxHeight - 1.0),
-                (Math.random() - 0.5) * spread * 0.7
-            );
-
-            this.bubblesGroup.add(bubble);
         }
+
+        this.bubblesGroup.add(this.bubbleSystem);
 
 
         // Populate seaweed
@@ -460,6 +481,11 @@ class UnderwaterWorld extends THREE.Object3D {
         this.seaweedGroup.children.forEach(seaweed => {
             if (seaweed.update) seaweed.update(time);
         });
+
+        // Update bubble system
+        if (this.bubbleSystem) {
+            this.bubbleSystem.update(deltaTime, time);
+        }
 
         // Update jellyfish
         this.jellyfishGroup.children.forEach(jellyfish => {
