@@ -353,6 +353,17 @@ class MyGuiInterface  {
                 bvhStats.status = stats.enabled ? 'Enabled' : 'Disabled'
             }
         }, 500)
+
+        viewFolder.close();
+        planeFolder.close();
+        cameraFolder.close();
+        dofFolder.close();
+        periscopeFolder.close();
+        lightsFolder.close();
+        shieldFolder.close();
+        flockingFolder.close();
+        bubblesFolder.close();
+        bvhFolder.close();
     }
 }
 
