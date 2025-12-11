@@ -12,7 +12,6 @@ class Bubble extends THREE.Object3D {
             color,
             transparent: true,
             opacity,
-            emissive: 0x000000
         });
         this.mesh = new THREE.Mesh(geom, mat);
         this.mesh.castShadow = false;
@@ -46,7 +45,7 @@ class Bubble extends THREE.Object3D {
 class BubbleEmitter extends THREE.Object3D {
     constructor({
         position = new THREE.Vector3(0, 0, 0),
-        emissionRate = 3.0,  
+        emissionRate = 2.0,
         bubbleCount = 20,
         minRadius = 0.04,
         maxRadius = 0.09,
@@ -79,6 +78,7 @@ class BubbleEmitter extends THREE.Object3D {
         this.spreadRadius = spreadRadius;
         this.maxHeight = maxHeight;
         this.fadeDistance = fadeDistance;
+        this.maxBubbleCount = bubbleCount;
         
         this.bubbles = [];
         for (let i = 0; i < bubbleCount; i++) {
@@ -91,9 +91,24 @@ class BubbleEmitter extends THREE.Object3D {
         }
         
         this.timeSinceLastEmission = 0;
+        this.activeBubbleLimit = bubbleCount; 
+    }
+    
+    setActiveBubbleLimit(limit) {
+        this.activeBubbleLimit = Math.min(limit, this.maxBubbleCount);
+        
+        const activeBubbles = this.bubbles.filter(b => b.active);
+        if (activeBubbles.length > this.activeBubbleLimit) {
+            for (let i = this.activeBubbleLimit; i < activeBubbles.length; i++) {
+                activeBubbles[i].deactivate();
+            }
+        }
     }
     
     emit() {
+        const activeCount = this.bubbles.filter(b => b.active).length;
+        if (activeCount >= this.activeBubbleLimit) return;
+        
         const bubble = this.bubbles.find(b => !b.active);
         if (!bubble) return;
         
@@ -172,12 +187,17 @@ class BubbleEmitter extends THREE.Object3D {
 class BubbleSystem extends THREE.Object3D {
     constructor({
         emitters = [],
-        defaultEmitterConfig = {}
+        defaultEmitterConfig = {},
+        lodDistanceThreshold = 20.0, 
+        lodReducedRatio = 0.4 
     } = {}) {
         super();
         
         this.emitters = [];
         this.defaultConfig = defaultEmitterConfig;
+        this.lodDistanceThreshold = lodDistanceThreshold;
+        this.lodReducedRatio = lodReducedRatio;
+        this.lodActive = false;
         
         emitters.forEach(emitterData => {
             this.addEmitter(emitterData);
@@ -192,10 +212,39 @@ class BubbleSystem extends THREE.Object3D {
         return emitter;
     }
     
-    update(deltaTime, time) {
+    updateLOD(camera) {
+        if (!camera) return;
+        
+        const distance = camera.position.distanceTo(this.position);
+        
+        const shouldReduceBubbles = distance > this.lodDistanceThreshold;
+        
+        if (shouldReduceBubbles !== this.lodActive) {
+            this.lodActive = shouldReduceBubbles;
+            
+            this.emitters.forEach(emitter => {
+                if (shouldReduceBubbles) {
+                    const reducedCount = Math.floor(emitter.maxBubbleCount * this.lodReducedRatio);
+                    emitter.setActiveBubbleLimit(reducedCount);
+                } else {
+                    emitter.setActiveBubbleLimit(emitter.maxBubbleCount);
+                }
+            });
+        }
+    }
+    
+    update(deltaTime, time, camera) {
+        if (camera) {
+            this.updateLOD(camera);
+        }
+        
         this.emitters.forEach(emitter => {
             emitter.update(deltaTime, time);
         });
+    }
+    
+    isLODActive() {
+        return this.lodActive;
     }
     
     dispose() {

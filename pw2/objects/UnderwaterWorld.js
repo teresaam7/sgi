@@ -484,7 +484,7 @@ class UnderwaterWorld extends THREE.Object3D {
 
         // Update bubble system
         if (this.bubbleSystem) {
-            this.bubbleSystem.update(deltaTime, time);
+            this.bubbleSystem.update(deltaTime, time, camera);
         }
 
         // Update jellyfish
