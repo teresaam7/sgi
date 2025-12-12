@@ -91,7 +91,7 @@ class BubbleEmitter extends THREE.Object3D {
         }
         
         this.timeSinceLastEmission = 0;
-        this.activeBubbleLimit = bubbleCount; 
+        this.activeBubbleLimit = bubbleCount;
     }
     
     setActiveBubbleLimit(limit) {
@@ -188,8 +188,8 @@ class BubbleSystem extends THREE.Object3D {
     constructor({
         emitters = [],
         defaultEmitterConfig = {},
-        lodDistanceThreshold = 20.0, 
-        lodReducedRatio = 0.4 
+        lodDistanceThreshold = 20.0,
+        lodReducedRatio = 0.4
     } = {}) {
         super();
         
@@ -213,24 +213,57 @@ class BubbleSystem extends THREE.Object3D {
     }
     
     updateLOD(camera) {
-        if (!camera) return;
+        if (!camera || this.emitters.length === 0) return;
         
-        const distance = camera.position.distanceTo(this.position);
+        let minDistance = Infinity;
+        this.emitters.forEach(emitter => {
+            const dist = camera.position.distanceTo(emitter.position);
+            if (dist < minDistance) {
+                minDistance = dist;
+            }
+        });
         
-        const shouldReduceBubbles = distance > this.lodDistanceThreshold;
+        const shouldReduceBubbles = minDistance > this.lodDistanceThreshold;
         
-        if (shouldReduceBubbles !== this.lodActive) {
-            this.lodActive = shouldReduceBubbles;
-            
+        const stateChanged = shouldReduceBubbles !== this.lodActive;
+        this.lodActive = shouldReduceBubbles;
+        
+        if (stateChanged || shouldReduceBubbles) {
             this.emitters.forEach(emitter => {
                 if (shouldReduceBubbles) {
-                    const reducedCount = Math.floor(emitter.maxBubbleCount * this.lodReducedRatio);
-                    emitter.setActiveBubbleLimit(reducedCount);
+                    const keepCount = Math.floor(emitter.maxBubbleCount * this.lodReducedRatio);
+                    emitter.setActiveBubbleLimit(keepCount);
                 } else {
                     emitter.setActiveBubbleLimit(emitter.maxBubbleCount);
                 }
             });
         }
+    }
+    
+    forceUpdateLOD(camera) {
+        if (!camera || this.emitters.length === 0) return;
+        
+        let minDistance = Infinity;
+        this.emitters.forEach(emitter => {
+            const dist = camera.position.distanceTo(emitter.position);
+            if (dist < minDistance) {
+                minDistance = dist;
+            }
+        });
+        
+        const shouldReduceBubbles = minDistance > this.lodDistanceThreshold;
+        
+        this.lodActive = shouldReduceBubbles;
+        
+        this.emitters.forEach(emitter => {
+            if (shouldReduceBubbles) {
+                const keepCount = Math.floor(emitter.maxBubbleCount * this.lodReducedRatio);
+                emitter.setActiveBubbleLimit(keepCount);
+            } else {
+                emitter.setActiveBubbleLimit(emitter.maxBubbleCount);
+            }
+        });
+        
     }
     
     update(deltaTime, time, camera) {

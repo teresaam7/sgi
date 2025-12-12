@@ -303,6 +303,53 @@ class MyGuiInterface  {
                 });
             }
         });
+
+        
+        const bubbleLODData = {
+            lodDistance: 20.0,
+            lodRatio: 0.4,
+            status: 'OFF'
+        };
+
+        bubblesFolder.add(bubbleLODData, 'lodDistance', 10, 50).name('LOD Distance').onChange((value) => {
+            if (this.contents.world && this.contents.world.bubbleSystem) {
+                this.contents.world.bubbleSystem.lodDistanceThreshold = value;
+                const camera = this.app.activeCamera?.camera ?? this.app.activeCamera;
+                if (camera) {
+                    this.contents.world.bubbleSystem.forceUpdateLOD(camera);
+                }
+            }
+        });
+
+        bubblesFolder.add(bubbleLODData, 'lodRatio', 0.0, 1.0).name('LOD Keep %').onChange((value) => {
+            if (this.contents.world && this.contents.world.bubbleSystem) {
+                this.contents.world.bubbleSystem.lodReducedRatio = value;
+                const camera = this.app.activeCamera?.camera ?? this.app.activeCamera;
+                if (camera) {
+                    this.contents.world.bubbleSystem.forceUpdateLOD(camera);
+                }
+            }
+        });
+
+        bubblesFolder.add(bubbleLODData, 'status').name('LOD Active').listen().disable();
+
+        this.bubbleLODData = bubbleLODData;
+
+        setInterval(() => {
+            if (this.contents && this.contents.bvhManager) {
+                const stats = this.contents.bvhManager.getStats()
+                bvhStats.totalEntities = stats.totalEntities
+                bvhStats.submarine = stats.submarine
+                bvhStats.fish = stats.fish
+                bvhStats.boids = stats.boids
+                bvhStats.status = stats.enabled ? 'Enabled' : 'Disabled'
+            }
+            
+            if (this.bubbleLODData && this.contents && this.contents.world) {
+                const isActive = this.contents.world.getBubbleLODStatus();
+                this.bubbleLODData.status = isActive ? 'ON' : 'OFF';
+            }
+        }, 500)
         
         const bvhFolder = this.datgui.addFolder('BVH Acceleration')
         

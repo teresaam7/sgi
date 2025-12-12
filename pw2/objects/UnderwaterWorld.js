@@ -537,6 +537,10 @@ class UnderwaterWorld extends THREE.Object3D {
             mixer.update(deltaTime);
         });
     }
+
+    getBubbleLODStatus() {
+        return this.bubbleSystem ? this.bubbleSystem.isLODActive() : false;
+    }
 }
 
 export { UnderwaterWorld };
