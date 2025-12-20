@@ -87,9 +87,9 @@ class Submarine extends THREE.Object3D {
         };
     }
 
-    buildOptimizedBody() {
+    
+    buildBody() {
         const bodyGeometries = [];
-        const bodyMaterial = this.materials.body;
         
         // Front body
         const frontBodyGeometry = new THREE.CylinderGeometry(1.2, 1, 4, 16, 1, true);
@@ -117,28 +117,37 @@ class Submarine extends THREE.Object3D {
         upperSideGeometry.applyMatrix4(upperMatrix);
         bodyGeometries.push(upperSideGeometry);
         
-        // Door parts
+        // Create geometries
         const doorGeometries = this.createDoorGeometries();
         bodyGeometries.push(...doorGeometries);
         
-        // Periscope parts  
         const periscopeGeometries = this.createPeriscopeGeometries();
         bodyGeometries.push(...periscopeGeometries);
         
-        // Hatch parts
         const hatchGeometries = this.createHatchGeometries();
-        bodyGeometries.push(...hatchGeometries);
+        bodyGeometries.push(...hatchGeometries.bodyGeometries);
         
         // Merge all body geometries
         const mergedBodyGeometry = BufferGeometryUtils.mergeGeometries(bodyGeometries, false);
-        const mergedBody = new THREE.Mesh(mergedBodyGeometry, bodyMaterial);
-        mergedBody.castShadow = true;
-        mergedBody.receiveShadow = true;
+        const mergedBody = new THREE.Mesh(mergedBodyGeometry, this.materials.body);
         this.add(mergedBody);
         
         // Clean up individual geometries
         bodyGeometries.forEach(geo => geo.dispose());
+
+
+        // Build extras
+        const periscopewindow = this.buildBigWindow();
+        periscopewindow.position.set(2.05, 2.25, 0);
+        periscopewindow.rotation.z = Math.PI / 10;
+        periscopewindow.scale.set(0.15, 0.15, 0.15);
+        this.add(periscopewindow);
+
+        const mergedRingGeometry = BufferGeometryUtils.mergeGeometries(hatchGeometries.ringGeometries, false);
+        const mergedRing = new THREE.Mesh(mergedRingGeometry, this.materials.ring);
+        this.add(mergedRing);
     }
+
 
     createDoorGeometries() {
         const geometries = [];
@@ -178,6 +187,7 @@ class Submarine extends THREE.Object3D {
         return geometries;
     }
 
+    
     createPeriscopeGeometries() {
         const geometries = [];
         const basePos = new THREE.Vector3(2.05, 1.8, 0);
@@ -210,60 +220,68 @@ class Submarine extends THREE.Object3D {
     }
 
     createHatchGeometries() {
-        const geometries = [];
+        const bodyGeometries = [];
+        const ringGeometries = [];
         const basePos = new THREE.Vector3(-2, 0.89, 0);
         const scale = 0.7;
+        const rotation = Math.PI / 11;
         
         // Base
         const baseGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.05, 8);
         baseGeo.scale(scale, scale, scale);
         const baseMatrix = new THREE.Matrix4();
-        baseMatrix.makeRotationZ(Math.PI / 11);
+        baseMatrix.makeRotationZ(rotation);
         baseMatrix.setPosition(basePos.x, basePos.y, basePos.z);
         baseGeo.applyMatrix4(baseMatrix);
-        geometries.push(baseGeo);
+        ringGeometries.push(baseGeo);
         
         // Lid
         const lidGeo = new THREE.CylinderGeometry(0.4, 0.37, 0.08, 8);
         lidGeo.scale(scale, scale, scale);
         const lidMatrix = new THREE.Matrix4();
-        lidMatrix.makeRotationZ(Math.PI / 11);
+        lidMatrix.makeRotationZ(rotation);
         lidMatrix.setPosition(basePos.x, basePos.y + 0.06 * scale, basePos.z);
         lidGeo.applyMatrix4(lidMatrix);
-        geometries.push(lidGeo);
+        bodyGeometries.push(lidGeo);
         
         // Handle center
         const handleGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.05, 6);
         handleGeo.scale(scale, scale, scale);
         const handleMatrix = new THREE.Matrix4();
-        handleMatrix.makeRotationZ(Math.PI / 11);
+        handleMatrix.makeRotationZ(rotation);
         handleMatrix.setPosition(basePos.x, basePos.y + 0.13 * scale, basePos.z);
         handleGeo.applyMatrix4(handleMatrix);
-        geometries.push(handleGeo);
+        ringGeometries.push(handleGeo);
         
-        // Spokes (merge all 6 into geometries array)
+        // Spokes - 6 spokes radiating from center
         const spokeGeo = new THREE.BoxGeometry(0.3, 0.04, 0.04);
         for (let i = 0; i < 6; i++) {
             const angle = (i / 6) * Math.PI * 2;
             const spokeCopy = spokeGeo.clone();
             spokeCopy.scale(scale, scale, scale);
+
             const spokeMatrix = new THREE.Matrix4();
             spokeMatrix.makeRotationY(angle);
-            spokeMatrix.multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 11));
-            spokeMatrix.setPosition(basePos.x, basePos.y + 0.13 * scale, basePos.z);
+            
+            const positionMatrix = new THREE.Matrix4();
+            positionMatrix.makeRotationZ(rotation);
+            positionMatrix.setPosition(basePos.x, basePos.y + 0.13 * scale, basePos.z);
+            
             spokeCopy.applyMatrix4(spokeMatrix);
-            geometries.push(spokeCopy);
+            spokeCopy.applyMatrix4(positionMatrix);
+            ringGeometries.push(spokeCopy);
         }
         
         spokeGeo.dispose();
-        return geometries;
+        
+        return { bodyGeometries, ringGeometries };
     }
 
-    // OPTIMIZED buildBigWindow with proper screws
-    buildBigWindowOptimized() {
+
+    buildBigWindow() {
         const windowGroup = new THREE.Group();
 
-        // Glass (keep separate for transparency)
+        // Glass
         const frontWindowGeometry = new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2);
         const frontWindow = new THREE.Mesh(frontWindowGeometry, this.materials.glass);
         frontWindow.position.x = 3;
@@ -278,6 +296,7 @@ class Submarine extends THREE.Object3D {
         innerGlass.rotation.z = -Math.PI / 2;
         windowGroup.add(innerGlass);
         
+
         // Merge ring geometries
         const ringGeometries = [];
         
@@ -307,7 +326,6 @@ class Submarine extends THREE.Object3D {
         windowGroup.add(mergedRing);
         ringGeometries.forEach(geo => geo.dispose());
         
-        // Build screws properly with correct positioning
         this.buildFrontWindowScrews(windowGroup);
         
         return windowGroup;
@@ -339,6 +357,7 @@ class Submarine extends THREE.Object3D {
             tempObj.lookAt(center);
             tempObj.rotateY(Math.PI);
             tempObj.rotateX(Math.PI / 2);
+            tempObj.rotateY(Math.PI / 2)
             
             const headMatrix = new THREE.Matrix4();
             headMatrix.makeRotationFromQuaternion(tempObj.quaternion);
@@ -355,8 +374,8 @@ class Submarine extends THREE.Object3D {
             capObj.lookAt(center);
             capObj.rotateY(Math.PI);
             
-            // Offset cap slightly outward
-            const capOffset = direction.clone().multiplyScalar(-0.05 * screwScale);
+
+            const capOffset = direction.clone().multiplyScalar(-0.04 * screwScale);
             const capPos = screwPos.clone().add(capOffset);
             
             const capMatrix = new THREE.Matrix4();
@@ -478,10 +497,10 @@ class Submarine extends THREE.Object3D {
     buildSubmarine() {
         this.createMaterials();
 
-        this.buildOptimizedBody();
+        this.buildBody();
 
         // Front window 
-        const window = this.buildBigWindowOptimized();
+        const window = this.buildBigWindow();
         this.add(window);
 
         // Small windows
@@ -623,6 +642,9 @@ class Submarine extends THREE.Object3D {
             });
         }
     }
+
+
+
     // Controls
     connectControls() {
         window.addEventListener('keydown', this._onKeyDown);

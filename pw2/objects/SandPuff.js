@@ -243,7 +243,6 @@ class SandPuffManager extends THREE.Object3D {
         const intersects = this.raycaster.intersectObject(this.seabedMesh, true);
         if (intersects.length > 0) {
             const point = intersects[0].point;
-            console.log('SandPuffManager: Clicked seabed at', point);
             this.createPuff(point);
         }
     }
