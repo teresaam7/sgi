@@ -23,8 +23,10 @@ class AvoidanceBehavior {
             .subVectors(entity.position, dangerInfo.entity.position)
             .normalize();
         
-        const distanceFactor = 1.0 - (dangerInfo.distance / dangerRadius);
-        const strength = Math.pow(distanceFactor, 2) * 10.0;
+        const distanceFactor = dangerInfo.distance / dangerRadius;
+        const urgency = Math.pow(1.0 - distanceFactor, 3); 
+        
+        const strength = urgency * 25.0; 
         
         return avoidDir.multiplyScalar(strength);
     }
@@ -58,7 +60,8 @@ class AvoidanceBehavior {
             slowdownSpeed = 4.0,
             returnSpeed = 3.0,
             avoidanceLerp = 0.3,
-            rotationSlerp = 0.2
+            rotationSlerp = 0.2,
+            burstDecay = 0.85 
         } = config;
         
         const data = entity.userData.avoidanceData;
@@ -76,7 +79,13 @@ class AvoidanceBehavior {
             }
             
             const avoidance = this.computeAvoidanceVector(entity, dangerInfo, dangerRadius);
-            data.avoidanceVelocity.lerp(avoidance, avoidanceLerp);
+            
+            data.avoidanceVelocity.add(avoidance.multiplyScalar(deltaTime * 2.0));
+            
+            const maxBurstVelocity = 3.0;
+            if (data.avoidanceVelocity.length() > maxBurstVelocity) {
+                data.avoidanceVelocity.normalize().multiplyScalar(maxBurstVelocity);
+            }
             
             entity.position.add(data.avoidanceVelocity.clone().multiplyScalar(deltaTime * panicSpeed));
             
@@ -104,7 +113,7 @@ class AvoidanceBehavior {
                 data.returnSpeed = returnSpeed;
                 data.returnTraveled = 0;
             } else {
-                data.avoidanceVelocity.multiplyScalar(0.9);
+                data.avoidanceVelocity.multiplyScalar(burstDecay);
                 entity.position.add(data.avoidanceVelocity.clone().multiplyScalar(deltaTime * slowdownSpeed));
                 this._animateEntity(entity, deltaTime);
             }

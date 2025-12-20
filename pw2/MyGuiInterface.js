@@ -50,6 +50,20 @@ class MyGuiInterface  {
             maxblur: 0.01
         };
 
+        const videoFolder = this.datgui.addFolder('Video');
+
+        const windowVideoData = {
+            enabled: true
+        };
+
+        videoFolder.add(windowVideoData, 'enabled').name('Enable Window Video').onChange((value) => {
+            if (this.contents.submarine) {
+                this.contents.submarine.toggleWindowVideo(value);
+            }
+        });
+
+        videoFolder.open();
+
         dofFolder.add(dofData, 'enabled').name('Enable DoF').onChange((value) => {
             this.app.setDepthOfFieldEnabled(value);
         });
@@ -404,6 +418,7 @@ class MyGuiInterface  {
         viewFolder.close();
         planeFolder.close();
         cameraFolder.close();
+        videoFolder.close();
         dofFolder.close();
         periscopeFolder.close();
         lightsFolder.close();
