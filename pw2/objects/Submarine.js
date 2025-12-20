@@ -388,10 +388,12 @@ class Submarine extends THREE.Object3D {
         border.rotation.x = Math.PI / 2;
         windowGroup.add(border);
 
-        // Glass
-        let glass;
+        // Store glass and video references
+        const glassGeometry = new THREE.CircleGeometry(1.5, 32);
+        const glass = new THREE.Mesh(glassGeometry, this.materials.glass);
+        
         if (video) {
-            glass = new WindowVideoCircle({
+            const videoCircle = new WindowVideoCircle({
                 radius: 1.5,
                 videoPath: 'textures/videos/window_party.mp4',
                 blendWithColor: true,
@@ -399,15 +401,16 @@ class Submarine extends THREE.Object3D {
                 emissiveIntensity: 0.6
             });
             
-            // Store reference to the video window
-            if (!this.windowVideoCircle) {
-                this.windowVideoCircle = glass;
+            if (!this.windowVideoCircles) {
+                this.windowVideoCircles = [];
             }
+            
+            // Store both video and glass reference together
+            this.windowVideoCircles.push({ video: videoCircle, glass: glass, group: windowGroup });
+            windowGroup.add(videoCircle);
         } else {
-            const glassGeometry = new THREE.CircleGeometry(1.5, 32);
-            glass = new THREE.Mesh(glassGeometry, this.materials.glass);
+            windowGroup.add(glass);
         }
-        windowGroup.add(glass);
 
         // Screws - merged
         const screwPositions = 8;
@@ -588,23 +591,38 @@ class Submarine extends THREE.Object3D {
     // Video window control methods
     toggleWindowVideo(enabled) {
         this.windowVideoEnabled = enabled;
-        if (this.windowVideoCircle) {
-            if (enabled) {
-                this.windowVideoCircle.play();
-                this.windowVideoCircle.visible = true;
-            } else {
-                this.windowVideoCircle.pause();
-                this.windowVideoCircle.visible = false;
-            }
+        if (this.windowVideoCircles) {
+            this.windowVideoCircles.forEach(item => {
+                if (enabled) {
+                    // Show video
+                    if (!item.group.children.includes(item.video)) {
+                        item.group.add(item.video);
+                    }
+                    if (item.group.children.includes(item.glass)) {
+                        item.group.remove(item.glass);
+                    }
+                    item.video.play();
+                } else {
+                    // Show glass
+                    if (item.group.children.includes(item.video)) {
+                        item.group.remove(item.video);
+                    }
+                    if (!item.group.children.includes(item.glass)) {
+                        item.group.add(item.glass);
+                    }
+                    item.video.pause();
+                }
+            });
         }
     }
 
     setWindowVideoVisible(visible) {
-        if (this.windowVideoCircle) {
-            this.windowVideoCircle.visible = visible;
+        if (this.windowVideoCircles) {
+            this.windowVideoCircles.forEach(circle => {
+                circle.visible = visible;
+            });
         }
     }
-
     // Controls
     connectControls() {
         window.addEventListener('keydown', this._onKeyDown);
