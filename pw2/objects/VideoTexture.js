@@ -104,6 +104,8 @@ class WindowVideoCircle extends THREE.Object3D {
       materialConfig.map = this.videoTexture.getTexture();
       materialConfig.color = new THREE.Color(tintColor);
       materialConfig.combine = THREE.MultiplyOperation;
+      materialConfig.emissive = new THREE.Color(tintColor);
+      materialConfig.emissiveIntensity = 0.6;
     } else {
       materialConfig.map = this.videoTexture.getTexture();
     }
@@ -129,7 +131,6 @@ class WindowVideoCircle extends THREE.Object3D {
     this.mesh.material.dispose();
   }
 }
-
 
 
 export { VideoTexture, UnderwaterVideoSphere, WindowVideoCircle };

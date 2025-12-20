@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
 import { WindowVideoCircle} from './VideoTexture.js';
 import { ShieldEffect } from './ShieldEffect.js';
 
@@ -23,6 +24,10 @@ class Submarine extends THREE.Object3D {
 
         this.warningLightTime = 0;
         this.warningLightSpeed = 0.035;
+        
+        // Video window control
+        this.windowVideoEnabled = true;
+        this.windowVideoCircle = null;
 
         // Controles
         this.keys = {};
@@ -82,39 +87,184 @@ class Submarine extends THREE.Object3D {
         };
     }
 
-    
-    // Building functions 
-    buildBody() {
-        // Main body 
+    buildOptimizedBody() {
+        const bodyGeometries = [];
+        const bodyMaterial = this.materials.body;
+        
+        // Front body
         const frontBodyGeometry = new THREE.CylinderGeometry(1.2, 1, 4, 16, 1, true);
-        const frontBody = new THREE.Mesh(frontBodyGeometry, this.materials.body);
-        frontBody.rotation.z = Math.PI / 2;
-        frontBody.position.x = 1;
-        this.add(frontBody);
-
-        // Back body 
+        const frontBodyMatrix = new THREE.Matrix4();
+        frontBodyMatrix.makeRotationZ(Math.PI / 2);
+        frontBodyMatrix.setPosition(1, 0, 0);
+        frontBodyGeometry.applyMatrix4(frontBodyMatrix);
+        bodyGeometries.push(frontBodyGeometry);
+        
+        // Back body
         const backBodyGeometry = new THREE.CylinderGeometry(0.6, 1.2, 2, 16);
-        const uvAttribute = backBodyGeometry.attributes.uv;
-        for (let i = 0; i < uvAttribute.count; i++) {
-            const v = uvAttribute.getY(i);
-            uvAttribute.setY(i, 1 - v);
-        }
-        uvAttribute.needsUpdate = true;
+        const backBodyMatrix = new THREE.Matrix4();
+        backBodyMatrix.makeRotationZ(Math.PI / 2);
+        backBodyMatrix.setPosition(-2, 0, 0);
+        backBodyGeometry.applyMatrix4(backBodyMatrix);
+        bodyGeometries.push(backBodyGeometry);
         
-        const backBody = new THREE.Mesh(backBodyGeometry, this.materials.body);
-        backBody.rotation.z = Math.PI / 2;
-        backBody.position.x = -2;
-        this.add(backBody);
+        // Upper side structure
+        const upperSideGeometry = new THREE.SphereGeometry(0.26, 16, 16, 0, Math.PI, 0);
+        upperSideGeometry.scale(1.6, 2.5, 3.5);
+        const upperMatrix = new THREE.Matrix4();
+        upperMatrix.makeRotationX(-Math.PI/2);
+        upperMatrix.multiply(new THREE.Matrix4().makeRotationZ(-Math.PI/2));
+        upperMatrix.setPosition(2.05, 0.9, 0);
+        upperSideGeometry.applyMatrix4(upperMatrix);
+        bodyGeometries.push(upperSideGeometry);
         
-        // Front window
-        const window = this.buildBigWindow();
-        this.add(window);
+        // Door parts
+        const doorGeometries = this.createDoorGeometries();
+        bodyGeometries.push(...doorGeometries);
+        
+        // Periscope parts  
+        const periscopeGeometries = this.createPeriscopeGeometries();
+        bodyGeometries.push(...periscopeGeometries);
+        
+        // Hatch parts
+        const hatchGeometries = this.createHatchGeometries();
+        bodyGeometries.push(...hatchGeometries);
+        
+        // Merge all body geometries
+        const mergedBodyGeometry = BufferGeometryUtils.mergeGeometries(bodyGeometries, false);
+        const mergedBody = new THREE.Mesh(mergedBodyGeometry, bodyMaterial);
+        mergedBody.castShadow = true;
+        mergedBody.receiveShadow = true;
+        this.add(mergedBody);
+        
+        // Clean up individual geometries
+        bodyGeometries.forEach(geo => geo.dispose());
     }
 
-    buildBigWindow() {
+    createDoorGeometries() {
+        const geometries = [];
+        const baseOffset = new THREE.Vector3(1.6, 1.2, 0);
+        
+        // Front side
+        const frontGeo = new THREE.PlaneGeometry(0.45, 0.6);
+        const frontMatrix = new THREE.Matrix4();
+        frontMatrix.makeRotationY(-Math.PI / 2);
+        frontMatrix.setPosition(baseOffset.x - 0.25, baseOffset.y + 0.1, baseOffset.z);
+        frontGeo.applyMatrix4(frontMatrix);
+        geometries.push(frontGeo);
+        
+        // Right side
+        const rightGeo = new THREE.PlaneGeometry(0.5, 0.6);
+        const rightMatrix = new THREE.Matrix4();
+        rightMatrix.setPosition(baseOffset.x, baseOffset.y + 0.1, baseOffset.z + 0.225);
+        rightGeo.applyMatrix4(rightMatrix);
+        geometries.push(rightGeo);
+        
+        // Left side
+        const leftGeo = new THREE.PlaneGeometry(0.5, 0.6);
+        const leftMatrix = new THREE.Matrix4();
+        leftMatrix.makeRotationY(Math.PI);
+        leftMatrix.setPosition(baseOffset.x, baseOffset.y + 0.1, baseOffset.z - 0.225);
+        leftGeo.applyMatrix4(leftMatrix);
+        geometries.push(leftGeo);
+        
+        // Top
+        const topGeo = new THREE.PlaneGeometry(0.5, 0.45);
+        const topMatrix = new THREE.Matrix4();
+        topMatrix.makeRotationX(-Math.PI / 2);
+        topMatrix.setPosition(baseOffset.x, baseOffset.y + 0.4, baseOffset.z);
+        topGeo.applyMatrix4(topMatrix);
+        geometries.push(topGeo);
+        
+        return geometries;
+    }
+
+    createPeriscopeGeometries() {
+        const geometries = [];
+        const basePos = new THREE.Vector3(2.05, 1.8, 0);
+        
+        // Support
+        const supportGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.2, 8);
+        supportGeo.scale(0.3, 0.3, 0.3);
+        const supportMatrix = new THREE.Matrix4();
+        supportMatrix.setPosition(basePos.x, basePos.y, basePos.z);
+        supportGeo.applyMatrix4(supportMatrix);
+        geometries.push(supportGeo);
+        
+        // Bottom periscope
+        const bottomGeo = new THREE.CylinderGeometry(0.08, 0.02, 0.4, 8, 1, true);
+        const bottomMatrix = new THREE.Matrix4();
+        bottomMatrix.makeRotationZ(Math.PI / 14);
+        bottomMatrix.setPosition(basePos.x - 0.04, basePos.y + 0.22, basePos.z);
+        bottomGeo.applyMatrix4(bottomMatrix);
+        geometries.push(bottomGeo);
+        
+        // Top periscope
+        const topGeo = new THREE.CylinderGeometry(0.14, 0.08, 0.6, 8);
+        const topMatrix = new THREE.Matrix4();
+        topMatrix.makeRotationZ(-Math.PI / 2 + Math.PI / 10);
+        topMatrix.setPosition(basePos.x + 0.125, basePos.y + 0.5, basePos.z);
+        topGeo.applyMatrix4(topMatrix);
+        geometries.push(topGeo);
+        
+        return geometries;
+    }
+
+    createHatchGeometries() {
+        const geometries = [];
+        const basePos = new THREE.Vector3(-2, 0.89, 0);
+        const scale = 0.7;
+        
+        // Base
+        const baseGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.05, 8);
+        baseGeo.scale(scale, scale, scale);
+        const baseMatrix = new THREE.Matrix4();
+        baseMatrix.makeRotationZ(Math.PI / 11);
+        baseMatrix.setPosition(basePos.x, basePos.y, basePos.z);
+        baseGeo.applyMatrix4(baseMatrix);
+        geometries.push(baseGeo);
+        
+        // Lid
+        const lidGeo = new THREE.CylinderGeometry(0.4, 0.37, 0.08, 8);
+        lidGeo.scale(scale, scale, scale);
+        const lidMatrix = new THREE.Matrix4();
+        lidMatrix.makeRotationZ(Math.PI / 11);
+        lidMatrix.setPosition(basePos.x, basePos.y + 0.06 * scale, basePos.z);
+        lidGeo.applyMatrix4(lidMatrix);
+        geometries.push(lidGeo);
+        
+        // Handle center
+        const handleGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.05, 6);
+        handleGeo.scale(scale, scale, scale);
+        const handleMatrix = new THREE.Matrix4();
+        handleMatrix.makeRotationZ(Math.PI / 11);
+        handleMatrix.setPosition(basePos.x, basePos.y + 0.13 * scale, basePos.z);
+        handleGeo.applyMatrix4(handleMatrix);
+        geometries.push(handleGeo);
+        
+        // Spokes (merge all 6 into geometries array)
+        const spokeGeo = new THREE.BoxGeometry(0.3, 0.04, 0.04);
+        for (let i = 0; i < 6; i++) {
+            const angle = (i / 6) * Math.PI * 2;
+            const spokeCopy = spokeGeo.clone();
+            spokeCopy.scale(scale, scale, scale);
+            const spokeMatrix = new THREE.Matrix4();
+            spokeMatrix.makeRotationY(angle);
+            spokeMatrix.multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 11));
+            spokeMatrix.setPosition(basePos.x, basePos.y + 0.13 * scale, basePos.z);
+            spokeCopy.applyMatrix4(spokeMatrix);
+            geometries.push(spokeCopy);
+        }
+        
+        spokeGeo.dispose();
+        return geometries;
+    }
+
+    // OPTIMIZED buildBigWindow with proper screws
+    buildBigWindowOptimized() {
         const windowGroup = new THREE.Group();
 
-        const frontWindowGeometry = new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2); 
+        // Glass (keep separate for transparency)
+        const frontWindowGeometry = new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2);
         const frontWindow = new THREE.Mesh(frontWindowGeometry, this.materials.glass);
         frontWindow.position.x = 3;
         frontWindow.scale.set(1, 1.25, 1);
@@ -128,80 +278,101 @@ class Submarine extends THREE.Object3D {
         innerGlass.rotation.z = -Math.PI / 2;
         windowGroup.add(innerGlass);
         
-        this.buildFrontWindowRing(windowGroup);
+        // Merge ring geometries
+        const ringGeometries = [];
+        
+        const outerRingGeo = new THREE.CircleGeometry(1.1, 32);
+        const ringMatrix1 = new THREE.Matrix4();
+        ringMatrix1.makeRotationFromEuler(new THREE.Euler(0, Math.PI/2, -Math.PI/2));
+        ringMatrix1.setPosition(3.05, 0, 0);
+        outerRingGeo.applyMatrix4(ringMatrix1);
+        ringGeometries.push(outerRingGeo);
+        
+        const outerRingGeo2 = new THREE.RingGeometry(1, 1.1, 32);
+        const ringMatrix2 = new THREE.Matrix4();
+        ringMatrix2.makeRotationY(-Math.PI/2);
+        ringMatrix2.setPosition(2.95, 0, 0);
+        outerRingGeo2.applyMatrix4(ringMatrix2);
+        ringGeometries.push(outerRingGeo2);
+        
+        const borderGeometry = new THREE.CylinderGeometry(1.1, 1.1, 0.15, 32, 1, true);
+        const borderMatrix = new THREE.Matrix4();
+        borderMatrix.makeRotationZ(Math.PI/2);
+        borderMatrix.setPosition(3, 0, 0);
+        borderGeometry.applyMatrix4(borderMatrix);
+        ringGeometries.push(borderGeometry);
+        
+        const mergedRingGeometry = BufferGeometryUtils.mergeGeometries(ringGeometries, false);
+        const mergedRing = new THREE.Mesh(mergedRingGeometry, this.materials.ring);
+        windowGroup.add(mergedRing);
+        ringGeometries.forEach(geo => geo.dispose());
+        
+        // Build screws properly with correct positioning
+        this.buildFrontWindowScrews(windowGroup);
+        
         return windowGroup;
     }
 
-    buildFrontWindowRing(windowGroup) { 
-        // Front window ring
-        const outerRingGeometry = new THREE.CircleGeometry(1.1, 32);
-        const outerRing = new THREE.Mesh(outerRingGeometry, this.materials.ring);
-        outerRing.position.x = 3.05;
-        outerRing.rotation.y = Math.PI / 2;
-        outerRing.rotation.z = -Math.PI / 2;
-        windowGroup.add(outerRing);
-        
-        const outerRingGeometry2 = new THREE.RingGeometry(1, 1.1, 32);
-        const outerRing2 = new THREE.Mesh(outerRingGeometry2, this.materials.ring);
-        outerRing2.position.x = 2.95;
-        outerRing2.rotation.y = -Math.PI / 2;
-        windowGroup.add(outerRing2);
-
-        const borderGeometry = new THREE.CylinderGeometry(1.1, 1.1, 0.15, 32, 1, true);
-        const border = new THREE.Mesh(borderGeometry, this.materials.ringBorder);
-        border.position.x = 3;
-        border.rotation.z = Math.PI / 2;
-        windowGroup.add(border);
-
+    buildFrontWindowScrews(windowGroup) {
+        const screwGeometries = [];
         const screwPositions = 12;
         const screwRadius = 1.1;
         const screwScale = 0.35;
-
-        // Create instanced meshes for screw components
-        const headInstance = new THREE.InstancedMesh(this.sharedGeometries.screwHead, this.materials.screw, screwPositions);
-        const capInstance = new THREE.InstancedMesh(this.sharedGeometries.screwCap, this.materials.screw, screwPositions);
-
-        const matrix = new THREE.Matrix4();
-        const position = new THREE.Vector3();
-        const quaternion = new THREE.Quaternion();
-        const scaleVec = new THREE.Vector3(screwScale, screwScale, screwScale);
-        const lookAtTarget = new THREE.Vector3(3, 0, 0);
-
+        
         for (let i = 0; i < screwPositions; i++) {
             const angle = (i / screwPositions) * Math.PI * 2;
             const y = Math.cos(angle) * screwRadius;
             const z = Math.sin(angle) * screwRadius;
-
-            position.set(3, y, z);
-
-            // Calculate rotation to look at center
+            
+            // Calculate direction from screw position to center
+            const screwPos = new THREE.Vector3(3, y, z);
+            const center = new THREE.Vector3(3, 0, 0);
+            const direction = new THREE.Vector3().subVectors(center, screwPos).normalize();
+            
+            // Head - cylinder
+            const headGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.08, 6, 1, true);
+            headGeo.scale(screwScale, screwScale, screwScale);
+            
+            // Create proper rotation
             const tempObj = new THREE.Object3D();
-            tempObj.position.copy(position);
-            tempObj.lookAt(lookAtTarget);
+            tempObj.position.copy(screwPos);
+            tempObj.lookAt(center);
             tempObj.rotateY(Math.PI);
-            quaternion.copy(tempObj.quaternion);
-
-            const headQuat = quaternion.clone().multiply(
-                new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0))
-            );
-            const headOffset = new THREE.Vector3(0, 0, 0.06).applyQuaternion(quaternion);
-            const headPos = position.clone().add(headOffset.multiplyScalar(screwScale));
-            matrix.compose(headPos, headQuat, scaleVec);
-            headInstance.setMatrixAt(i, matrix);
-
-            const capQuat = quaternion.clone().multiply(
-                new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2))
-            );
-            const capOffset = new THREE.Vector3(0, 0, 0.1).applyQuaternion(quaternion);
-            const capPos = position.clone().add(capOffset.multiplyScalar(screwScale));
-            matrix.compose(capPos, capQuat, scaleVec);
-            capInstance.setMatrixAt(i, matrix);
+            tempObj.rotateX(Math.PI / 2);
+            
+            const headMatrix = new THREE.Matrix4();
+            headMatrix.makeRotationFromQuaternion(tempObj.quaternion);
+            headMatrix.setPosition(screwPos.x, screwPos.y, screwPos.z);
+            headGeo.applyMatrix4(headMatrix);
+            screwGeometries.push(headGeo);
+            
+            // Cap - circle facing outward
+            const capGeo = new THREE.CircleGeometry(0.12, 6);
+            capGeo.scale(screwScale, screwScale, screwScale);
+            
+            const capObj = new THREE.Object3D();
+            capObj.position.copy(screwPos);
+            capObj.lookAt(center);
+            capObj.rotateY(Math.PI);
+            
+            // Offset cap slightly outward
+            const capOffset = direction.clone().multiplyScalar(-0.05 * screwScale);
+            const capPos = screwPos.clone().add(capOffset);
+            
+            const capMatrix = new THREE.Matrix4();
+            capMatrix.makeRotationFromQuaternion(capObj.quaternion);
+            capMatrix.setPosition(capPos.x, capPos.y, capPos.z);
+            capGeo.applyMatrix4(capMatrix);
+            screwGeometries.push(capGeo);
         }
-        headInstance.instanceMatrix.needsUpdate = true;
-        capInstance.instanceMatrix.needsUpdate = true;
-
-        windowGroup.add(headInstance);
-        windowGroup.add(capInstance);
+        
+        // Merge all screws into one mesh
+        const mergedScrewGeometry = BufferGeometryUtils.mergeGeometries(screwGeometries, false);
+        const mergedScrews = new THREE.Mesh(mergedScrewGeometry, this.materials.screw);
+        windowGroup.add(mergedScrews);
+        
+        // Clean up
+        screwGeometries.forEach(geo => geo.dispose());
     }
 
     buildSmallWindow(x, y, z, scale, video) {
@@ -217,150 +388,126 @@ class Submarine extends THREE.Object3D {
         border.rotation.x = Math.PI / 2;
         windowGroup.add(border);
 
-        // Glass
-        let glass;
+        // Store glass and video references
+        const glassGeometry = new THREE.CircleGeometry(1.5, 32);
+        const glass = new THREE.Mesh(glassGeometry, this.materials.glass);
+        
         if (video) {
-            glass = new WindowVideoCircle({
+            const videoCircle = new WindowVideoCircle({
                 radius: 1.5,
                 videoPath: 'textures/videos/window_party.mp4',
                 blendWithColor: true,
                 tintColor: 0x236c21ff,
                 emissiveIntensity: 0.6
             });
+            
+            if (!this.windowVideoCircles) {
+                this.windowVideoCircles = [];
+            }
+            
+            // Store both video and glass reference together
+            this.windowVideoCircles.push({ video: videoCircle, glass: glass, group: windowGroup });
+            windowGroup.add(videoCircle);
         } else {
-            const glassGeometry = new THREE.CircleGeometry(1.5, 32);
-            glass = new THREE.Mesh(glassGeometry, this.materials.glass);
+            windowGroup.add(glass);
         }
-        windowGroup.add(glass);
 
-        // Screws
+        // Screws - merged
         const screwPositions = 8;
         const screwRadius = 1.75;
         const screwScale = 1;
-
-        // Create instanced meshes for screw components
-        const headInstance = new THREE.InstancedMesh(this.sharedGeometries.screwHead, this.materials.screw, screwPositions);
-        const capInstance = new THREE.InstancedMesh(this.sharedGeometries.screwCap, this.materials.screw, screwPositions);
-
-        const matrix = new THREE.Matrix4();
-        const position = new THREE.Vector3();
-        const quaternion = new THREE.Quaternion();
-        const scaleVec = new THREE.Vector3(screwScale, screwScale, screwScale);
         
+        const screwGeometries = [];
         const baseRotation = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -Math.PI / 2, 0));
+        
         for (let i = 0; i < screwPositions; i++) {
             const angle = (i / screwPositions) * Math.PI * 2;
             const y = Math.cos(angle) * screwRadius;
             const z = Math.sin(angle) * screwRadius;
 
             const localPos = new THREE.Vector3(0.05, y, z);
-            position.copy(localPos).applyQuaternion(baseRotation);
+            const position = localPos.clone().applyQuaternion(baseRotation);
 
             const screwRotation = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0));
-            quaternion.copy(baseRotation).multiply(screwRotation);
+            const quaternion = baseRotation.clone().multiply(screwRotation);
 
+            // Head
+            const headGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.08, 6, 1, true);
+            headGeo.scale(screwScale, screwScale, screwScale);
+            
             const headQuat = quaternion.clone().multiply(
                 new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0))
             );
             const headOffset = new THREE.Vector3(0, 0, 0.06).applyQuaternion(quaternion);
             const headPos = position.clone().add(headOffset);
-            matrix.compose(headPos, headQuat, scaleVec);
-            headInstance.setMatrixAt(i, matrix);
+            
+            const headMatrix = new THREE.Matrix4();
+            headMatrix.makeRotationFromQuaternion(headQuat);
+            headMatrix.setPosition(headPos.x, headPos.y, headPos.z);
+            headGeo.applyMatrix4(headMatrix);
+            screwGeometries.push(headGeo);
 
+            // Cap
+            const capGeo = new THREE.CircleGeometry(0.12, 6);
+            capGeo.scale(screwScale, screwScale, screwScale);
+            
             const capQuat = quaternion.clone().multiply(
                 new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2))
             );
             const capOffset = new THREE.Vector3(0, 0, 0.1).applyQuaternion(quaternion);
             const capPos = position.clone().add(capOffset);
-            matrix.compose(capPos, capQuat, scaleVec);
-            capInstance.setMatrixAt(i, matrix);
+            
+            const capMatrix = new THREE.Matrix4();
+            capMatrix.makeRotationFromQuaternion(capQuat);
+            capMatrix.setPosition(capPos.x, capPos.y, capPos.z);
+            capGeo.applyMatrix4(capMatrix);
+            screwGeometries.push(capGeo);
         }
-        headInstance.instanceMatrix.needsUpdate = true;
-        capInstance.instanceMatrix.needsUpdate = true;
-
-        windowGroup.add(headInstance);
-        windowGroup.add(capInstance);
+        
+        // Merge screws
+        const mergedScrewGeometry = BufferGeometryUtils.mergeGeometries(screwGeometries, false);
+        const mergedScrews = new THREE.Mesh(mergedScrewGeometry, this.materials.screw);
+        windowGroup.add(mergedScrews);
+        screwGeometries.forEach(geo => geo.dispose());
 
         windowGroup.position.set(x, y, z);
         windowGroup.scale.set(scale, scale, scale);
         return windowGroup;
     }
 
-    buildUpperSide() {
-        const upperSideGroup = new THREE.Group();
-        // Upper side structure
-        const upperSidegeometry = new THREE.SphereGeometry(0.26, 16, 16, 0, Math.PI, 0);
-        upperSidegeometry.scale(1.6, 2.5, 3.5);
-        const upperSide = new THREE.Mesh(upperSidegeometry, this.materials.body);
-        upperSide.position.set(-0.25, -0.3, 0);
-        upperSide.rotation.x = -Math.PI/2;
-        upperSide.rotation.z = -Math.PI/2;
-        upperSideGroup.add(upperSide);
+    buildSubmarine() {
+        this.createMaterials();
 
-        // Door structure
-        const doorGroup = new THREE.Group();
+        this.buildOptimizedBody();
 
-        const frontGeo = new THREE.PlaneGeometry(0.45, 0.6);
-        const frontSide = new THREE.Mesh(frontGeo, this.materials.body);
-        frontSide.position.set(-0.25, 0.1, 0);
-        frontSide.rotation.y = -Math.PI / 2;
-        doorGroup.add(frontSide);
+        // Front window 
+        const window = this.buildBigWindowOptimized();
+        this.add(window);
 
-        const sideGeo = new THREE.PlaneGeometry(0.5, 0.6);
-        const rightSide = new THREE.Mesh(sideGeo, this.materials.body);
-        rightSide.position.set(0, 0.1, 0.225);
-        doorGroup.add(rightSide);
+        // Small windows
+        const windowPositions = [
+            { x: -0.3, y: 0, z: 1.19, scale: 0.2, video: false },
+            { x: 0.8, y: 0, z: 1.15, scale: 0.2, video: true },
+            { x: 1.9, y: 0, z: 1.11, scale: 0.2, video: false },
+            { x: 2.05, y: 1.35, z: 0.4, scale: 0.1, video: false }
+        ];
+        
+        for (const pos of windowPositions) {
+            const window = this.buildSmallWindow(pos.x, pos.y, pos.z, pos.scale, pos.video);
+            this.add(window);
 
-        const leftSide = new THREE.Mesh(sideGeo, this.materials.body);
-        leftSide.position.set(0, 0.1, -0.225);
-        leftSide.rotation.y = Math.PI;
-        doorGroup.add(leftSide);
+            const mirroredWindow = this.buildSmallWindow(pos.x, pos.y, -pos.z, pos.scale, pos.video);
+            mirroredWindow.rotateY(Math.PI);
+            this.add(mirroredWindow);
+        }
 
-        const topGeo = new THREE.PlaneGeometry(0.5, 0.45);
-        const topSide = new THREE.Mesh(topGeo, this.materials.body);
-        topSide.position.set(0, 0.4, 0);
-        topSide.rotation.x = -Math.PI / 2;
-        doorGroup.add(topSide);
+        // Warning light and spotlight
+        this.buildWarningLight();
 
-        doorGroup.position.set(-0.7, 0, 0);
-        upperSideGroup.add(doorGroup);
-
-    
-        upperSideGroup.position.set(2.3, 1.2, 0);
-        this.add(upperSideGroup);
+        this.position.set(0.8, 0.98, -0.6);
     }
 
-    buildPeriscope() {
-        const periscopeGroup = new THREE.Group();
-    
-        const supportGeometry = new THREE.CylinderGeometry(0.2, 0.2, 0.2, 8);
-        const support = new THREE.Mesh(supportGeometry, this.materials.ring);
-        support.scale.set(0.3, 0.3, 0.3);
-        periscopeGroup.add(support);
-
-        // Periscope 
-        const periscopeBottomGeometry = new THREE.CylinderGeometry(0.08, 0.02, 0.4, 8, 1, true);
-        const periscopeBottom = new THREE.Mesh(periscopeBottomGeometry, this.materials.body);
-        periscopeBottom.position.set(-0.04, 0.22, 0);
-        periscopeBottom.rotation.z = Math.PI / 14;
-        periscopeGroup.add(periscopeBottom);
-
-        const periscopeTopGeometry = new THREE.CylinderGeometry(0.14, 0.08, 0.6, 8);
-        const periscopeTop = new THREE.Mesh(periscopeTopGeometry, this.materials.body);
-        periscopeTop.position.set(0.125, 0.5, 0);
-        periscopeTop.rotation.z = -Math.PI / 2 + Math.PI / 10;
-        periscopeGroup.add(periscopeTop);
-
-        const window = this.buildBigWindow();
-        window.position.set(-0.01, 0.45, 0);
-        window.rotation.z = Math.PI / 10;
-        window.scale.set(0.15, 0.15, 0.15);
-        periscopeGroup.add(window);
-        
-        periscopeGroup.position.set(2.05, 1.8, 0);
-
-
-        // Blinking light
+    buildWarningLight() {
         const warningLightGeometry = new THREE.SphereGeometry(0.08, 16, 16);
         const warningLightMaterial = new THREE.MeshStandardMaterial({
             color: 0xff0000,
@@ -370,75 +517,12 @@ class Submarine extends THREE.Object3D {
             roughness: 0.2
         });
         this.warningLight = new THREE.Mesh(warningLightGeometry, warningLightMaterial);
-        this.warningLight.position.set(0.3, 0.65, 0);
-        periscopeGroup.add(this.warningLight);
+        this.warningLight.position.set(2.05 + 0.3, 1.8 + 0.65, 0);
+        this.add(this.warningLight);
 
         this.warningPointLight = new THREE.PointLight(0xff0000, 8, 3);
-        this.warningPointLight.position.set(0.3, 0.65, 0);
-        periscopeGroup.add(this.warningPointLight);
-
-        this.add(periscopeGroup);
-    }
-
-    buildHatch() {
-        const hatchGroup = new THREE.Group();
-
-        const hatchBaseGeometry = new THREE.CylinderGeometry(0.45, 0.45, 0.05, 8);
-        const hatchBase = new THREE.Mesh(hatchBaseGeometry, this.materials.ring);
-        hatchGroup.add(hatchBase);
-        
-        const hatchLidGeometry = new THREE.CylinderGeometry(0.4, 0.37, 0.08, 8);
-        const hatchLid = new THREE.Mesh(hatchLidGeometry, this.materials.body);
-        hatchLid.position.set(0, 0.06, 0);
-        hatchGroup.add(hatchLid);
-        
-        // Handle
-        const handleCenterGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.05, 6);
-        const handleCenter = new THREE.Mesh(handleCenterGeometry, this.materials.ring);
-        handleCenter.position.set(0, 0.13, 0);
-        hatchGroup.add(handleCenter);
-        
-        const spokeGeometry = new THREE.BoxGeometry(0.3, 0.04, 0.04);
-        const numSpokes = 6;
-        for (let i = 0; i < numSpokes; i++) {
-            const angle = (i / numSpokes) * Math.PI * 2;
-            const spoke = new THREE.Mesh(spokeGeometry, this.materials.ring);
-            spoke.position.set(0, 0.13, 0);
-            spoke.rotation.y = angle;
-            hatchGroup.add(spoke);
-        }
-    
-        hatchGroup.scale.set(0.7, 0.7, 0.7);
-        hatchGroup.position.set(-2, 0.89, 0);
-        hatchGroup.rotateZ(Math.PI / 11);
-        this.add(hatchGroup);
-    }
-
-
-    buildSubmarine() {
-        this.createMaterials();
-
-        this.buildBody();
-
-        const windowPositions = [{ x: -0.3, y: 0, z: 1.19, scale: 0.2, video: false }, { x: 0.8, y: 0, z: 1.15, scale: 0.2, video: true }, 
-                                    { x: 1.9, y: 0, z: 1.11, scale: 0.2, video: false }, { x: 2.05, y: 1.35, z: 0.4, scale: 0.1, video: false }];
-        for (const pos of windowPositions) {
-            const window = this.buildSmallWindow(pos.x, pos.y, pos.z, pos.scale, pos.video);
-            this.add(window);
-
-            const mirroredWindow = this.buildSmallWindow(pos.x, pos.y, -pos.z, pos.scale, pos.video);
-            mirroredWindow.rotateY(Math.PI);
-            this.add(mirroredWindow);
-        }
-        
-
-        this.buildUpperSide();
-        this.buildPeriscope();
-
-        this.buildHatch();
-
-
-        this.position.set(0.8, 0.98, -0.6);
+        this.warningPointLight.position.copy(this.warningLight.position);
+        this.add(this.warningPointLight);
     }
 
     // Shield Effect Methods
@@ -451,8 +535,8 @@ class Submarine extends THREE.Object3D {
             pulseSpeed: 1.0
         });
         
-        // Position shield to center on submarine
         this.shield.position.set(0.5, 0, 0);
+        this.shield.visible = false;
         this.add(this.shield);
     }
 
@@ -464,12 +548,14 @@ class Submarine extends THREE.Object3D {
 
     activateShield() {
         if (this.shield) {
+            this.shield.visible = true;
             this.shield.activate();
         }
     }
 
     deactivateShield() {
         if (this.shield) {
+            this.shield.visible = false;
             this.shield.deactivate();
         }
     }
@@ -502,14 +588,48 @@ class Submarine extends THREE.Object3D {
         }
     }
 
+    // Video window control methods
+    toggleWindowVideo(enabled) {
+        this.windowVideoEnabled = enabled;
+        if (this.windowVideoCircles) {
+            this.windowVideoCircles.forEach(item => {
+                if (enabled) {
+                    // Show video
+                    if (!item.group.children.includes(item.video)) {
+                        item.group.add(item.video);
+                    }
+                    if (item.group.children.includes(item.glass)) {
+                        item.group.remove(item.glass);
+                    }
+                    item.video.play();
+                } else {
+                    // Show glass
+                    if (item.group.children.includes(item.video)) {
+                        item.group.remove(item.video);
+                    }
+                    if (!item.group.children.includes(item.glass)) {
+                        item.group.add(item.glass);
+                    }
+                    item.video.pause();
+                }
+            });
+        }
+    }
 
+    setWindowVideoVisible(visible) {
+        if (this.windowVideoCircles) {
+            this.windowVideoCircles.forEach(circle => {
+                circle.visible = visible;
+            });
+        }
+    }
     // Controls
     connectControls() {
         window.addEventListener('keydown', this._onKeyDown);
         window.addEventListener('keyup', this._onKeyUp);
     }
 
-     disconnectControls() {
+    disconnectControls() {
         document.removeEventListener('keydown', this._onKeyDown);
         document.removeEventListener('keyup', this._onKeyUp);
     }
@@ -559,8 +679,7 @@ class Submarine extends THREE.Object3D {
         if (dist > aquariusRadius) {
             this.position.normalize().multiplyScalar(aquariusRadius);
         }
-
-        if (this.position.y < 1.5) {
+if (this.position.y < 1.5) {
             this.position.y = 1.5;
             
             const distXZ = Math.sqrt(
@@ -644,10 +763,10 @@ class Submarine extends THREE.Object3D {
 
     enableShadows() {
         this.traverse((child) => {
-        if (child.isMesh) {
-            child.castShadow = true;
-            child.receiveShadow = true;
-        }
+            if (child.isMesh) {
+                child.castShadow = true;
+                child.receiveShadow = true;
+            }
         });
     }
 

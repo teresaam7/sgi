@@ -487,11 +487,12 @@ class UnderwaterWorld extends THREE.Object3D {
                 });
                 
                 AvoidanceBehavior.updateAvoidance(lod, dangers, deltaTime, {
-                    dangerRadius: 3.0, 
+                    dangerRadius: 4.0,  
                     waitBeforeReturn: 1.0,
-                    panicSpeed: 8.0,
+                    panicSpeed: 12.0,  
                     slowdownSpeed: 4.0,
-                    returnSpeed: 3.0
+                    returnSpeed: 3.0,
+                    burstDecay: 0.88   
                 });
             } else if (fish && fish.animate) {
                 fish.animate(deltaTime);
@@ -539,11 +540,12 @@ class UnderwaterWorld extends THREE.Object3D {
                 }
                 
                 AvoidanceBehavior.updateAvoidance(lod, dangers, deltaTime, {
-                    dangerRadius: 6.0,
+                    dangerRadius: 7.0,  
                     waitBeforeReturn: 0.8,
-                    panicSpeed: 5.0,
+                    panicSpeed: 8.0,    
                     slowdownSpeed: 3.0,
-                    returnSpeed: 2.5
+                    returnSpeed: 2.5,
+                    burstDecay: 0.90  
                 });
             } else if (axolotl && axolotl.animate) {
                 axolotl.animate(deltaTime);
