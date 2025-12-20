@@ -13,6 +13,7 @@ import { Axolotl } from './Axolotl.js';
 import { AvoidanceBehavior } from './AvoidanceBehavior.js';
 import { OceanFloor } from './OceanFloor.js';
 import { UnderwaterVideoSphere} from './VideoTexture.js';
+import { MarineSnow } from './MarineSnow.js';
 
 class UnderwaterWorld extends THREE.Object3D {
     constructor({
@@ -61,6 +62,8 @@ class UnderwaterWorld extends THREE.Object3D {
             renderer: renderer
         });
         this.add(this.oceanFloor);
+        
+        
 
         bvhManager.registerStaticCollider('terrain', this.oceanFloor.mesh, {
             avoidanceDistance: 0.2,
@@ -310,6 +313,15 @@ class UnderwaterWorld extends THREE.Object3D {
         this.bubblesGroup.add(this.bubbleSystem);
 
 
+        // Add marine snow
+        this.marineSnow = new MarineSnow({
+            particleCount: 100,
+            radius: this.sphereRadius,
+            fallSpeedRange: { min: 0.02, max: 0.05 }
+        });
+        this.add(this.marineSnow);
+
+
         // Populate seaweed
         const seaweedSpeciesArray = Object.values(SeaweedSpecies);
         for (let i = 0; i < seaweedCount; i++) {
@@ -485,6 +497,10 @@ class UnderwaterWorld extends THREE.Object3D {
         // Update bubble system
         if (this.bubbleSystem) {
             this.bubbleSystem.update(deltaTime, time, camera);
+        }
+
+        if (this.marineSnow) {
+            this.marineSnow.update(deltaTime);
         }
 
         // Update jellyfish

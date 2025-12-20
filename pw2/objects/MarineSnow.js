@@ -41,6 +41,7 @@ class MarineSnow extends THREE.Object3D {
         color: 0xaaddff,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
+        depthTest: true,
         sizeAttenuation: true
       })
     };
@@ -114,27 +115,12 @@ class MarineSnow extends THREE.Object3D {
       // Apply falling
       y -= particle.fallSpeed;
 
-      // Check if particle is outside hemisphere bounds or hit seabed
-      const distFromCenter = Math.sqrt(
-        Math.pow(x - this.center.x, 2) + 
-        Math.pow(z - this.center.z, 2)
-      );
-      const heightAtRadius = Math.sqrt(
-        Math.max(0, this.radius * this.radius - distFromCenter * distFromCenter)
-      );
-
-      // Recycle particle if out of bounds
-      if (y <= this.center.y || 
-          y > this.center.y + heightAtRadius || 
-          distFromCenter > this.radius) {
-        
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.random() * Math.PI / 2;
-        const r = Math.random() * this.radius * 0.95;
-        
-        x = this.center.x + r * Math.sin(phi) * Math.cos(theta);
-        y = this.center.y + this.radius * 0.9;
-        z = this.center.z + r * Math.sin(phi) * Math.sin(theta);
+      // Check if particle is out of bounds and recycle if needed
+      if (!this.isWithinBounds(x, y, z)) {
+        const newPos = this.generateValidPosition();
+        x = newPos.x;
+        y = newPos.y;
+        z = newPos.z;
       }
 
       positions.array[idx] = x;
@@ -143,6 +129,38 @@ class MarineSnow extends THREE.Object3D {
     }
 
     positions.needsUpdate = true;
+  }
+
+  // Helper functions
+  generateValidPosition() {
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.random() * Math.PI / 2;
+    const r = Math.random() * this.radius * 0.95;
+    
+    const x = this.center.x + r * Math.sin(phi) * Math.cos(theta);
+    const y = this.center.y + r * Math.cos(phi);
+    const z = this.center.z + r * Math.sin(phi) * Math.sin(theta);
+
+    return { x, y, z };
+  }
+
+  isWithinBounds(x, y, z) {
+    const dx = x - this.center.x;
+    const dy = y - this.center.y;
+    const dz = z - this.center.z;
+    
+    // Check if below seabed
+    if (y <= this.center.y) return false;
+    
+    // Check if within hemisphere radius
+    const distSquared = dx * dx + dy * dy + dz * dz;
+    return distSquared <= this.radius * this.radius;
+  }
+
+
+  dispose() {
+    this.particleSystem.geometry.dispose();
+    this.materials.particle.dispose();
   }
 }
 
