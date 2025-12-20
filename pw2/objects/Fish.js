@@ -38,7 +38,7 @@ export const FishSpecies = {
         tailFinHeight: 0.06,
         finSize: 0.06,
         color: 0x828282, //0x2f4f4f
-        texturePath: 'textures/fishes/scales2.jpg',
+        texturePath: 'textures/fishes/scales.jpg',
         textureRepeatS: 10,  
         textureRepeatT: 1,  
         tags: ['elongated']

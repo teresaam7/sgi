@@ -107,9 +107,9 @@ class MyGuiInterface  {
 
         const lightsData = {
             frontLightColor: '#ffdd88',
-            frontLightIntensity: 5,
+            frontLightIntensity: 10,
             frontLightDecay: 2.5,
-            frontLightDistance: 12,
+            frontLightDistance: 20,
             warningLightSpeed: 0.1
         };
 
