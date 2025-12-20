@@ -1,0 +1,149 @@
+import * as THREE from 'three';
+
+class MarineSnow extends THREE.Object3D {
+  constructor({ 
+    particleCount = 2000,
+    center = {x: 0, y: 0, z:0},
+    radius = 15,
+    fallSpeedRange = { min: 0.02, max: 0.08 },
+    driftSpeedRange = { min: 0.01, max: 0.02 },
+    particleSizeRange = { min: 0.3, max: 1.2 }
+  } = {}) {
+    super();
+    
+    this.particleCount = particleCount;
+    
+    this.radius = radius;
+    this.center = center;
+
+    this.fallSpeedRange = fallSpeedRange;
+    this.driftSpeedRange = driftSpeedRange;
+    this.particleSizeRange = particleSizeRange;
+
+    this.time = 0;
+    this.particles = [];
+
+    this.createMaterials();
+    this.createMarineSnow();
+  }
+
+
+  createMaterials() {
+    const textureLoader = new THREE.TextureLoader();
+    const texture = textureLoader.load('textures/particle.png');
+
+    this.materials = {
+      particle: new THREE.PointsMaterial({
+        size: 0.5,
+        map: texture,
+        transparent: true,
+        opacity: 0.6,
+        color: 0xaaddff,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        sizeAttenuation: true
+      })
+    };
+  }
+
+  
+  createMarineSnow() {
+    const geometry = new THREE.BufferGeometry();
+    const positions = new Float32Array(this.particleCount * 3);
+    const sizes = new Float32Array(this.particleCount);
+
+    for (let i = 0; i < this.particleCount; i++) {
+      // Random position within the semisphere
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.random() * Math.PI / 2;
+      const r = Math.random() * this.radius * 0.95;
+      
+      const x = this.center.x + r * Math.sin(phi) * Math.cos(theta);
+      const y = this.center.y + r * Math.cos(phi);
+      const z = this.center.z + r * Math.sin(phi) * Math.sin(theta);
+
+      positions[i * 3] = x;
+      positions[i * 3 + 1] = y;
+      positions[i * 3 + 2] = z;
+
+      const size = this.particleSizeRange.min + 
+                   Math.random() * (this.particleSizeRange.max - this.particleSizeRange.min);
+      sizes[i] = size;
+
+
+      // Store particle data
+      this.particles.push({
+        fallSpeed: this.fallSpeedRange.min + 
+                   Math.random() * (this.fallSpeedRange.max - this.fallSpeedRange.min),
+        driftSpeed: this.driftSpeedRange.min + 
+                    Math.random() * (this.driftSpeedRange.max - this.driftSpeedRange.min),
+        meanderOffset: Math.random() * Math.PI * 2,
+        meanderRadius: Math.random() * 0.5 + 0.2
+      });
+    }
+
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+
+    this.particleSystem = new THREE.Points(geometry, this.materials.particle);
+    this.add(this.particleSystem);
+  }
+
+  update(deltaTime) {
+    this.time += deltaTime;
+
+    const positions = this.particleSystem.geometry.attributes.position;
+
+    for (let i = 0; i < this.particleCount; i++) {
+      const particle = this.particles[i];
+      const idx = i * 3;
+
+      let x = positions.array[idx];
+      let y = positions.array[idx + 1];
+      let z = positions.array[idx + 2];
+
+      // Apply horizontal drift -> meandering
+      const meanderX = Math.sin(this.time * particle.driftSpeed + particle.meanderOffset) * 
+                       particle.meanderRadius * deltaTime * 2;
+      const meanderZ = Math.cos(this.time * particle.driftSpeed + particle.meanderOffset * 1.3) * 
+                       particle.meanderRadius * deltaTime * 2;
+
+      x += meanderX;
+      z += meanderZ;
+      
+      // Apply falling
+      y -= particle.fallSpeed;
+
+      // Check if particle is outside hemisphere bounds or hit seabed
+      const distFromCenter = Math.sqrt(
+        Math.pow(x - this.center.x, 2) + 
+        Math.pow(z - this.center.z, 2)
+      );
+      const heightAtRadius = Math.sqrt(
+        Math.max(0, this.radius * this.radius - distFromCenter * distFromCenter)
+      );
+
+      // Recycle particle if out of bounds
+      if (y <= this.center.y || 
+          y > this.center.y + heightAtRadius || 
+          distFromCenter > this.radius) {
+        
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.random() * Math.PI / 2;
+        const r = Math.random() * this.radius * 0.95;
+        
+        x = this.center.x + r * Math.sin(phi) * Math.cos(theta);
+        y = this.center.y + this.radius * 0.9;
+        z = this.center.z + r * Math.sin(phi) * Math.sin(theta);
+      }
+
+      positions.array[idx] = x;
+      positions.array[idx + 1] = y;
+      positions.array[idx + 2] = z;
+    }
+
+    positions.needsUpdate = true;
+  }
+}
+
+export { MarineSnow };
