@@ -87,6 +87,7 @@ class MarineSnow extends THREE.Object3D {
     geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
 
     this.particleSystem = new THREE.Points(geometry, this.materials.particle);
+    this.particleSystem.renderOrder = 999;
     this.add(this.particleSystem);
   }
 

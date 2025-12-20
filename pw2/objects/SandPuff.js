@@ -39,10 +39,10 @@ class SandPuff extends THREE.Object3D {
 
     createMaterial() {
         const textureLoader = new THREE.TextureLoader();
-        const texture = textureLoader.load('textures/particle.png');
+        const texture = textureLoader.load('textures/sand_particle.png');
     
         this.material = new THREE.PointsMaterial({
-            size: 0.15,
+            size: 0.1,
             map: texture,
             transparent: true,
             opacity: 1.0,
@@ -255,7 +255,7 @@ class SandPuffManager extends THREE.Object3D {
             groundY: this.groundY,
             velocityRange: { min: 0.8, max: 2 },
             sizeRange: { min: 0.08, max: 0.25 },
-            color: 0xd4a574,
+            color: 0xEAD9A8,
             spreadAngle: Math.PI / 3,
             noiseStrength: 0.3,
             gravity: -4.8,
