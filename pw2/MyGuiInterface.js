@@ -50,6 +50,20 @@ class MyGuiInterface  {
             maxblur: 0.01
         };
 
+        const windowVideoFolder = this.datgui.addFolder('Window Video');
+
+        const windowVideoData = {
+            enabled: true
+        };
+
+        windowVideoFolder.add(windowVideoData, 'enabled').name('Enable Window Video').onChange((value) => {
+            if (this.contents.submarine) {
+                this.contents.submarine.toggleWindowVideo(value);
+            }
+        });
+
+        windowVideoFolder.open();
+
         dofFolder.add(dofData, 'enabled').name('Enable DoF').onChange((value) => {
             this.app.setDepthOfFieldEnabled(value);
         });
