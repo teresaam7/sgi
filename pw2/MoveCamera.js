@@ -51,11 +51,10 @@ class MoveCamera {
 
         this._clickHandler = () => {
             if (this.enabled && !this.pointerLocked) {
-                try {
-                    this.domElement.requestPointerLock();
-                } catch (e) {
-                    console.warn('pointerLock request falhou:', e);
-                }
+                this.domElement.requestPointerLock()
+                .catch(err => {
+                    console.warn('Pointer lock canceled:', err.name);
+                });
             }
         };
         this.domElement.addEventListener('click', this._clickHandler);
@@ -125,7 +124,6 @@ class MoveCamera {
     }
 
     onPointerLockError() {
-        console.error('Erro ao ativar pointer lock');
         this.pointerLocked = false;
     }
 

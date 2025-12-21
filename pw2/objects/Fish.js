@@ -150,6 +150,8 @@ class Fish extends THREE.Object3D {
         this.lowerTailFin = new THREE.Mesh(lowerTailFinGeometry, fishMaterial);
         this.lowerTailFin.position.set(0, 0, 0);
         this.bones[2].add(this.lowerTailFin);
+
+        this.enableShadows();
     }
 
     createSkinnedBody(length, height, width, material) {
@@ -476,6 +478,15 @@ class Fish extends THREE.Object3D {
         group.add(tailMesh);
         
         return group;
+    }
+
+    enableShadows() {
+        this.traverse((child) => {
+            if (child.isMesh) {
+                child.castShadow = true;
+                child.receiveShadow = true;
+            }
+        });
     }
 }
 

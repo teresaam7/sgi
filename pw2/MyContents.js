@@ -55,7 +55,7 @@ class MyContents  {
         mainLight.shadow.camera.far = 16;
         this.app.scene.add(mainLight);
 
-        const ambientLight = new THREE.AmbientLight( 0xffffff, 0.2 );  
+        const ambientLight = new THREE.AmbientLight( 0xffffff, 0.5 );  
         this.app.scene.add( ambientLight );
 
         const sphereRadius = 15;    
