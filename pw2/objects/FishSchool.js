@@ -6,13 +6,14 @@ import { AvoidanceBehavior } from './AvoidanceBehavior.js';
 class Boid {
     constructor(position, species) {
         this.position = position.clone();
+        this.species = species;
+
         this.velocity = new THREE.Vector3(
             (Math.random() - 0.5) * 0.2, 
             (Math.random() - 0.5) * 0.1,
             (Math.random() - 0.5) * 0.2
         );
         this.acceleration = new THREE.Vector3();
-        this.species = species;
         
         this.maxSpeed = 0.15;        
         this.maxForce = 0.01;  
@@ -41,6 +42,7 @@ class Boid {
             roughness: 0.7
         });
         
+
         this.lod = new THREE.LOD();
         
         const detailedFish = new Fish({ species: this.species });
@@ -65,6 +67,7 @@ class Boid {
 
         this.lod.position.copy(this.position);
     }
+
     
     // BVH-accelerated neighbor finding
     findNeighbors(bvhManager, searchRadius, types = ['boid']) {
@@ -82,6 +85,7 @@ class Boid {
         return neighbors;
     }
     
+
     // Rule 1: Separation - BVH accelerated
     separate(boids, separationDistance, bvhManager) {
         const steer = new THREE.Vector3();
@@ -143,6 +147,7 @@ class Boid {
         return steer;
     }
     
+
     // Rule 2: Alignment - BVH accelerated
     align(boids, neighborDistance, bvhManager) {
         const steer = new THREE.Vector3();
@@ -196,6 +201,7 @@ class Boid {
         return steer;
     }
     
+
     // Rule 3: Cohesion - BVH accelerated
     cohesion(boids, neighborDistance, bvhManager) {
         const steer = new THREE.Vector3();
@@ -248,6 +254,7 @@ class Boid {
         return steer;
     }
 
+
     boundaries(center, radius) {
         const steer = new THREE.Vector3();
         const distance = this.position.distanceTo(center);
@@ -263,29 +270,52 @@ class Boid {
         return steer;
     }
 
+
     avoidEnvironment(bvhManager, avoidanceDistance = 2.0) {
-        if (!bvhManager || !bvhManager.bvhEnabled) return new THREE.Vector3();
-        
-        const collision = bvhManager.checkEnvironmentCollision(
-            this.lod, 
-            avoidanceDistance
-        );
-        
-        if (!collision) return new THREE.Vector3();
-        
-        // Create repulsion force greater than rules of boid
-        const avoidForce = collision.avoidDirection
-            .clone()
-            .multiplyScalar(collision.urgency * this.maxForce * 5.0);
-        
-        //If too close, push back
-        if (collision.urgency > 0.95) {
-            const pushAmount = (1.0 - collision.urgency) * 0.05;
-            this.position.add(collision.avoidDirection.clone().multiplyScalar(pushAmount));
+        const avoidForce = new THREE.Vector3();
+
+        // Try BVH acceleration first
+        if (bvhManager && bvhManager.bvhEnabled) {
+            const collision = bvhManager.checkEnvironmentCollision(
+                this.lod, 
+                avoidanceDistance
+            );
+            
+            if (!collision) return new THREE.Vector3();
+            
+            // Create repulsion force greater than rules of boid
+            const avoidForce = collision.avoidDirection
+                .clone()
+                .multiplyScalar(collision.urgency * this.maxForce * 5.0);
+            
+            // If too close, push back
+            if (collision.urgency > 0.95) {
+                const pushAmount = (1.0 - collision.urgency) * 0.05;
+                this.position.add(collision.avoidDirection.clone().multiplyScalar(pushAmount));
+            }
+            
+            return avoidForce;
+        } 
+
+
+        // Fallback to brute force
+        for (const [_name, collider] of bvhManager.staticColliders) {
+            const distance = this.position.distanceTo(collider.boundingSphere.center);
+            const minDist = collider.boundingSphere.radius + avoidanceDistance;
+            
+            if (distance < minDist) {
+                const escapeDir = new THREE.Vector3()
+                    .subVectors(this.position, collider.boundingSphere.center)
+                    .normalize();
+                
+                const urgency = 1.0 - (distance / minDist);
+                avoidForce.add(escapeDir.multiplyScalar(urgency * this.maxForce * 5.0));
+            }
         }
         
         return avoidForce;
     }
+
     
     flock(boids, center, radius, schoolParams, bvhManager) {
         const separation = this.separate(boids, schoolParams.separationDistance, bvhManager);
