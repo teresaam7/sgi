@@ -115,9 +115,9 @@ class BubbleEmitter extends THREE.Object3D {
         const angle = Math.random() * Math.PI * 2;
         const distance = Math.random() * this.spreadRadius;
         const spawnPos = new THREE.Vector3(
-            this.position.x + Math.cos(angle) * distance,
-            this.position.y,
-            this.position.z + Math.sin(angle) * distance
+            Math.cos(angle) * distance,
+            0,
+            Math.sin(angle) * distance
         );
         
         const lifetime = this.minLifetime + Math.random() * (this.maxLifetime - this.minLifetime);
