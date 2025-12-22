@@ -300,13 +300,12 @@ class UnderwaterWorld extends THREE.Object3D {
             const x = (Math.random() - 0.5) * spread * 0.6;
             const z = (Math.random() - 0.5) * spread * 0.6;
             
-            // Calculate terrain height at this position
             const terrainHeight = Math.sin(x * 1.5) * Math.cos(z * 1.5) * 0.3 + Math.sin(x * 0.8) * 0.2;
             
             this.bubbleSystem.addEmitter({
                 position: new THREE.Vector3(x, terrainHeight + 0.1, z),
-                emissionRate: 1.5 + Math.random() * 2.0,  // 1.5-3.5 bubbles/sec
-                bubbleCount: 15 + Math.floor(Math.random() * 10),  // 15-25 bubbles per source
+                emissionRate: 1.5 + Math.random() * 2.0, 
+                bubbleCount: 15 + Math.floor(Math.random() * 10),
                 spreadRadius: 0.2 + Math.random() * 0.3
             });
         }
@@ -487,12 +486,12 @@ class UnderwaterWorld extends THREE.Object3D {
                 });
                 
                 AvoidanceBehavior.updateAvoidance(lod, dangers, deltaTime, {
-                    dangerRadius: 4.0,  
-                    waitBeforeReturn: 1.0,
-                    panicSpeed: 12.0,  
-                    slowdownSpeed: 4.0,
-                    returnSpeed: 3.0,
-                    burstDecay: 0.88   
+                    dangerRadius: 7.0,  
+                    waitBeforeReturn: 0.8,
+                    panicSpeed: 8.0,    
+                    slowdownSpeed: 3.0,
+                    returnSpeed: 2.5,
+                    burstDecay: 0.90   
                 });
             } else if (fish && fish.animate) {
                 fish.animate(deltaTime);
