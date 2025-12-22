@@ -48,7 +48,10 @@ class MyApp  {
         this.spritesheetTexture = null
         this.coordCanvas = null
         this.coordTexture = null
-        this.coordScale = 0.25; 
+        this.coordScale = 0.40; 
+        this.coordCharWidthScale = 0.6;
+        this.coordDotWidthScale = 2.0; 
+        this.coordDotHeightScale = 1.0; 
     }
 
     loadPeriscopeTextures(callback) {
@@ -266,7 +269,7 @@ class MyApp  {
                         console.error('Draw rotated slash error:', e);
                     }
 
-                    currentX += Math.round(dw * 0.95);
+                    currentX += Math.round(dw * 1.25) + Math.round(8 * scale);
                     continue;
                 }
 
@@ -290,8 +293,13 @@ class MyApp  {
 
                 const dx = Math.round(currentX);
                 const dy = Math.round(startY);
-                const dw = Math.round(glyphWidth * scale);
-                const dh = Math.round(glyphHeight * scale);
+                let dw = Math.round(glyphWidth * scale * this.coordCharWidthScale);
+                let dh = Math.round(glyphHeight * scale);
+
+                if (ch === '.') {
+                    dw = Math.max(3, Math.round(glyphWidth * scale * this.coordCharWidthScale * this.coordDotWidthScale));
+                    dh = Math.max(2, Math.round(glyphHeight * scale));
+                }
 
                 try {
                     ctx.drawImage(
@@ -303,7 +311,11 @@ class MyApp  {
                     console.error('Draw error:', e);
                 }
 
-                currentX += Math.round(dw * 0.95);
+                if (ch === '.') {
+                    currentX += Math.round(dw * 0.6);
+                } else {
+                    currentX += Math.round(dw * 0.95);
+                }
             }
         };
 
