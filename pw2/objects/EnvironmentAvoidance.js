@@ -11,24 +11,34 @@ class EnvironmentAvoidance {
     registerObstacle(meshOrConfig, options = {}) {
         let mesh, config;
         
-        if (meshOrConfig.mesh) {
-            mesh = meshOrConfig.mesh;
+        if (meshOrConfig.mesh || meshOrConfig.center || meshOrConfig.radius) {
             config = meshOrConfig;
+            mesh = meshOrConfig.mesh || null;
         } else {
             mesh = meshOrConfig;
             config = options;
         }
         
-        if (!mesh) return;
-        
+        if (!mesh && (!config.center || !config.radius)) return;
+
         // Bounding volumes
-        const boundingBox = new THREE.Box3().setFromObject(mesh);
-        const boundingSphere = new THREE.Sphere();
-        boundingBox.getBoundingSphere(boundingSphere);
-        
-        const boxSize = new THREE.Vector3();
-        boundingBox.getSize(boxSize);
-        
+        let boundingBox = null;
+        let boundingSphere = null;
+        let center = null;
+        let radius = null;
+
+        if (mesh) {
+            boundingBox = new THREE.Box3().setFromObject(mesh);
+            boundingSphere = new THREE.Sphere();
+            boundingBox.getBoundingSphere(boundingSphere);
+        }
+
+        center = config.center ? config.center.clone() 
+                            : boundingSphere ? boundingSphere.center.clone() : new THREE.Vector3(0,0,0);
+        radius = config.radius !== undefined ? config.radius 
+                                            : boundingSphere ? boundingSphere.radius : 1;
+
+        const boxSize = boundingBox ? new THREE.Vector3().subVectors(boundingBox.max, boundingBox.min) : new THREE.Vector3(1,1,1);
         const minDim = Math.min(boxSize.x, boxSize.y, boxSize.z);
         const maxDim = Math.max(boxSize.x, boxSize.y, boxSize.z);
         const useBox = config.useBox !== undefined 
@@ -42,9 +52,8 @@ class EnvironmentAvoidance {
             avoidanceDistance: config.avoidanceDistance || 2.0,
             inverted: config.inverted || false,
             useBox: useBox,
-            
-            center: boundingSphere.center.clone(),
-            radius: boundingSphere.radius
+            center: center,
+            radius: radius
         };
         
         this.staticObstacles.push(obstacle);
@@ -73,7 +82,7 @@ class EnvironmentAvoidance {
         let minDistance = Infinity;
         
         for (const obstacle of this.staticObstacles) {
-            // Escolher método baseado no tipo de geometria
+            // Choose method based on geometry
             const collision = obstacle.useBox
                 ? this._testBoundingBoxCollision(position, obstacle, avoidanceDistance)
                 : this._testBoundingSphereCollision(position, obstacle, avoidanceDistance);

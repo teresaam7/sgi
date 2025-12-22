@@ -144,7 +144,7 @@ class UnderwaterWorld extends THREE.Object3D {
 
         // Populate rocks
         for (let i = 0; i < rockCount; i++) {
-            const size = 1;
+            const size = 0.15 + Math.random() * 0.25;
             const rock = new Rock({ size, color: 0x8b7d6b });
             const x = (Math.random() - 0.5) * spread;
             const z = (Math.random() - 0.5) * spread;
@@ -231,11 +231,11 @@ class UnderwaterWorld extends THREE.Object3D {
                             useBox: true
                         },
                         {
-                            mesh: this.underwaterSphere.mesh,
-                            avoidanceDistance: 1.5,
+                            center: new THREE.Vector3(0, 0, 0),
+                            radius: 15,
+                            avoidanceDistance: 0.8,
                             inverted: true,
                             useBox: false
-                            
                         }
                     ]);
                     
