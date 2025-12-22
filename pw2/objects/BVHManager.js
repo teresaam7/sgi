@@ -450,7 +450,7 @@ class BVHManager {
         if (!geometry) return;
 
         if (!geometry.boundsTree) {
-            console.log(`Building BVH for ${name}...`);
+            // console.log(`Building BVH for ${name}...`);
             geometry.computeBoundsTree({ 
                 maxDepth: this.bvhDepth, 
                 verbose: false 

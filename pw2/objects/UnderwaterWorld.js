@@ -52,6 +52,8 @@ class UnderwaterWorld extends THREE.Object3D {
 
         this.bvhManager = bvhManager;
 
+
+        // Create floor and semisphere
         this.oceanFloor = new OceanFloor({
             radius: plane_size / 2, 
             radialSegments: 64,
@@ -64,14 +66,6 @@ class UnderwaterWorld extends THREE.Object3D {
         });
         this.add(this.oceanFloor);
         
-        
-
-        bvhManager.registerStaticCollider('terrain', this.oceanFloor.mesh, {
-            avoidanceDistance: 0.2,
-            inverted: false
-        });
-        
-
         this.underwaterSphere = new UnderwaterVideoSphere({
             raius: sphereRadius,
             videoPath: 'textures/videos/ocean_underwater.mp4',
@@ -81,6 +75,13 @@ class UnderwaterWorld extends THREE.Object3D {
             emissiveIntensity: 0.6
         });
         this.add(this.underwaterSphere);
+
+
+        // Add Colisions
+        bvhManager.registerStaticCollider('terrain', this.oceanFloor.mesh, {
+            avoidanceDistance: 0.2,
+            inverted: false
+        });
 
         bvhManager.registerStaticCollider('sphere', this.underwaterSphere.mesh, {
             avoidanceDistance: 0.2,
@@ -143,7 +144,7 @@ class UnderwaterWorld extends THREE.Object3D {
 
         // Populate rocks
         for (let i = 0; i < rockCount; i++) {
-            const size = 0.15 + Math.random() * 0.25;
+            const size = 1;
             const rock = new Rock({ size, color: 0x8b7d6b });
             const x = (Math.random() - 0.5) * spread;
             const z = (Math.random() - 0.5) * spread;
@@ -156,6 +157,11 @@ class UnderwaterWorld extends THREE.Object3D {
                 Math.random() * Math.PI,
                 (Math.random() - 0.5) * 0.3
             );
+
+            bvhManager.registerStaticCollider(`rock_${i}`, rock.mesh, {
+                avoidanceDistance: 0.2,
+                inverted: false
+            });
 
             this.rocksGroup.add(rock);
         }
@@ -201,11 +207,12 @@ class UnderwaterWorld extends THREE.Object3D {
                 for (let s = 0; s < schoolNum; s++) {
                     const schoolSize = 10 + Math.floor(Math.random() * 10);
                     const schoolSpecies = fishSpeciesArray[Math.floor(Math.random() * fishSpeciesArray.length)];
-                    const schoolCenter = new THREE.Vector3(
-                        (Math.random() - 0.5) * spread * 0.5,
-                        2.0 + Math.random() * (this.maxHeight - 4.0),
-                        (Math.random() - 0.5) * spread * 0.5
-                    );
+                    //const schoolCenter = new THREE.Vector3(
+                    //    (Math.random() - 0.5) * spread * 0.5,
+                    //    2.0 + Math.random() * (this.maxHeight - 4.0),
+                    //    (Math.random() - 0.5) * spread * 0.5
+                    //);
+                    const schoolCenter = new THREE.Vector3(7,1,7);
                     const schoolRadius = 5 + Math.random() * 3;
 
                     const fishSchool = new FishSchool({
@@ -215,6 +222,23 @@ class UnderwaterWorld extends THREE.Object3D {
                         radius: schoolRadius
                     });
                     fishSchool.setBVHManager(bvhManager);
+
+                    fishSchool.registerEnvironmentObstacles([
+                        {
+                            mesh: this.oceanFloor.mesh,
+                            avoidanceDistance: 0.8,
+                            inverted: false,
+                            useBox: true
+                        },
+                        {
+                            mesh: this.underwaterSphere.mesh,
+                            avoidanceDistance: 1.5,
+                            inverted: true,
+                            useBox: false
+                            
+                        }
+                    ]);
+                    
                     this.schoolGroup.add(fishSchool);
                     this.fishSchools.push(fishSchool);
                 }

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Fish, FishSpecies } from './Fish.js';
 import { LODLevels } from '../LODManager.js';
 import { AvoidanceBehavior } from './AvoidanceBehavior.js';
+import { EnvironmentAvoidance } from './EnvironmentAvoidance.js';
 
 class Boid {
     constructor(position, species) {
@@ -271,9 +272,7 @@ class Boid {
     }
 
 
-    avoidEnvironment(bvhManager, avoidanceDistance = 2.0) {
-        const avoidForce = new THREE.Vector3();
-
+    avoidEnvironment(bvhManager, environmentAvoidance, avoidanceDistance = 2.0) {
         // Try BVH acceleration first
         if (bvhManager && bvhManager.bvhEnabled) {
             const collision = bvhManager.checkEnvironmentCollision(
@@ -299,30 +298,37 @@ class Boid {
 
 
         // Fallback to brute force
-        for (const [_name, collider] of bvhManager.staticColliders) {
-            const distance = this.position.distanceTo(collider.boundingSphere.center);
-            const minDist = collider.boundingSphere.radius + avoidanceDistance;
+        if (environmentAvoidance) {
+            const collision = environmentAvoidance.checkCollision(
+                this.position,
+                avoidanceDistance
+            );
             
-            if (distance < minDist) {
-                const escapeDir = new THREE.Vector3()
-                    .subVectors(this.position, collider.boundingSphere.center)
-                    .normalize();
-                
-                const urgency = 1.0 - (distance / minDist);
-                avoidForce.add(escapeDir.multiplyScalar(urgency * this.maxForce * 5.0));
+            if (!collision) return new THREE.Vector3();
+            
+            const avoidForce = collision.avoidDirection
+                .clone()
+                .multiplyScalar(collision.urgency * this.maxForce * 5.0);
+            
+            // Push back if too close
+            if (collision.urgency > 0.95) {
+                const pushAmount = (avoidanceDistance - collision.distance) * 0.1;
+                this.position.add(collision.avoidDirection.clone().multiplyScalar(pushAmount));
             }
+            
+            return avoidForce;
         }
         
-        return avoidForce;
+        return new THREE.Vector3();
     }
 
     
-    flock(boids, center, radius, schoolParams, bvhManager) {
+    flock(boids, center, radius, schoolParams, bvhManager, environmentAvoidance) {
         const separation = this.separate(boids, schoolParams.separationDistance, bvhManager);
         const alignment = this.align(boids, schoolParams.neighborDistance, bvhManager);
         const cohesion = this.cohesion(boids, schoolParams.neighborDistance, bvhManager);
         const boundary = this.boundaries(center, radius);
-        const environment = this.avoidEnvironment(bvhManager, 0.8);
+        const environment = this.avoidEnvironment(bvhManager,environmentAvoidance, 0.8);
         
         separation.multiplyScalar(schoolParams.separationWeight);  
         alignment.multiplyScalar(schoolParams.alignmentWeight);   
@@ -465,6 +471,7 @@ class FishSchool extends THREE.Group {
         this.center = center;
         this.radius = radius;
         this.bvhManager = bvhManager;
+        this.environmentAvoidance = new EnvironmentAvoidance();
 
         this.flockingParams = {
             separationWeight: 1.8,
@@ -498,11 +505,28 @@ class FishSchool extends THREE.Group {
     setBVHManager(bvhManager) {
         this.bvhManager = bvhManager;
     }
+
+    registerEnvironmentObstacles(obstacles) {
+        this.environmentAvoidance.clear();
+        
+        for (const obstacle of obstacles) {
+            if (obstacle.mesh) {
+                this.environmentAvoidance.registerObstacle(obstacle.mesh, {
+                    avoidanceDistance: obstacle.avoidanceDistance || 2.0,
+                    inverted: obstacle.inverted || false
+                });
+            } else {
+                this.environmentAvoidance.registerObstacle(obstacle, {
+                    avoidanceDistance: 2.0
+                });
+            }
+        }
+    }
     
     update(deltaTime, camera, dangerousEntities = []) {
         for (let boid of this.boids) {
             if (!boid.fishData.isPanicking && !boid.fishData.isReturningToSchool) {
-                boid.flock(this.boids, this.center, this.radius, this.flockingParams, this.bvhManager);
+                boid.flock(this.boids, this.center, this.radius, this.flockingParams, this.bvhManager, this.environmentAvoidance);
             }
         }
         
