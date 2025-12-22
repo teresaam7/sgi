@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import Stats from 'three/addons/libs/stats.module.js'
 import { MoveCamera } from './MoveCamera.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
@@ -23,6 +24,7 @@ class MyApp  {
         this.lastCameraName = null
         this.cameras = []
         this.viewingBoxSize = 20
+        this._currentMouseCamEntry = null;
 
         this.renderer = null
         this.controls = null
@@ -52,6 +54,7 @@ class MyApp  {
         this.coordCharWidthScale = 0.6;
         this.coordDotWidthScale = 2.0; 
         this.coordDotHeightScale = 1.0; 
+
     }
 
     loadPeriscopeTextures(callback) {
@@ -400,6 +403,24 @@ class MyApp  {
         baseCam.position.set(0, 1.5, 3);
         this.cameras['Free Fly'] = new MoveCamera(baseCam, this.renderer.domElement);
 
+        const mouseCam = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
+        mouseCam.position.set(0, 5, 15);
+        mouseCam.lookAt(0, 0, 0);
+
+        const mouseControls = new OrbitControls(mouseCam, this.renderer.domElement);
+        mouseControls.target.set(0, 0, 0);
+        mouseControls.enableDamping = true;
+        mouseControls.dampingFactor = 0.08;
+        mouseControls.enablePan = false;
+        mouseControls.minDistance = 3;
+        mouseControls.maxDistance = 50;
+
+        this.cameras['Mouse Control'] = {
+            camera: mouseCam,
+            controls: mouseControls,
+            update: function (dt) { this.controls.update(); }
+        };
+
         const swimCam = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
         swimCam.rotation.order = 'YXZ';
         this.cameras['Submarine View'] = swimCam;
@@ -465,6 +486,31 @@ class MyApp  {
             this.activeCamera = this.cameras[this.activeCameraName]
             document.getElementById("camera").innerHTML = this.activeCameraName
            
+            try {
+                const camEntry = this.cameras[this.activeCameraName];
+                if (camEntry && camEntry.controls) {
+                    camEntry.controls.enabled = true;
+                    this._currentMouseCamEntry = camEntry;
+                } else {
+                    if (this._currentMouseCamEntry && this._currentMouseCamEntry.controls) {
+                        this._currentMouseCamEntry.controls.enabled = false;
+                    }
+                    this._currentMouseCamEntry = null;
+                }
+            } catch (e) {
+                console.warn('Error toggling mouse orbit controls:', e);
+            }
+
+            try {
+                const freeFly = this.cameras['Free Fly'];
+                if (freeFly && typeof freeFly.enable === 'function') {
+                    if (this.activeCameraName === 'Free Fly') freeFly.enable();
+                    else freeFly.disable();
+                }
+            } catch (e) {
+                console.warn('Error toggling Free Fly MoveCamera enabled state:', e);
+            }
+
             this.onResize()
         }
     }
@@ -650,9 +696,13 @@ class MyApp  {
                 }
             }
 
-            if (this.cameras[this.activeCameraName].camera !== undefined) {
-                this.activeCamera.update(0.016);
-                this.renderer.render(this.scene, this.activeCamera.camera);
+            const camEntry = this.cameras[this.activeCameraName];
+            if (camEntry && camEntry.camera !== undefined) {
+                if (typeof camEntry.update === 'function') {
+                    camEntry.update(0.016);
+                }
+
+                this.renderer.render(this.scene, camEntry.camera);
             } else {
                 if (this.activeCameraName === 'Submarine View' && this.composerSubmarine) {
                     this.composerSubmarine.render();
