@@ -25,7 +25,6 @@ class MyContents  {
         
         // BVH Manager
         this.bvhManager = new BVHManager(this.app.scene);
-        this.bvhManager.setEnabled(true);
         this.bvhEnabled = false;
         this.bvhVisualize = false;
         this.bvhVisualizeStructure = false;
@@ -436,7 +435,7 @@ class MyContents  {
             });
     
             if (this.world) {
-                this.world.update(time, camera);
+                this.world.update(time, camera, this.submarine);
             }
         }
 

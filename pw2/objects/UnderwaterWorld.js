@@ -448,7 +448,7 @@ class UnderwaterWorld extends THREE.Object3D {
     }
 
     
-    update(time, camera) {
+    update(time, camera, submarine) {
         const deltaTime = Math.min(0.016, time * 0.001);
         
         if (camera) {
@@ -535,7 +535,7 @@ class UnderwaterWorld extends THREE.Object3D {
         }
 
         if (this.marineSnow) {
-            this.marineSnow.update(deltaTime);
+            this.marineSnow.update(deltaTime, submarine, this.bvhManager);
         }
 
 
