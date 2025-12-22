@@ -48,7 +48,51 @@ class MyApp  {
         this.spritesheetTexture = null
         this.coordCanvas = null
         this.coordTexture = null
-        this.coordScale = 0.35; 
+        this.coordScale = 0.25; 
+    }
+
+    loadPeriscopeTextures(callback) {
+        const textureLoader = new THREE.TextureLoader();
+        let loadedCount = 0;
+        const totalTextures = 2;
+        const checkComplete = () => {
+            loadedCount++;
+            if (loadedCount === totalTextures) {
+                this.texturesLoaded = true;
+                console.log('Periscope textures loaded!');
+                if (callback) callback();
+            }
+        };
+
+        textureLoader.load(
+            'textures/periscope_scratches.png',
+            (texture) => {
+                this.periscopeTextures.scratches = texture;
+                console.log('Scratches texture loaded');
+                checkComplete();
+            },
+            undefined,
+            (error) => {
+                console.error('Error loading scratches texture:', error);
+                this.periscopeTextures.scratches = this.createFallbackTexture();
+                checkComplete();
+            }
+        );
+
+        textureLoader.load(
+            'textures/periscope_hud.png',
+            (texture) => {
+                this.periscopeTextures.hud = texture;
+                console.log('HUD texture loaded');
+                checkComplete();
+            },
+            undefined,
+            (error) => {
+                console.error('Error loading HUD texture:', error);
+                this.periscopeTextures.hud = this.createFallbackHUDTexture();
+                checkComplete();
+            }
+        );
     }
     /**
      * initializes the application
@@ -102,21 +146,23 @@ class MyApp  {
                     const charMap = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/?!. ';
 
                     const rows = 2;
-                    const charsPerRow = 26; 
+                    const charsPerRow = 26;
 
-                    const spriteSize = Math.floor(image.width / charsPerRow) + 1;
+                    const spriteWidth = Math.floor(image.width / charsPerRow);
+                    const spriteHeight = Math.floor(image.height / rows);
 
                     this.spritesheet = {
                         texture: texture,
                         charMap: charMap,
-                        spriteSize: spriteSize,
+                        spriteWidth: spriteWidth,
+                        spriteHeight: spriteHeight,
                         charsPerRow: charsPerRow,
                         rows: rows,
                         ready: true
                     };
 
                     console.log('Image:', image.width, 'x', image.height, 'px');
-                    console.log('Sprite size:', spriteSize, 'px');
+                    console.log('Sprite tile:', spriteWidth, 'x', spriteHeight, 'px');
                     console.log('Chars per row:', charsPerRow);
                     if (callback) callback();
                 };
@@ -163,14 +209,9 @@ class MyApp  {
     }
 
     updateCoordinateTexture(x, y, z) {
-        if (!this.spritesheet || !this.spritesheet.ready) {
-            return; 
-        }
-        
-        if (!this.spritesheetTexture || !this.spritesheetTexture.image) {
-            return;
-        }
-        
+        if (!this.spritesheet || !this.spritesheet.ready) return;
+        if (!this.spritesheetTexture || !this.spritesheetTexture.image) return;
+
         if (!this.coordCanvas) {
             this.coordCanvas = document.createElement('canvas');
             this.coordCanvas.width = 512;
@@ -181,16 +222,17 @@ class MyApp  {
             const coordCtx = this.coordCanvas.getContext('2d');
             coordCtx.imageSmoothingEnabled = false;
         }
-        
+
         const ctx = this.coordCanvas.getContext('2d');
-        const { spriteSize, charsPerRow } = this.spritesheet;
+        const { spriteWidth, spriteHeight, charsPerRow } = this.spritesheet;
 
         ctx.clearRect(0, 0, 512, 512);
         ctx.imageSmoothingEnabled = false;
 
         const scale = this.coordScale;
-        const glyphSize = spriteSize;
-        const lineHeight = Math.ceil(glyphSize * scale + 6);
+        const glyphWidth = spriteWidth;
+        const glyphHeight = spriteHeight;
+        const lineHeight = Math.ceil(glyphHeight * scale + 8);
 
         const drawText = (text, startX, startY) => {
             let currentX = startX;
@@ -200,27 +242,23 @@ class MyApp  {
 
                 if (ch === '-') {
                     const slashIndex = this.spritesheet.charMap.indexOf('/');
-                    
-                    let col = (slashIndex < 26) ? slashIndex : (slashIndex - 26);
-                    let row = (slashIndex < 26) ? 0 : 1;
-                    let sx, sy;
-                    
-                    sx = col * (spriteSize - 2) + 2;
-                    sy = row * (spriteSize + 3);
+                    const col = (slashIndex < charsPerRow) ? slashIndex : (slashIndex - charsPerRow);
+                    const row = (slashIndex < charsPerRow) ? 0 : 1;
+                    const sx = col * spriteWidth;
+                    const sy = (row * spriteHeight) + Math.floor(spriteHeight * 0.15);
 
                     const dx = Math.round(currentX);
                     const dy = Math.round(startY);
-                    const dw = Math.round(glyphSize * scale);
-                    const dh = Math.round(glyphSize * scale);
+                    const dw = Math.round(glyphWidth * scale);
+                    const dh = Math.round(glyphHeight * scale);
 
                     try {
                         ctx.save();
                         ctx.translate(dx + dw / 2, dy + dh / 2);
                         ctx.rotate(Math.PI / 4);
-                        const srcSize = Math.max(1, glyphSize - 1);
                         ctx.drawImage(
                             this.spritesheetTexture.image,
-                            sx, sy, srcSize, srcSize,
+                            sx, sy, spriteWidth, spriteHeight,
                             -dw / 2, -dh / 2, dw, dh
                         );
                         ctx.restore();
@@ -228,57 +266,51 @@ class MyApp  {
                         console.error('Draw rotated slash error:', e);
                     }
 
-                    currentX += Math.round(glyphSize * scale * 0.65);
+                    currentX += Math.round(dw * 0.95);
                     continue;
                 }
+
 
                 const index = this.getCharIndex(ch);
                 if (index === -1) {
-                    currentX += Math.round(glyphSize * scale * 0.5);
+                    currentX += Math.round(glyphWidth * scale * 0.6);
                     continue;
                 }
 
-                let col, row;
-                if (index < 26) {
-                    row = 0;
-                    col = index;
-                } else {
-                    row = 1;
-                    col = index - 26;
-                }
+                const col = (index < charsPerRow) ? index : (index - charsPerRow);
+                const row = (index < charsPerRow) ? 0 : 1;
 
-                let sx, sy;
-                if (index < 26) {
-                    sx = col * (spriteSize - 0.5);
-                    sy = row * spriteSize;
-                } else {
-                    sx = col * (spriteSize - 2);
-                    sy = row * (spriteSize + 3);
+                let sx = col * spriteWidth;
+                let sy = (row * spriteHeight) + Math.floor(spriteHeight * 0.08);
+
+                if (ch === 'X' || ch === 'Y' || ch === 'Z') {
+                    sy -= Math.floor(spriteHeight * 0.16);
+                    sx += Math.floor(spriteWidth * 0.16);
                 }
 
                 const dx = Math.round(currentX);
                 const dy = Math.round(startY);
-                const dw = Math.round(glyphSize * scale);
-                const dh = Math.round(glyphSize * scale);
+                const dw = Math.round(glyphWidth * scale);
+                const dh = Math.round(glyphHeight * scale);
 
                 try {
                     ctx.drawImage(
                         this.spritesheetTexture.image,
-                        sx, sy, glyphSize, glyphSize,
+                        sx, sy, spriteWidth, spriteHeight,
                         dx, dy, dw, dh
                     );
                 } catch (e) {
                     console.error('Draw error:', e);
                 }
 
-                currentX += Math.round(glyphSize * scale * 0.65);
+                currentX += Math.round(dw * 0.95);
             }
         };
-        
+
         const marginLeft = 140;
         const marginBottom = 110;
         const startY = 512 - marginBottom - (lineHeight * 3);
-        
+
         const xStr = `X: ${x.toFixed(2)}`;
         const yStr = `Y: ${y.toFixed(2)}`;
         const zStr = `Z: ${z.toFixed(2)}`;
@@ -286,53 +318,8 @@ class MyApp  {
         drawText(xStr, marginLeft, startY);
         drawText(yStr, marginLeft, startY + lineHeight);
         drawText(zStr, marginLeft, startY + lineHeight * 2);
-        
-        this.coordTexture.needsUpdate = true;
-    }
 
-    loadPeriscopeTextures(callback) {
-        const textureLoader = new THREE.TextureLoader();
-        let loadedCount = 0;
-        const totalTextures = 2;
-        
-        const checkComplete = () => {
-            loadedCount++;
-            if (loadedCount === totalTextures) {
-                this.texturesLoaded = true;
-                console.log('Periscope textures loaded!');
-                if (callback) callback();
-            }
-        };
-        
-        textureLoader.load(
-            'textures/periscope_scratches.png',
-            (texture) => {
-                this.periscopeTextures.scratches = texture;
-                console.log('Scratches texture loaded');
-                checkComplete();
-            },
-            undefined,
-            (error) => {
-                console.error('Error loading scratches texture:', error);
-                this.periscopeTextures.scratches = this.createFallbackTexture();
-                checkComplete();
-            }
-        );
-        
-        textureLoader.load(
-            'textures/periscope_hud.png',
-            (texture) => {
-                this.periscopeTextures.hud = texture;
-                console.log('HUD texture loaded');
-                checkComplete();
-            },
-            undefined,
-            (error) => {
-                console.error('Error loading HUD texture:', error);
-                this.periscopeTextures.hud = this.createFallbackHUDTexture();
-                checkComplete();
-            }
-        );
+        this.coordTexture.needsUpdate = true;
     }
 
     createFallbackTexture() {

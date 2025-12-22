@@ -105,7 +105,9 @@ class MyContents  {
     initPickingManager() {
         const camera = this.app.activeCamera?.camera ?? this.app.activeCamera;
         this.pickingManager = new PickingManager(this.app.scene, camera, this.bvhManager);
-        console.log('PickingManager initialized');
+        const disablePicking = (this.app.activeCameraName === 'Submarine View');
+        this.pickingManager.setEnabled(!disablePicking);
+        console.log('PickingManager initialized', { enabled: this.pickingManager.enabled });
     }
 
     registerPickableEntities() {
@@ -372,8 +374,13 @@ class MyContents  {
         const time = this.clock.getElapsedTime();
         const camera = this.app.activeCamera?.camera ?? this.app.activeCamera;
 
-        if (this.pickingManager && camera) {
-            this.pickingManager.setCamera(camera);
+        if (this.pickingManager) {
+            // Keep the picking manager aware of the active camera
+            const disablePicking = (this.app.activeCameraName === 'Submarine View');
+            this.pickingManager.setEnabled(!disablePicking);
+            if (camera) {
+                this.pickingManager.setCamera(camera);
+            }
         }
 
         if (this.bvhEnabled && this.bvhManager) {
