@@ -18,21 +18,18 @@ class MyApp  {
         this.scene = null
         this.stats = null
 
-        // camera related attributes
         this.activeCamera = null
         this.activeCameraName = null
         this.lastCameraName = null
         this.cameras = []
         this.viewingBoxSize = 20
 
-        // other attributes
         this.renderer = null
         this.controls = null
         this.gui = null
         this.axis = null
         this.contents = null
         
-        // Post-processing
         this.composer = null
         this.composerSubmarine = null
         this.bokehPass = null
@@ -57,7 +54,6 @@ class MyApp  {
      * initializes the application
      */
     init() { 
-        // Create an empty scene
         this.scene = new THREE.Scene();
         this.scene.background = new THREE.Color( 0x101010 );
 
@@ -103,13 +99,11 @@ class MyApp  {
                     texture.magFilter = THREE.NearestFilter;
                     texture.needsUpdate = true;
 
-                    // CORRETO: Primeira linha A-Z (26), Segunda linha 0-9/?!. (14)
                     const charMap = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/?!. ';
 
                     const rows = 2;
-                    const charsPerRow = 26; // Primeira linha tem 26 caracteres (A-Z)
+                    const charsPerRow = 26; 
 
-                    // Calcular tamanho do sprite - adicionar 1 pixel para compensar bordas
                     const spriteSize = Math.floor(image.width / charsPerRow) + 1;
 
                     this.spritesheet = {
@@ -121,7 +115,6 @@ class MyApp  {
                         ready: true
                     };
 
-                    console.log('✅ Spritesheet loaded!');
                     console.log('Image:', image.width, 'x', image.height, 'px');
                     console.log('Sprite size:', spriteSize, 'px');
                     console.log('Chars per row:', charsPerRow);
@@ -140,8 +133,7 @@ class MyApp  {
                 }
             },
             (error) => {
-                console.error('❌ Error loading spritesheet:', error);
-                console.log('⚠️ Creating fallback spritesheet...');
+                console.error('Error loading spritesheet:', error);
                 if (callback) callback();
             }
         );
@@ -205,6 +197,41 @@ class MyApp  {
 
             for (let i = 0; i < text.length; i++) {
                 const ch = text[i];
+
+                if (ch === '-') {
+                    const slashIndex = this.spritesheet.charMap.indexOf('/');
+                    
+                    let col = (slashIndex < 26) ? slashIndex : (slashIndex - 26);
+                    let row = (slashIndex < 26) ? 0 : 1;
+                    let sx, sy;
+                    
+                    sx = col * (spriteSize - 2) + 2;
+                    sy = row * (spriteSize + 3);
+
+                    const dx = Math.round(currentX);
+                    const dy = Math.round(startY);
+                    const dw = Math.round(glyphSize * scale);
+                    const dh = Math.round(glyphSize * scale);
+
+                    try {
+                        ctx.save();
+                        ctx.translate(dx + dw / 2, dy + dh / 2);
+                        ctx.rotate(Math.PI / 4);
+                        const srcSize = Math.max(1, glyphSize - 1);
+                        ctx.drawImage(
+                            this.spritesheetTexture.image,
+                            sx, sy, srcSize, srcSize,
+                            -dw / 2, -dh / 2, dw, dh
+                        );
+                        ctx.restore();
+                    } catch (e) {
+                        console.error('Draw rotated slash error:', e);
+                    }
+
+                    currentX += Math.round(glyphSize * scale * 0.65);
+                    continue;
+                }
+
                 const index = this.getCharIndex(ch);
                 if (index === -1) {
                     currentX += Math.round(glyphSize * scale * 0.5);
@@ -220,8 +247,14 @@ class MyApp  {
                     col = index - 26;
                 }
 
-                const sx = col * (glyphSize - 2);
-                const sy = row * (glyphSize + 3);
+                let sx, sy;
+                if (index < 26) {
+                    sx = col * (spriteSize - 0.5);
+                    sy = row * spriteSize;
+                } else {
+                    sx = col * (spriteSize - 2);
+                    sy = row * (spriteSize + 3);
+                }
 
                 const dx = Math.round(currentX);
                 const dy = Math.round(startY);
@@ -242,9 +275,8 @@ class MyApp  {
             }
         };
         
-        // Posição fixa no canto inferior esquerdo
-        const marginLeft = 90;
-        const marginBottom = 90;
+        const marginLeft = 140;
+        const marginBottom = 110;
         const startY = 512 - marginBottom - (lineHeight * 3);
         
         const xStr = `X: ${x.toFixed(2)}`;
@@ -441,13 +473,11 @@ class MyApp  {
     initPostProcessing() {
         const submarineCamera = this.cameras['Submarine View'];
         
-        // Composer for Submarine View with periscope effect
         this.composerSubmarine = new EffectComposer(this.renderer);
         
         const renderPass = new RenderPass(this.scene, submarineCamera);
         this.composerSubmarine.addPass(renderPass);
         
-        // Bokeh/DoF Pass
         this.bokehPass = new BokehPass(this.scene, submarineCamera, {
             focus: 5.0,
             aperture: 0.002,
@@ -456,7 +486,6 @@ class MyApp  {
         this.bokehPass.enabled = true;
         this.composerSubmarine.addPass(this.bokehPass);
         
-        // Periscope HUD Shader with Coordinates
         const PeriscopeShader = {
             uniforms: {
                 'tDiffuse': { value: null },
@@ -613,7 +642,6 @@ class MyApp  {
         if (this.activeCamera !== undefined && this.activeCamera !== null) {
             this.contents.update()
 
-            // Atualizar coordenadas quando na vista do submarino
             if (this.contents && this.contents.submarine && this.activeCameraName === 'Submarine View') {
                 const pos = this.contents.submarine.position;
                 this.updateCoordinateTexture(pos.x, pos.y, pos.z);
