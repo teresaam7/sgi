@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import Stats from 'three/addons/libs/stats.module.js'
 import { MoveCamera } from './MoveCamera.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
@@ -18,21 +19,19 @@ class MyApp  {
         this.scene = null
         this.stats = null
 
-        // camera related attributes
         this.activeCamera = null
         this.activeCameraName = null
         this.lastCameraName = null
         this.cameras = []
         this.viewingBoxSize = 20
+        this._currentMouseCamEntry = null;
 
-        // other attributes
         this.renderer = null
         this.controls = null
         this.gui = null
         this.axis = null
         this.contents = null
         
-        // Post-processing
         this.composer = null
         this.composerSubmarine = null
         this.bokehPass = null
@@ -41,153 +40,27 @@ class MyApp  {
         this.usePostProcessing = false
         this.usePeriscopeHUD = true
         
-        // Periscope textures
         this.periscopeTextures = {
             scratches: null,
             hud: null
         }
         this.texturesLoaded = false
         
-        // Coordinate display
         this.spritesheet = null
+        this.spritesheetTexture = null
         this.coordCanvas = null
         this.coordTexture = null
-    }
-    /**
-     * initializes the application
-     */
-    init() { 
-        // Create an empty scene
-        this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color( 0x101010 );
+        this.coordScale = 0.40; 
+        this.coordCharWidthScale = 0.6;
+        this.coordDotWidthScale = 2.0; 
+        this.coordDotHeightScale = 1.0; 
 
-        this.stats = new Stats()
-        this.stats.showPanel(1) // 0: fps, 1: ms, 2: mb, 3+: custom
-        document.body.appendChild(this.stats.dom)
-
-        // Create a renderer with Antialiasing
-        this.renderer = new THREE.WebGLRenderer({antialias:true});
-        this.renderer.setPixelRatio( window.devicePixelRatio );
-        this.renderer.setClearColor("#000000");
-
-        this.renderer.shadowMap.enabled = true;
-        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-        this.renderer.setSize( window.innerWidth, window.innerHeight );
-
-        this.initCameras();
-        this.setActiveCamera('Free Fly');
-        
-        // Create character spritesheet for coordinates
-        this.spritesheet = this.createCharacterSpritesheet();
-        
-        this.loadPeriscopeTextures(() => {
-            this.initPostProcessing();
-        });
-
-        // Append Renderer to DOM
-        document.getElementById("canvas").appendChild( this.renderer.domElement );
-
-        // manage window resizes
-        window.addEventListener('resize', this.onResize.bind(this));
-    }
-
-
-    createCharacterSpritesheet() {
-        const canvas = document.createElement('canvas');
-        const spriteSize = 32;
-        const chars = '0123456789.-XYZ: ';
-        const cols = 8;
-        const rows = Math.ceil(chars.length / cols);
-        
-        canvas.width = cols * spriteSize;
-        canvas.height = rows * spriteSize;
-        const ctx = canvas.getContext('2d');
-        
-        // Clear background
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        
-        // Style for HUD text
-        ctx.fillStyle = '#07c430ff';
-        ctx.font = 'bold 24px monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        
-        chars.split('').forEach((char, i) => {
-            const col = i % cols;
-            const row = Math.floor(i / cols);
-            const x = col * spriteSize + spriteSize / 2;
-            const y = row * spriteSize + spriteSize / 2;
-            ctx.fillText(char, x, y);
-        });
-        
-        const texture = new THREE.CanvasTexture(canvas);
-        texture.needsUpdate = true;
-        
-        return { 
-            texture, 
-            charMap: chars, 
-            spriteSize, 
-            cols,
-            rows 
-        };
-    }
-
-    updateCoordinateTexture(x, y, z) {
-        if (!this.coordCanvas) {
-            this.coordCanvas = document.createElement('canvas');
-            this.coordCanvas.width = 512;
-            this.coordCanvas.height = 512;
-            this.coordTexture = new THREE.CanvasTexture(this.coordCanvas);
-        }
-        
-        const ctx = this.coordCanvas.getContext('2d');
-        const { texture: spriteTexture, charMap, spriteSize, cols } = this.spritesheet;
-        
-        ctx.clearRect(0, 0, 512, 512);
-        
-        const drawText = (text, startX, startY, scale = 0.5) => {
-            let currentX = startX;
-            for (let char of text) {
-                const index = charMap.indexOf(char);
-                if (index === -1) {
-                    currentX += spriteSize * scale * 0.6;
-                    continue;
-                }
-                
-                const col = index % cols;
-                const row = Math.floor(index / cols);
-                
-                // Draw character from spritesheet
-                ctx.drawImage(
-                    spriteTexture.image,
-                    col * spriteSize, row * spriteSize,
-                    spriteSize, spriteSize,
-                    currentX, startY,
-                    spriteSize * scale, spriteSize * scale
-                );
-                
-                currentX += spriteSize * scale * 0.6;
-            }
-        };
-        
-        const marginLeft = 140;
-        const marginBottom = 140;
-        const lineHeight = 35;
-        const startY = 512 - marginBottom - (lineHeight * 2);
-        
-        drawText(`X: ${x.toFixed(2)}`, marginLeft, startY);
-        drawText(`Y: ${y.toFixed(2)}`, marginLeft, startY + lineHeight);
-        drawText(`Z: ${z.toFixed(2)}`, marginLeft, startY + lineHeight * 2);
-        
-        this.coordTexture.needsUpdate = true;
     }
 
     loadPeriscopeTextures(callback) {
         const textureLoader = new THREE.TextureLoader();
         let loadedCount = 0;
         const totalTextures = 2;
-        
         const checkComplete = () => {
             loadedCount++;
             if (loadedCount === totalTextures) {
@@ -196,7 +69,7 @@ class MyApp  {
                 if (callback) callback();
             }
         };
-        
+
         textureLoader.load(
             'textures/periscope_scratches.png',
             (texture) => {
@@ -211,7 +84,7 @@ class MyApp  {
                 checkComplete();
             }
         );
-        
+
         textureLoader.load(
             'textures/periscope_hud.png',
             (texture) => {
@@ -227,6 +100,242 @@ class MyApp  {
             }
         );
     }
+    /**
+     * initializes the application
+     */
+    init() { 
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color( 0x101010 );
+
+        this.stats = new Stats()
+        this.stats.showPanel(1) 
+        document.body.appendChild(this.stats.dom)
+
+        this.renderer = new THREE.WebGLRenderer({antialias:true});
+        this.renderer.setPixelRatio( window.devicePixelRatio );
+        this.renderer.setClearColor("#000000");
+
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        this.renderer.setSize( window.innerWidth, window.innerHeight );
+
+        this.initCameras();
+        this.setActiveCamera('Free Fly');
+        
+        this.loadSpritesheet(() => {
+            console.log('Spritesheet loaded!');
+        });
+        
+        this.loadPeriscopeTextures(() => {
+            this.initPostProcessing();
+        });
+
+        document.getElementById("canvas").appendChild( this.renderer.domElement );
+        window.addEventListener('resize', this.onResize.bind(this));
+    }
+
+    loadSpritesheet(callback) {
+        const textureLoader = new THREE.TextureLoader();
+        
+        textureLoader.load(
+            'textures/spritesheet.png',
+            (texture) => {
+                const image = texture.image;
+                
+                const onImageReady = () => {
+                    this.spritesheetTexture = texture;
+                    texture.minFilter = THREE.NearestFilter;
+                    texture.magFilter = THREE.NearestFilter;
+                    texture.needsUpdate = true;
+
+                    const charMap = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/?!. ';
+
+                    const rows = 2;
+                    const charsPerRow = 26;
+
+                    const spriteWidth = Math.floor(image.width / charsPerRow);
+                    const spriteHeight = Math.floor(image.height / rows);
+
+                    this.spritesheet = {
+                        texture: texture,
+                        charMap: charMap,
+                        spriteWidth: spriteWidth,
+                        spriteHeight: spriteHeight,
+                        charsPerRow: charsPerRow,
+                        rows: rows,
+                        ready: true
+                    };
+
+                    console.log('Image:', image.width, 'x', image.height, 'px');
+                    console.log('Sprite tile:', spriteWidth, 'x', spriteHeight, 'px');
+                    console.log('Chars per row:', charsPerRow);
+                    if (callback) callback();
+                };
+                
+                if (image.complete) {
+                    onImageReady();
+                } else {
+                    image.addEventListener('load', onImageReady);
+                }
+            },
+            (progress) => {
+                if (progress.total > 0) {
+                    console.log('Loading spritesheet:', (progress.loaded / progress.total * 100).toFixed(0) + '%');
+                }
+            },
+            (error) => {
+                console.error('Error loading spritesheet:', error);
+                if (callback) callback();
+            }
+        );
+    }
+
+    getCharIndex(char) {
+        if (!this.spritesheet) return -1;
+
+        const { charMap } = this.spritesheet;
+
+        const upperChar = String(char).toUpperCase();
+        let idx = charMap.indexOf(upperChar);
+        if (idx !== -1) return idx;
+
+        idx = charMap.indexOf(char);
+        if (idx !== -1) return idx;
+
+        const fallbackMap = {
+            ':': ' ', 
+            '-': '?', 
+        };
+
+        if (fallbackMap[char]) return charMap.indexOf(fallbackMap[char]);
+        if (fallbackMap[upperChar]) return charMap.indexOf(fallbackMap[upperChar]);
+
+        return charMap.indexOf(' ');
+    }
+
+    updateCoordinateTexture(x, y, z) {
+        if (!this.spritesheet || !this.spritesheet.ready) return;
+        if (!this.spritesheetTexture || !this.spritesheetTexture.image) return;
+
+        if (!this.coordCanvas) {
+            this.coordCanvas = document.createElement('canvas');
+            this.coordCanvas.width = 512;
+            this.coordCanvas.height = 512;
+            this.coordTexture = new THREE.CanvasTexture(this.coordCanvas);
+            this.coordTexture.minFilter = THREE.NearestFilter;
+            this.coordTexture.magFilter = THREE.NearestFilter;
+            const coordCtx = this.coordCanvas.getContext('2d');
+            coordCtx.imageSmoothingEnabled = false;
+        }
+
+        const ctx = this.coordCanvas.getContext('2d');
+        const { spriteWidth, spriteHeight, charsPerRow } = this.spritesheet;
+
+        ctx.clearRect(0, 0, 512, 512);
+        ctx.imageSmoothingEnabled = false;
+
+        const scale = this.coordScale;
+        const glyphWidth = spriteWidth;
+        const glyphHeight = spriteHeight;
+        const lineHeight = Math.ceil(glyphHeight * scale + 8);
+
+        const drawText = (text, startX, startY) => {
+            let currentX = startX;
+
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+
+                if (ch === '-') {
+                    const slashIndex = this.spritesheet.charMap.indexOf('/');
+                    const col = (slashIndex < charsPerRow) ? slashIndex : (slashIndex - charsPerRow);
+                    const row = (slashIndex < charsPerRow) ? 0 : 1;
+                    const sx = col * spriteWidth;
+                    const sy = (row * spriteHeight) + Math.floor(spriteHeight * 0.15);
+
+                    const dx = Math.round(currentX);
+                    const dy = Math.round(startY);
+                    const dw = Math.round(glyphWidth * scale);
+                    const dh = Math.round(glyphHeight * scale);
+
+                    try {
+                        ctx.save();
+                        ctx.translate(dx + dw / 2, dy + dh / 2);
+                        ctx.rotate(Math.PI / 4);
+                        ctx.drawImage(
+                            this.spritesheetTexture.image,
+                            sx, sy, spriteWidth, spriteHeight,
+                            -dw / 2, -dh / 2, dw, dh
+                        );
+                        ctx.restore();
+                    } catch (e) {
+                        console.error('Draw rotated slash error:', e);
+                    }
+
+                    currentX += Math.round(dw * 1.25) + Math.round(8 * scale);
+                    continue;
+                }
+
+
+                const index = this.getCharIndex(ch);
+                if (index === -1) {
+                    currentX += Math.round(glyphWidth * scale * 0.6);
+                    continue;
+                }
+
+                const col = (index < charsPerRow) ? index : (index - charsPerRow);
+                const row = (index < charsPerRow) ? 0 : 1;
+
+                let sx = col * spriteWidth;
+                let sy = (row * spriteHeight) + Math.floor(spriteHeight * 0.08);
+
+                if (ch === 'X' || ch === 'Y' || ch === 'Z') {
+                    sy -= Math.floor(spriteHeight * 0.16);
+                    sx += Math.floor(spriteWidth * 0.16);
+                }
+
+                const dx = Math.round(currentX);
+                const dy = Math.round(startY);
+                let dw = Math.round(glyphWidth * scale * this.coordCharWidthScale);
+                let dh = Math.round(glyphHeight * scale);
+
+                if (ch === '.') {
+                    dw = Math.max(3, Math.round(glyphWidth * scale * this.coordCharWidthScale * this.coordDotWidthScale));
+                    dh = Math.max(2, Math.round(glyphHeight * scale));
+                }
+
+                try {
+                    ctx.drawImage(
+                        this.spritesheetTexture.image,
+                        sx, sy, spriteWidth, spriteHeight,
+                        dx, dy, dw, dh
+                    );
+                } catch (e) {
+                    console.error('Draw error:', e);
+                }
+
+                if (ch === '.') {
+                    currentX += Math.round(dw * 0.6);
+                } else {
+                    currentX += Math.round(dw * 0.95);
+                }
+            }
+        };
+
+        const marginLeft = 140;
+        const marginBottom = 110;
+        const startY = 512 - marginBottom - (lineHeight * 3);
+
+        const xStr = `X: ${x.toFixed(2)}`;
+        const yStr = `Y: ${y.toFixed(2)}`;
+        const zStr = `Z: ${z.toFixed(2)}`;
+
+        drawText(xStr, marginLeft, startY);
+        drawText(yStr, marginLeft, startY + lineHeight);
+        drawText(zStr, marginLeft, startY + lineHeight * 2);
+
+        this.coordTexture.needsUpdate = true;
+    }
 
     createFallbackTexture() {
         const canvas = document.createElement('canvas');
@@ -234,30 +343,20 @@ class MyApp  {
         canvas.height = 512;
         const ctx = canvas.getContext('2d');
         
-        ctx.fillStyle = 'rgba(200, 200, 200, 1.0)';
+        ctx.fillStyle = 'rgba(200, 200, 200, 0.05)';
         ctx.fillRect(0, 0, 512, 512);
         
         for (let i = 0; i < 150; i++) {
-            ctx.strokeStyle = `rgba(0, 0, 0, ${Math.random() * 0.6 + 0.3})`;
-            ctx.lineWidth = Math.random() * 3 + 1;
+            ctx.strokeStyle = `rgba(0, 0, 0, ${Math.random() * 0.3 + 0.1})`;
+            ctx.lineWidth = Math.random() * 2 + 1;
             ctx.beginPath();
             const x = Math.random() * 512;
             const y = Math.random() * 512;
-            const length = Math.random() * 150 + 50;
+            const length = Math.random() * 100 + 30;
             const angle = Math.random() * Math.PI * 2;
             ctx.moveTo(x, y);
             ctx.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length);
             ctx.stroke();
-        }
-        
-        for (let i = 0; i < 30; i++) {
-            ctx.fillStyle = `rgba(0, 0, 0, ${Math.random() * 0.4 + 0.2})`;
-            const x = Math.random() * 512;
-            const y = Math.random() * 512;
-            const radius = Math.random() * 20 + 5;
-            ctx.beginPath();
-            ctx.arc(x, y, radius, 0, Math.PI * 2);
-            ctx.fill();
         }
         
         const texture = new THREE.CanvasTexture(canvas);
@@ -272,24 +371,22 @@ class MyApp  {
         const centerX = 256;
         const centerY = 256;
         
-        // Crosshair
-        ctx.strokeStyle = 'rgba(0, 255, 150, 0.8)';
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(0, 255, 150, 0.6)';
+        ctx.lineWidth = 2;
         
-        // Center circle
         ctx.beginPath();
-        ctx.arc(centerX, centerY, 10, 0, Math.PI * 2);
+        ctx.arc(centerX, centerY, 8, 0, Math.PI * 2);
         ctx.stroke();
         
         ctx.beginPath();
-        ctx.moveTo(centerX, centerY - 50);
-        ctx.lineTo(centerX, centerY - 15);
-        ctx.moveTo(centerX, centerY + 50);
-        ctx.lineTo(centerX, centerY + 15);
-        ctx.moveTo(centerX - 50, centerY);
-        ctx.lineTo(centerX - 15, centerY);
-        ctx.moveTo(centerX + 50, centerY);
-        ctx.lineTo(centerX + 15, centerY);
+        ctx.moveTo(centerX, centerY - 40);
+        ctx.lineTo(centerX, centerY - 12);
+        ctx.moveTo(centerX, centerY + 40);
+        ctx.lineTo(centerX, centerY + 12);
+        ctx.moveTo(centerX - 40, centerY);
+        ctx.lineTo(centerX - 12, centerY);
+        ctx.moveTo(centerX + 40, centerY);
+        ctx.lineTo(centerX + 12, centerY);
         ctx.stroke();
         
         const texture = new THREE.CanvasTexture(canvas);
@@ -306,6 +403,24 @@ class MyApp  {
         baseCam.position.set(0, 1.5, 3);
         this.cameras['Free Fly'] = new MoveCamera(baseCam, this.renderer.domElement);
 
+        const mouseCam = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
+        mouseCam.position.set(0, 5, 15);
+        mouseCam.lookAt(0, 0, 0);
+
+        const mouseControls = new OrbitControls(mouseCam, this.renderer.domElement);
+        mouseControls.target.set(0, 0, 0);
+        mouseControls.enableDamping = true;
+        mouseControls.dampingFactor = 0.08;
+        mouseControls.enablePan = false;
+        mouseControls.minDistance = 3;
+        mouseControls.maxDistance = 50;
+
+        this.cameras['Mouse Control'] = {
+            camera: mouseCam,
+            controls: mouseControls,
+            update: function (dt) { this.controls.update(); }
+        };
+
         const swimCam = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
         swimCam.rotation.order = 'YXZ';
         this.cameras['Submarine View'] = swimCam;
@@ -314,7 +429,6 @@ class MyApp  {
         aquariumCam.position.set(0, 3, 10);
         aquariumCam.lookAt(0, 1.5, 0);
         this.cameras['Fixed Aquarium View'] = aquariumCam;
-
 
         // Orthographic cameras
         const left = -this.viewingBoxSize / 2 * aspect
@@ -350,7 +464,6 @@ class MyApp  {
         this.cameras['Back Aquarium View'] = orthoBack;
     }
 
-
     /**
      * sets the active camera by name
      * @param {String} cameraName 
@@ -373,6 +486,31 @@ class MyApp  {
             this.activeCamera = this.cameras[this.activeCameraName]
             document.getElementById("camera").innerHTML = this.activeCameraName
            
+            try {
+                const camEntry = this.cameras[this.activeCameraName];
+                if (camEntry && camEntry.controls) {
+                    camEntry.controls.enabled = true;
+                    this._currentMouseCamEntry = camEntry;
+                } else {
+                    if (this._currentMouseCamEntry && this._currentMouseCamEntry.controls) {
+                        this._currentMouseCamEntry.controls.enabled = false;
+                    }
+                    this._currentMouseCamEntry = null;
+                }
+            } catch (e) {
+                console.warn('Error toggling mouse orbit controls:', e);
+            }
+
+            try {
+                const freeFly = this.cameras['Free Fly'];
+                if (freeFly && typeof freeFly.enable === 'function') {
+                    if (this.activeCameraName === 'Free Fly') freeFly.enable();
+                    else freeFly.disable();
+                }
+            } catch (e) {
+                console.warn('Error toggling Free Fly MoveCamera enabled state:', e);
+            }
+
             this.onResize()
         }
     }
@@ -380,13 +518,11 @@ class MyApp  {
     initPostProcessing() {
         const submarineCamera = this.cameras['Submarine View'];
         
-        // Composer for Submarine View with periscope effect
         this.composerSubmarine = new EffectComposer(this.renderer);
         
         const renderPass = new RenderPass(this.scene, submarineCamera);
         this.composerSubmarine.addPass(renderPass);
         
-        // Bokeh/DoF Pass
         this.bokehPass = new BokehPass(this.scene, submarineCamera, {
             focus: 5.0,
             aperture: 0.002,
@@ -395,7 +531,6 @@ class MyApp  {
         this.bokehPass.enabled = true;
         this.composerSubmarine.addPass(this.bokehPass);
         
-        // Periscope HUD Shader with Coordinates
         const PeriscopeShader = {
             uniforms: {
                 'tDiffuse': { value: null },
@@ -444,14 +579,14 @@ class MyApp  {
 
                     vec4 scratches = texture2D(tScratches, uvAdjusted);
                     float scratchIntensity = 1.0 - scratches.r;
-                    color.rgb = mix(color.rgb, color.rgb * 0.2, scratchIntensity * 0.9);
+                    color.rgb = mix(color.rgb, color.rgb * 0.2, scratchIntensity * 0.5);
 
                     vec4 hud = texture2D(tHUD, uvAdjusted);
-                    color.rgb = mix(color.rgb, hud.rgb, hud.a * 0.8);
+                    color.rgb = mix(color.rgb, hud.rgb, hud.a * 0.7);
 
                     vec4 coords = texture2D(tCoordinates, uv);
                     if (coords.a > 0.1) {
-                        color.rgb = mix(color.rgb, coords.rgb, coords.a * 0.9);
+                        color.rgb = mix(color.rgb, coords.rgb, coords.a);
                     }
 
                     float vignette = smoothstep(vignetteRadius + 0.2, vignetteRadius * 0.3, dist);
@@ -478,7 +613,6 @@ class MyApp  {
         console.log('Post-processing initialized for Submarine View');
     }
 
- 
     setDepthOfFieldEnabled(enabled) {
         this.usePostProcessing = enabled;
         if (this.bokehPass) {
@@ -521,7 +655,6 @@ class MyApp  {
         }
     }
 
-
     onResize() {
         if (this.activeCamera !== undefined && this.activeCamera !== null) {
             const camera = this.activeCamera.camera ?? this.activeCamera;
@@ -563,9 +696,13 @@ class MyApp  {
                 }
             }
 
-            if (this.cameras[this.activeCameraName].camera !== undefined) {
-                this.activeCamera.update(0.016);
-                this.renderer.render(this.scene, this.activeCamera.camera);
+            const camEntry = this.cameras[this.activeCameraName];
+            if (camEntry && camEntry.camera !== undefined) {
+                if (typeof camEntry.update === 'function') {
+                    camEntry.update(0.016);
+                }
+
+                this.renderer.render(this.scene, camEntry.camera);
             } else {
                 if (this.activeCameraName === 'Submarine View' && this.composerSubmarine) {
                     this.composerSubmarine.render();
