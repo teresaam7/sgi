@@ -55,6 +55,7 @@ class OceanFloor extends THREE.Object3D {
             this.displacementMap.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
         }
 
+        // Use alphaTest with transparent=false to avoid blending/sorting issues in post-processing
         this.material = new THREE.MeshPhongMaterial({
             map: sandTexture,
             displacementMap: displacementMap,
@@ -63,9 +64,10 @@ class OceanFloor extends THREE.Object3D {
             specular: this.specularColor,
             emissive: "#000000",
             shininess: this.shininess,
-            alphaTest: 0.5,  
-            transparent: true,
-            side: THREE.FrontSide 
+            alphaTest: 0.5,
+            transparent: false,
+            depthWrite: true,
+            side: THREE.DoubleSide
         });
 
         const size = 512;

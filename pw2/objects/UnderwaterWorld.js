@@ -52,8 +52,6 @@ class UnderwaterWorld extends THREE.Object3D {
 
         this.bvhManager = bvhManager;
 
-
-        // Create floor and semisphere
         this.oceanFloor = new OceanFloor({
             radius: plane_size / 2, 
             radialSegments: 64,
@@ -66,6 +64,14 @@ class UnderwaterWorld extends THREE.Object3D {
         });
         this.add(this.oceanFloor);
         
+        
+
+        bvhManager.registerStaticCollider('terrain', this.oceanFloor.mesh, {
+            avoidanceDistance: 0.2,
+            inverted: false
+        });
+        
+
         this.underwaterSphere = new UnderwaterVideoSphere({
             raius: sphereRadius,
             videoPath: 'textures/videos/ocean_underwater.mp4',
@@ -75,13 +81,6 @@ class UnderwaterWorld extends THREE.Object3D {
             emissiveIntensity: 0.6
         });
         this.add(this.underwaterSphere);
-
-
-        // Add Colisions
-        bvhManager.registerStaticCollider('terrain', this.oceanFloor.mesh, {
-            avoidanceDistance: 0.2,
-            inverted: false
-        });
 
         bvhManager.registerStaticCollider('sphere', this.underwaterSphere.mesh, {
             avoidanceDistance: 0.2,
@@ -158,11 +157,6 @@ class UnderwaterWorld extends THREE.Object3D {
                 (Math.random() - 0.5) * 0.3
             );
 
-            bvhManager.registerStaticCollider(`rock_${i}`, rock.mesh, {
-                avoidanceDistance: 0.2,
-                inverted: false
-            });
-
             this.rocksGroup.add(rock);
         }
 
@@ -207,12 +201,11 @@ class UnderwaterWorld extends THREE.Object3D {
                 for (let s = 0; s < schoolNum; s++) {
                     const schoolSize = 10 + Math.floor(Math.random() * 10);
                     const schoolSpecies = fishSpeciesArray[Math.floor(Math.random() * fishSpeciesArray.length)];
-                    //const schoolCenter = new THREE.Vector3(
-                    //    (Math.random() - 0.5) * spread * 0.5,
-                    //    2.0 + Math.random() * (this.maxHeight - 4.0),
-                    //    (Math.random() - 0.5) * spread * 0.5
-                    //);
-                    const schoolCenter = new THREE.Vector3(7,1,7);
+                    const schoolCenter = new THREE.Vector3(
+                        (Math.random() - 0.5) * spread * 0.5,
+                        2.0 + Math.random() * (this.maxHeight - 4.0),
+                        (Math.random() - 0.5) * spread * 0.5
+                    );
                     const schoolRadius = 5 + Math.random() * 3;
 
                     const fishSchool = new FishSchool({
@@ -222,23 +215,6 @@ class UnderwaterWorld extends THREE.Object3D {
                         radius: schoolRadius
                     });
                     fishSchool.setBVHManager(bvhManager);
-
-                    fishSchool.registerEnvironmentObstacles([
-                        {
-                            mesh: this.oceanFloor.mesh,
-                            avoidanceDistance: 0.8,
-                            inverted: false,
-                            useBox: true
-                        },
-                        {
-                            center: new THREE.Vector3(0, 0, 0),
-                            radius: 15,
-                            avoidanceDistance: 0.8,
-                            inverted: true,
-                            useBox: false
-                        }
-                    ]);
-                    
                     this.schoolGroup.add(fishSchool);
                     this.fishSchools.push(fishSchool);
                 }
@@ -324,12 +300,13 @@ class UnderwaterWorld extends THREE.Object3D {
             const x = (Math.random() - 0.5) * spread * 0.6;
             const z = (Math.random() - 0.5) * spread * 0.6;
             
+            // Calculate terrain height at this position
             const terrainHeight = Math.sin(x * 1.5) * Math.cos(z * 1.5) * 0.3 + Math.sin(x * 0.8) * 0.2;
             
             this.bubbleSystem.addEmitter({
                 position: new THREE.Vector3(x, terrainHeight + 0.1, z),
-                emissionRate: 1.5 + Math.random() * 2.0, 
-                bubbleCount: 15 + Math.floor(Math.random() * 10),
+                emissionRate: 1.5 + Math.random() * 2.0,  // 1.5-3.5 bubbles/sec
+                bubbleCount: 15 + Math.floor(Math.random() * 10),  // 15-25 bubbles per source
                 spreadRadius: 0.2 + Math.random() * 0.3
             });
         }
@@ -447,7 +424,7 @@ class UnderwaterWorld extends THREE.Object3D {
     }
 
     
-    update(time, camera, submarine) {
+    update(time, camera) {
         const deltaTime = Math.min(0.016, time * 0.001);
         
         if (camera) {
@@ -510,12 +487,12 @@ class UnderwaterWorld extends THREE.Object3D {
                 });
                 
                 AvoidanceBehavior.updateAvoidance(lod, dangers, deltaTime, {
-                    dangerRadius: 7.0,  
-                    waitBeforeReturn: 0.8,
-                    panicSpeed: 8.0,    
-                    slowdownSpeed: 3.0,
-                    returnSpeed: 2.5,
-                    burstDecay: 0.90   
+                    dangerRadius: 4.0,  
+                    waitBeforeReturn: 1.0,
+                    panicSpeed: 12.0,  
+                    slowdownSpeed: 4.0,
+                    returnSpeed: 3.0,
+                    burstDecay: 0.88   
                 });
             } else if (fish && fish.animate) {
                 fish.animate(deltaTime);
@@ -534,7 +511,7 @@ class UnderwaterWorld extends THREE.Object3D {
         }
 
         if (this.marineSnow) {
-            this.marineSnow.update(deltaTime, submarine, this.bvhManager);
+            this.marineSnow.update(deltaTime);
         }
 
 

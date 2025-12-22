@@ -85,11 +85,13 @@ class MyContents  {
             this.app.scene.add(this.world);
         }
         
-        if (!this.submarine) {            
-            this.submarine = new Submarine(this.app.cameras['Submarine View']);            
-            this.submarine.buildSubmarine();            
-            this.app.scene.add(this.submarine);                        
-            this.registerSubmarineInBVH();        
+        if (!this.submarine) {
+            const subCamEntry = this.app.cameras['Submarine View'];
+            const actualSubCamera = subCamEntry?.camera ?? subCamEntry;
+            this.submarine = new Submarine(actualSubCamera);
+            this.submarine.buildSubmarine();
+            this.app.scene.add(this.submarine);
+            this.registerSubmarineInBVH();
         }
 
         this.initPickingManager();

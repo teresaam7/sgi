@@ -516,10 +516,17 @@ class MyApp  {
     }
 
     initPostProcessing() {
-        const submarineCamera = this.cameras['Submarine View'];
-        
+        const subCamEntry = this.cameras['Submarine View'];
+        const submarineCamera = subCamEntry?.camera ?? subCamEntry;
+
+        if (submarineCamera) {
+            submarineCamera.near = Math.min(submarineCamera.near ?? 0.1, 0.01);
+            submarineCamera.far = Math.max(submarineCamera.far ?? 1000, 1000);
+            if (typeof submarineCamera.updateProjectionMatrix === 'function') submarineCamera.updateProjectionMatrix();
+        }
+
         this.composerSubmarine = new EffectComposer(this.renderer);
-        
+
         const renderPass = new RenderPass(this.scene, submarineCamera);
         this.composerSubmarine.addPass(renderPass);
         
