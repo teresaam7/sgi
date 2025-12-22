@@ -760,23 +760,23 @@ if (this.position.y < 1.5) {
     }
 
     createFrontSpotlight() {
-        this.spotlight = new THREE.SpotLight(0xffdd88, 5);
+        this.spotlight = new THREE.SpotLight(0xffdd88, 20);
         this.spotlight.position.set(3.8, -0.5, 0.25);
         
         this.spotlightTarget = new THREE.Object3D();
-        this.spotlightTarget.position.set(8, -3, 0.25);
+        this.spotlightTarget.position.set(20, -1, 0.25);
         this.spotlight.target = this.spotlightTarget;
         
-        this.spotlight.angle = Math.PI / 3;
+        this.spotlight.angle = Math.PI / 4;
         this.spotlight.penumbra = 0.5;
-        this.spotlight.decay = 3;
-        this.spotlight.distance = 10;
+        this.spotlight.decay = 1;
+        this.spotlight.distance = 30;
         
         this.spotlight.castShadow = true;
         this.spotlight.shadow.mapSize.width = 1024;
         this.spotlight.shadow.mapSize.height = 1024;
         this.spotlight.shadow.camera.near = 0.5;
-        this.spotlight.shadow.camera.far = 20;
+        this.spotlight.shadow.camera.far = 30;
         this.spotlight.shadow.bias = -0.0001;
 
         this.add(this.spotlight);

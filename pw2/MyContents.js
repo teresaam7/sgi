@@ -25,7 +25,6 @@ class MyContents  {
         
         // BVH Manager
         this.bvhManager = new BVHManager(this.app.scene);
-        this.bvhManager.setEnabled(true);
         this.bvhEnabled = false;
         this.bvhVisualize = false;
         this.bvhVisualizeStructure = false;
@@ -54,9 +53,6 @@ class MyContents  {
         mainLight.shadow.camera.near = 1;
         mainLight.shadow.camera.far = 16;
         this.app.scene.add(mainLight);
-
-        const helper = new THREE.CameraHelper(mainLight.shadow.camera);
-        this.app.scene.add(helper);
 
         const ambientLight = new THREE.AmbientLight( 0xffffff, 0.5 );  
         this.app.scene.add( ambientLight );
@@ -446,7 +442,7 @@ class MyContents  {
             });
     
             if (this.world) {
-                this.world.update(time, camera);
+                this.world.update(time, camera, this.submarine);
             }
         }
 
