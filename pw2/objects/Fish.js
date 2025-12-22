@@ -38,7 +38,7 @@ export const FishSpecies = {
         tailFinHeight: 0.06,
         finSize: 0.06,
         color: 0x828282, //0x2f4f4f
-        texturePath: 'textures/fishes/scales2.jpg',
+        texturePath: 'textures/fishes/scales.jpg',
         textureRepeatS: 10,  
         textureRepeatT: 1,  
         tags: ['elongated']
@@ -150,6 +150,8 @@ class Fish extends THREE.Object3D {
         this.lowerTailFin = new THREE.Mesh(lowerTailFinGeometry, fishMaterial);
         this.lowerTailFin.position.set(0, 0, 0);
         this.bones[2].add(this.lowerTailFin);
+
+        this.enableShadows();
     }
 
     createSkinnedBody(length, height, width, material) {
@@ -476,6 +478,15 @@ class Fish extends THREE.Object3D {
         group.add(tailMesh);
         
         return group;
+    }
+
+    enableShadows() {
+        this.traverse((child) => {
+            if (child.isMesh) {
+                child.castShadow = true;
+                child.receiveShadow = true;
+            }
+        });
     }
 }
 
