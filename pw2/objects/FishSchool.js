@@ -467,7 +467,7 @@ class FishSchool extends THREE.Group {
         for (let boid of this.boids) {
             const data = boid.lod.userData.avoidanceData;
             if (!data || (!data.isPanicking && !data.isReturningToPath)) {
-                boid.flock(this.boids, this.center, this.radius, this.flockingParams, this.bvhManager);
+                boid.flock(this.boids, this.center, this.radius, this.flockingParams, this.bvhManager, this.environmentAvoidance);
             }
         }
         

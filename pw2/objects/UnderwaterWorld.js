@@ -555,6 +555,11 @@ class UnderwaterWorld extends THREE.Object3D {
             const visibleLevel = lod.getCurrentLevel();
             const axolotl = lod.levels[visibleLevel]?.object;
             
+            const minY = 1; 
+            if (lod.position.y < minY) {
+                lod.position.y = minY;
+            }
+            
             if (lod.userData.avoidanceData) {
                 const dangers = [];
                 
