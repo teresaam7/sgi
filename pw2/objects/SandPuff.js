@@ -42,7 +42,7 @@ class SandPuff extends THREE.Object3D {
         const texture = textureLoader.load('textures/sand_particle.png');
     
         this.material = new THREE.PointsMaterial({
-            size: 0.1,
+            size: 0.05,
             map: texture,
             transparent: true,
             opacity: 1.0,

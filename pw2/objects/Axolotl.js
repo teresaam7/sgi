@@ -22,6 +22,13 @@ class Axolotl extends THREE.Object3D {
                 
                 this.add(gltf.scene);
                 this.modelLoaded = true;
+
+                gltf.scene.traverse((child) => {
+                    if (child.isMesh) {
+                        child.castShadow = true;
+                        child.receiveShadow = true;
+                    }
+                });
                 
                 if (gltf.animations && gltf.animations.length > 0) {
                     this.mixer = new THREE.AnimationMixer(gltf.scene);
@@ -86,11 +93,7 @@ class Axolotl extends THREE.Object3D {
             shininess: 30,
             side: THREE.DoubleSide
         });
-        
-        const gillMaterial = new THREE.MeshPhongMaterial({
-            color: 0xff99cc,
-            side: THREE.DoubleSide
-        });
+
         
         // HEAD
         const headGeometry = new THREE.CircleGeometry(0.5, 16);
@@ -120,12 +123,6 @@ class Axolotl extends THREE.Object3D {
         group.scale.set(scale, scale, scale);
         
         return group;
-    }
-    
-    update(deltaTime) {
-        if (this.mixer) {
-            this.mixer.update(deltaTime);
-        }
     }
 }
 
