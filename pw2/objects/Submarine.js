@@ -68,10 +68,8 @@ class Submarine extends THREE.Object3D {
     createMaterials() {
         this.materials = {
             body: new THREE.MeshStandardMaterial({color: 0XFDD017, metalness: 0.2, roughness: 0.4, map: this.textures.metal}),
-            glass: new THREE.MeshPhysicalMaterial({color: 0x1e90ff, transparent: true, opacity: 0.4, 
-                                                        metalness: 0.1, roughness: 0.1, transmission: 0.6, thickness: 0.5}),
-            glassIn: new THREE.MeshPhysicalMaterial({color: 0x1e90ff, transparent: true, opacity: 0.4, 
-                                                        metalness: 0.1, roughness: 0.1, athickness: 0.5}),
+            glass: new THREE.MeshStandardMaterial({color: 0x1e90ff, transparent: true, opacity: 0.35, metalness: 0.05,
+                                                        roughness: 0.12, envMapIntensity: 1.3, side: THREE.DoubleSide}),
 
             // Window
             ring: new THREE.MeshStandardMaterial({color: 0xD3D3D3, metalness: 0.7, roughness: 0.3, map: this.textures.metalAged}),
@@ -289,13 +287,6 @@ class Submarine extends THREE.Object3D {
         frontWindow.rotation.z = -Math.PI / 2;
         windowGroup.add(frontWindow);
 
-        const innerGeometry = new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2);
-        innerGeometry.scale(-1, 1.25, 1);
-        const innerGlass = new THREE.Mesh(innerGeometry, this.materials.glassIn);
-        innerGlass.position.x = 3;
-        innerGlass.rotation.z = -Math.PI / 2;
-        windowGroup.add(innerGlass);
-        
 
         // Merge ring geometries
         const ringGeometries = [];
@@ -761,7 +752,7 @@ if (this.position.y < 1.5) {
 
     createFrontSpotlight() {
         this.spotlight = new THREE.SpotLight(0xffdd88, 20);
-        this.spotlight.position.set(3.8, -0.5, 0.25);
+        this.spotlight.position.set(4, -0.5, 0.25);
         
         this.spotlightTarget = new THREE.Object3D();
         this.spotlightTarget.position.set(20, -1, 0.25);
