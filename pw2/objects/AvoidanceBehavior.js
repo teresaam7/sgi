@@ -64,16 +64,26 @@ class AvoidanceBehavior {
             returnSpeed = 3.0,
             avoidanceLerp = 0.3,
             rotationSlerp = 0.2,
-            burstDecay = 0.85 
+            burstDecay = 0.85,
+            bvhManager = null,  // NEW: Add BVH manager parameter
+            environmentAvoidanceDistance = 1.5  // NEW: Distance to check environment
         } = config;
         
         const data = entity.userData.avoidanceData;
         if (!data) return;
         
-        // ALWAYS check for danger, even during normal behavior
+        // Check for dynamic dangers (submarine, predators)
         const dangerInfo = this.detectDanger(entity, dangerousEntities, dangerRadius);
         
-        if (dangerInfo) {
+        // NEW: Check for static environment collisions
+        const environmentCollision = bvhManager 
+            ? bvhManager.checkEnvironmentCollision(entity, environmentAvoidanceDistance)
+            : null;
+        
+        // Determine if we should panic (either danger or environment collision)
+        const shouldPanic = dangerInfo || environmentCollision;
+        
+        if (shouldPanic) {
             // ENTERING PANIC or CONTINUING PANIC
             if (!data.isPanicking) {
                 // Start panicking
@@ -92,9 +102,25 @@ class AvoidanceBehavior {
                 data.isReturningToPath = false;
             }
             
-            const avoidance = this.computeAvoidanceVector(entity, dangerInfo, dangerRadius);
+            // Compute avoidance from both sources
+            let totalAvoidance = new THREE.Vector3();
             
-            data.avoidanceVelocity.add(avoidance.multiplyScalar(deltaTime * 2.0));
+            // Add danger avoidance
+            if (dangerInfo) {
+                const dangerAvoidance = this.computeAvoidanceVector(entity, dangerInfo, dangerRadius);
+                totalAvoidance.add(dangerAvoidance);
+            }
+            
+            // NEW: Add environment avoidance
+            if (environmentCollision) {
+                const envUrgency = environmentCollision.urgency || 1.0;
+                const envAvoidance = environmentCollision.avoidDirection
+                    .clone()
+                    .multiplyScalar(envUrgency * 25.0);
+                totalAvoidance.add(envAvoidance);
+            }
+            
+            data.avoidanceVelocity.add(totalAvoidance.multiplyScalar(deltaTime * 2.0));
             
             const maxBurstVelocity = 3.0;
             if (data.avoidanceVelocity.length() > maxBurstVelocity) {
@@ -155,7 +181,7 @@ class AvoidanceBehavior {
                 }
                 
                 // Start with rotation phase
-                data.returnPhase = 'rotating'; // 'rotating' or 'moving'
+                data.returnPhase = 'rotating';
                 data.rotationProgress = 0;
             } else {
                 data.avoidanceVelocity.multiplyScalar(burstDecay);
@@ -168,15 +194,13 @@ class AvoidanceBehavior {
             
             if (data.returnPhase === 'rotating') {
                 // Phase 1: Rotate to face target
-                data.rotationProgress += deltaTime * 3.0; // Rotation speed
+                data.rotationProgress += deltaTime * 3.0;
                 
                 if (data.rotationProgress >= 1.0) {
-                    // Rotation complete, switch to moving phase
                     entity.quaternion.copy(data.targetReturnQuat);
                     data.returnPhase = 'moving';
                     data.returnTraveled = 0;
                 } else {
-                    // Smoothly rotate towards target direction
                     entity.quaternion.slerpQuaternions(
                         data.currentQuat, 
                         data.targetReturnQuat, 
@@ -192,22 +216,18 @@ class AvoidanceBehavior {
                 const returnProgress = Math.min(data.returnTraveled / data.returnDistance, 1.0);
                 
                 if (returnProgress >= 1.0) {
-                    // Return complete
                     data.isReturningToPath = false;
                     data.returnPhase = null;
                     
-                    // Restore original position and rotation
                     entity.position.copy(data.escapedFromPos);
                     entity.quaternion.copy(data.escapedFromQuat);
                     
-                    // Only unpause action if it exists
                     if (data.action) {
                         data.action.paused = false;
                     }
                     
                     data.avoidanceVelocity.set(0, 0, 0);
                 } else {
-                    // Move towards target while maintaining forward-facing rotation
                     entity.position.lerpVectors(data.currentPos, data.escapedFromPos, returnProgress);
                 }
                 
