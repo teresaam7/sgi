@@ -91,6 +91,47 @@ class OceanFloor extends THREE.Object3D {
         this.mesh.receiveShadow = true;
 
         this.add(this.mesh);
+
+        this.mesh.position.y = 0;
+        this.mesh.receiveShadow = true;
+
+        this.add(this.mesh);
+
+        // Adicionar borda tipo tubo circular
+        const borderCurve = new THREE.EllipseCurve(
+            0, 0,           // centro
+            this.radius, this.radius,  // raios x e y
+            0, 2 * Math.PI, // ângulo inicial e final
+            false,          // sentido horário
+            0               // rotação
+        );
+        
+        const points = borderCurve.getPoints(64);
+        const borderPath = new THREE.CatmullRomCurve3(
+            points.map(p => new THREE.Vector3(p.x, 0, p.y))
+        );
+        borderPath.closed = true;
+        
+        const tubeGeometry = new THREE.TubeGeometry(
+            borderPath,
+            64,      // segmentos tubulares
+            0.15,    // raio do tubo
+            8,       // segmentos radiais
+            true     // fechado
+        );
+        
+        const borderMaterial = new THREE.MeshPhongMaterial({
+            color: "#666666",
+            specular: "#333333",
+            shininess: 25
+        });
+        
+        this.borderMesh = new THREE.Mesh(tubeGeometry, borderMaterial);
+        this.borderMesh.position.y = 0.05;
+        this.borderMesh.receiveShadow = true;
+        this.borderMesh.castShadow = true;
+        
+        this.add(this.borderMesh);
     }
 
     applyWaveDisplacement(geometry) {

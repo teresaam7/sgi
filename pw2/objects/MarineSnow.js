@@ -119,14 +119,14 @@ class MarineSnow extends THREE.Object3D {
         
         // Check submarine collision and respawn if needed
         if (submarine && this.checkSubmarineCollision(x, y, z, submarine, bvhManager)) {
-            const newPos = this.generateValidPosition();
+            const newPos = this.generateValidPosition(submarine, bvhManager);
             x = newPos.x;
             y = newPos.y;
             z = newPos.z;
         }
         // Check if particle is out of bounds and respawn if needed
         else if (!this.isWithinBounds(x, y, z)) {
-            const newPos = this.generateValidPosition();
+            const newPos = this.generateValidPosition(submarine, bvhManager);
             x = newPos.x;
             y = newPos.y;
             z = newPos.z;
@@ -142,16 +142,36 @@ class MarineSnow extends THREE.Object3D {
 
 
     // Helper functions
-    generateValidPosition() {
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.random() * Math.PI / 2;
-        const r = Math.random() * this.radius * 0.95;
-        
-        const x = this.center.x + r * Math.sin(phi) * Math.cos(theta);
-        const y = this.center.y + r * Math.cos(phi);
-        const z = this.center.z + r * Math.sin(phi) * Math.sin(theta);
+    generateValidPosition(submarine = null, bvhManager = null, maxAttempts = 10) {
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.random() * Math.PI / 2;
+            const r = Math.random() * this.radius * 0.95;
+            
+            const x = this.center.x + r * Math.sin(phi) * Math.cos(theta);
+            const y = this.center.y + r * Math.cos(phi);
+            const z = this.center.z + r * Math.sin(phi) * Math.sin(theta);
 
-        return { x, y, z };
+            // If no submarine, any position is valid
+            if (!submarine) {
+                return { x, y, z };
+            }
+
+            // Check if position is clear of submarine
+            if (!this.checkSubmarineCollision(x, y, z, submarine, bvhManager)) {
+                return { x, y, z };
+            }
+        }
+        
+        // Fallback: spawn at the top of the hemisphere, far from submarine
+        const theta = Math.random() * Math.PI * 2;
+        const r = this.radius * 0.9;
+        
+        return {
+            x: this.center.x + r * Math.cos(theta) * 0.1,
+            y: this.center.y + this.radius * 0.9, // Near top
+            z: this.center.z + r * Math.sin(theta) * 0.1
+        };
     }
 
     isWithinBounds(x, y, z) {
