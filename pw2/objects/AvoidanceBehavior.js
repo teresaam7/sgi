@@ -54,28 +54,35 @@ class AvoidanceBehavior {
     
     static updateAvoidance(entity, dangerousEntities, deltaTime, config = {}) {
         const {
-            dangerRadius = 0,
-            waitBeforeReturn = 1.0,
+            dangerRadius = 7.0,
+            waitBeforeReturn = 0.8,
             panicSpeed = 8.0,
-            slowdownSpeed = 4.0,
-            returnSpeed = 3.0,
+            slowdownSpeed = 3.0,
+            returnSpeed = 2.5,
             avoidanceLerp = 0.3,
             rotationSlerp = 0.2,
-            burstDecay = 0.85 
+            burstDecay = 0.9 
         } = config;
         
         const data = entity.userData.avoidanceData;
         if (!data) return;
         
+        // ALWAYS check for danger, even during normal behavior
         const dangerInfo = this.detectDanger(entity, dangerousEntities, dangerRadius);
         
         if (dangerInfo) {
             if (!data.isPanicking) {
                 data.isPanicking = true;
-                data.action.paused = true;
-                data.pausedTime = data.action.time;
+                
+                if (data.action && !data.action.paused) {
+                    data.action.paused = true;
+                    data.pausedTime = data.action.time;
+                }
+                
                 data.escapedFromPos = entity.position.clone();
                 data.escapedFromQuat = entity.quaternion.clone();
+                
+                data.isReturningToPath = false;
             }
             
             const avoidance = this.computeAvoidanceVector(entity, dangerInfo, dangerRadius);
@@ -124,7 +131,11 @@ class AvoidanceBehavior {
             
             if (returnProgress >= 1.0) {
                 data.isReturningToPath = false;
-                data.action.paused = false;
+                
+                if (data.action) {
+                    data.action.paused = false;
+                }
+                
                 data.avoidanceVelocity.set(0, 0, 0);
             } else {
                 entity.position.lerpVectors(data.currentPos, data.escapedFromPos, returnProgress);
@@ -133,11 +144,11 @@ class AvoidanceBehavior {
             }
         }
         
-        if (data.mixer && !data.action.paused) {
+        if (data.mixer && data.action && !data.action.paused) {
             data.mixer.update(deltaTime);
         }
     }
-    
+        
     static _animateEntity(entity, deltaTime) {
         if (entity.mixer) {
             entity.mixer.update(deltaTime);
@@ -149,7 +160,7 @@ class AvoidanceBehavior {
             if (child && child.animate) {
                 child.animate(deltaTime);
             }
-        } else {
+        } else if (entity.children && entity.children.length > 0) {
             entity.traverse(child => {
                 if (child.animate && typeof child.animate === 'function') {
                     child.animate(deltaTime);

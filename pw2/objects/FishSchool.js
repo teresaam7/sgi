@@ -17,19 +17,9 @@ class Boid {
         this.maxSpeed = 0.15;        
         this.maxForce = 0.01;  
         
-        this.fishData = {
-            isPanicking: false,
-            isReturningToSchool: false,
-            avoidanceVelocity: new THREE.Vector3(),
-            returnToPathTimer: 0,
-            escapedFromPos: null,
-            escapedFromVelocity: null,
-            currentPos: null,
-            returnDistance: 0,
-            returnSpeed: 3.0,
-            returnTraveled: 0
-        };
-        
+        this.pathMixer = null;
+        this.pathAction = null;
+
         // Selection state
         this.isSelected = false;
         this.originalMaterials = new Map();
@@ -64,6 +54,11 @@ class Boid {
         }
 
         this.lod.position.copy(this.position);
+
+        const dummyClip = new THREE.AnimationClip('dummy', 0.1, []);
+        this.pathMixer = new THREE.AnimationMixer(this.lod);
+        this.pathAction = this.pathMixer.clipAction(dummyClip);
+        AvoidanceBehavior.initializeAvoidanceData(this.lod, this.pathMixer, this.pathAction);
     }
     
     // BVH-accelerated neighbor finding
@@ -331,70 +326,12 @@ class Boid {
         }
     }
     
-    update(deltaTime, dangerousEntities, dangerRadius) {
-        const WAIT_BEFORE_RETURN = 1.0;
-        const dangerInfo = AvoidanceBehavior.detectDanger(this.lod, dangerousEntities || [], dangerRadius);
+    update(deltaTime, dangerousEntities, dangerRadius, avoidanceConfig) {
+        const data = this.lod.userData.avoidanceData;
         
-        if (dangerInfo) {
-            if (!this.fishData.isPanicking) {
-                this.fishData.isPanicking = true;
-                this.fishData.escapedFromPos = this.position.clone();
-                this.fishData.escapedFromVelocity = this.velocity.clone();
-            }
-            
-            const avoidance = AvoidanceBehavior.computeAvoidanceVector(this.lod, dangerInfo, dangerRadius);
-            this.fishData.avoidanceVelocity.lerp(avoidance, 0.3);
-            
-            this.position.add(this.fishData.avoidanceVelocity.clone().multiplyScalar(deltaTime * 8.0));
-            
-            const targetDirection = this.fishData.avoidanceVelocity.clone().normalize();
-            const targetQuaternion = new THREE.Quaternion().setFromUnitVectors(
-                new THREE.Vector3(1, 0, 0),
-                targetDirection
-            );
-            this.lod.quaternion.slerp(targetQuaternion, 0.2);
-            
-            this.fishData.returnToPathTimer = 0;
-            
-        } else if (this.fishData.isPanicking) {
-            this.fishData.returnToPathTimer += deltaTime;
-            
-            if (this.fishData.returnToPathTimer > WAIT_BEFORE_RETURN) {
-                this.fishData.isPanicking = false;
-                this.fishData.isReturningToSchool = true;
-                this.fishData.currentPos = this.position.clone();
-                this.fishData.returnDistance = this.fishData.currentPos.distanceTo(this.fishData.escapedFromPos);
-                this.fishData.returnTraveled = 0;
-            } else {
-                this.fishData.avoidanceVelocity.multiplyScalar(0.9);
-                this.position.add(this.fishData.avoidanceVelocity.clone().multiplyScalar(deltaTime * 4.0));
-            }
-            
-        } else if (this.fishData.isReturningToSchool) {
-            this.fishData.returnTraveled += this.fishData.returnSpeed * deltaTime;
-            const returnProgress = Math.min(this.fishData.returnTraveled / this.fishData.returnDistance, 1.0);
-            
-            if (returnProgress >= 1.0) {
-                this.fishData.isReturningToSchool = false;
-                this.position.copy(this.fishData.escapedFromPos);
-                this.velocity.copy(this.fishData.escapedFromVelocity);
-                this.fishData.avoidanceVelocity.set(0, 0, 0);
-            } else {
-                this.position.lerpVectors(this.fishData.currentPos, this.fishData.escapedFromPos, returnProgress);
-
-                const direction = new THREE.Vector3().subVectors(
-                    this.fishData.escapedFromPos,
-                    this.fishData.currentPos
-                ).normalize();
-
-                const targetQuaternion = new THREE.Quaternion().setFromUnitVectors(
-                    new THREE.Vector3(1, 0, 0),
-                    direction
-                );
-
-                this.lod.quaternion.slerp(targetQuaternion, 0.1);
-            }
-        } else {
+        AvoidanceBehavior.updateAvoidance(this.lod, dangerousEntities || [], deltaTime, avoidanceConfig);
+        
+        if (data && !data.isPanicking && !data.isReturningToPath) {
             this.velocity.add(this.acceleration);
             this.velocity.clampLength(0, this.maxSpeed);
             this.position.add(this.velocity);
@@ -408,13 +345,15 @@ class Boid {
                 );
                 this.lod.quaternion.slerp(targetQuaternion, 0.08);
             }
+            
+            this.lod.position.copy(this.position);
+        } else {
+            this.position.copy(this.lod.position);
         }
-        
-        this.lod.position.copy(this.position);
         
         const visibleLevel = this.lod.getCurrentLevel();
         const fish = this.lod.levels[visibleLevel]?.object;
-        if (fish && fish.animate) {
+        if (fish && fish.animate && !data.isPanicking && !data.isReturningToPath) {
             fish.animate(deltaTime);
         }
     }
@@ -470,14 +409,26 @@ class FishSchool extends THREE.Group {
     }
     
     update(deltaTime, camera, dangerousEntities = []) {
+        // Flocking calculations for non-panicking boids
         for (let boid of this.boids) {
-            if (!boid.fishData.isPanicking && !boid.fishData.isReturningToSchool) {
+            const data = boid.lod.userData.avoidanceData;
+            if (!data || (!data.isPanicking && !data.isReturningToPath)) {
                 boid.flock(this.boids, this.center, this.radius, this.flockingParams, this.bvhManager);
             }
         }
         
+        // Update all boids with avoidance config
+        const avoidanceConfig = {
+            dangerRadius: this.flockingParams.dangerRadius,
+            waitBeforeReturn: 0.8,
+            panicSpeed: 8.0,
+            slowdownSpeed: 3.0,
+            returnSpeed: 2.5,
+            burstDecay: 0.90
+        };
+        
         for (let boid of this.boids) {
-            boid.update(deltaTime, dangerousEntities, this.flockingParams.dangerRadius);
+            boid.update(deltaTime, dangerousEntities, this.flockingParams.dangerRadius, avoidanceConfig);
         }
         
         if (camera) {
