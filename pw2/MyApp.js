@@ -41,17 +41,17 @@ class MyApp  {
         this.usePostProcessing = false
         this.usePeriscopeHUD = true
         
-        // Periscope textures
         this.periscopeTextures = {
             scratches: null,
             hud: null
         }
         this.texturesLoaded = false
         
-        // Coordinate display
         this.spritesheet = null
+        this.spritesheetTexture = null
         this.coordCanvas = null
         this.coordTexture = null
+        this.coordScale = 0.35; 
     }
     /**
      * initializes the application
@@ -62,10 +62,9 @@ class MyApp  {
         this.scene.background = new THREE.Color( 0x101010 );
 
         this.stats = new Stats()
-        this.stats.showPanel(1) // 0: fps, 1: ms, 2: mb, 3+: custom
+        this.stats.showPanel(1) 
         document.body.appendChild(this.stats.dom)
 
-        // Create a renderer with Antialiasing
         this.renderer = new THREE.WebGLRenderer({antialias:true});
         this.renderer.setPixelRatio( window.devicePixelRatio );
         this.renderer.setClearColor("#000000");
@@ -78,107 +77,183 @@ class MyApp  {
         this.initCameras();
         this.setActiveCamera('Free Fly');
         
-        // Create character spritesheet for coordinates
-        this.spritesheet = this.createCharacterSpritesheet();
+        this.loadSpritesheet(() => {
+            console.log('Spritesheet loaded!');
+        });
         
         this.loadPeriscopeTextures(() => {
             this.initPostProcessing();
         });
 
-        // Append Renderer to DOM
         document.getElementById("canvas").appendChild( this.renderer.domElement );
-
-        // manage window resizes
         window.addEventListener('resize', this.onResize.bind(this));
     }
 
+    loadSpritesheet(callback) {
+        const textureLoader = new THREE.TextureLoader();
+        
+        textureLoader.load(
+            'textures/spritesheet.png',
+            (texture) => {
+                const image = texture.image;
+                
+                const onImageReady = () => {
+                    this.spritesheetTexture = texture;
+                    texture.minFilter = THREE.NearestFilter;
+                    texture.magFilter = THREE.NearestFilter;
+                    texture.needsUpdate = true;
 
-    createCharacterSpritesheet() {
-        const canvas = document.createElement('canvas');
-        const spriteSize = 32;
-        const chars = '0123456789.-XYZ: ';
-        const cols = 8;
-        const rows = Math.ceil(chars.length / cols);
-        
-        canvas.width = cols * spriteSize;
-        canvas.height = rows * spriteSize;
-        const ctx = canvas.getContext('2d');
-        
-        // Clear background
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        
-        // Style for HUD text
-        ctx.fillStyle = '#07c430ff';
-        ctx.font = 'bold 24px monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        
-        chars.split('').forEach((char, i) => {
-            const col = i % cols;
-            const row = Math.floor(i / cols);
-            const x = col * spriteSize + spriteSize / 2;
-            const y = row * spriteSize + spriteSize / 2;
-            ctx.fillText(char, x, y);
-        });
-        
-        const texture = new THREE.CanvasTexture(canvas);
-        texture.needsUpdate = true;
-        
-        return { 
-            texture, 
-            charMap: chars, 
-            spriteSize, 
-            cols,
-            rows 
+                    // CORRETO: Primeira linha A-Z (26), Segunda linha 0-9/?!. (14)
+                    const charMap = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/?!. ';
+
+                    const rows = 2;
+                    const charsPerRow = 26; // Primeira linha tem 26 caracteres (A-Z)
+
+                    // Calcular tamanho do sprite - adicionar 1 pixel para compensar bordas
+                    const spriteSize = Math.floor(image.width / charsPerRow) + 1;
+
+                    this.spritesheet = {
+                        texture: texture,
+                        charMap: charMap,
+                        spriteSize: spriteSize,
+                        charsPerRow: charsPerRow,
+                        rows: rows,
+                        ready: true
+                    };
+
+                    console.log('✅ Spritesheet loaded!');
+                    console.log('Image:', image.width, 'x', image.height, 'px');
+                    console.log('Sprite size:', spriteSize, 'px');
+                    console.log('Chars per row:', charsPerRow);
+                    if (callback) callback();
+                };
+                
+                if (image.complete) {
+                    onImageReady();
+                } else {
+                    image.addEventListener('load', onImageReady);
+                }
+            },
+            (progress) => {
+                if (progress.total > 0) {
+                    console.log('Loading spritesheet:', (progress.loaded / progress.total * 100).toFixed(0) + '%');
+                }
+            },
+            (error) => {
+                console.error('❌ Error loading spritesheet:', error);
+                console.log('⚠️ Creating fallback spritesheet...');
+                if (callback) callback();
+            }
+        );
+    }
+
+    getCharIndex(char) {
+        if (!this.spritesheet) return -1;
+
+        const { charMap } = this.spritesheet;
+
+        const upperChar = String(char).toUpperCase();
+        let idx = charMap.indexOf(upperChar);
+        if (idx !== -1) return idx;
+
+        idx = charMap.indexOf(char);
+        if (idx !== -1) return idx;
+
+        const fallbackMap = {
+            ':': ' ', 
+            '-': '?', 
         };
+
+        if (fallbackMap[char]) return charMap.indexOf(fallbackMap[char]);
+        if (fallbackMap[upperChar]) return charMap.indexOf(fallbackMap[upperChar]);
+
+        return charMap.indexOf(' ');
     }
 
     updateCoordinateTexture(x, y, z) {
+        if (!this.spritesheet || !this.spritesheet.ready) {
+            return; 
+        }
+        
+        if (!this.spritesheetTexture || !this.spritesheetTexture.image) {
+            return;
+        }
+        
         if (!this.coordCanvas) {
             this.coordCanvas = document.createElement('canvas');
             this.coordCanvas.width = 512;
             this.coordCanvas.height = 512;
             this.coordTexture = new THREE.CanvasTexture(this.coordCanvas);
+            this.coordTexture.minFilter = THREE.NearestFilter;
+            this.coordTexture.magFilter = THREE.NearestFilter;
+            const coordCtx = this.coordCanvas.getContext('2d');
+            coordCtx.imageSmoothingEnabled = false;
         }
         
         const ctx = this.coordCanvas.getContext('2d');
-        const { texture: spriteTexture, charMap, spriteSize, cols } = this.spritesheet;
-        
+        const { spriteSize, charsPerRow } = this.spritesheet;
+
         ctx.clearRect(0, 0, 512, 512);
-        
-        const drawText = (text, startX, startY, scale = 0.5) => {
+        ctx.imageSmoothingEnabled = false;
+
+        const scale = this.coordScale;
+        const glyphSize = spriteSize;
+        const lineHeight = Math.ceil(glyphSize * scale + 6);
+
+        const drawText = (text, startX, startY) => {
             let currentX = startX;
-            for (let char of text) {
-                const index = charMap.indexOf(char);
+
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                const index = this.getCharIndex(ch);
                 if (index === -1) {
-                    currentX += spriteSize * scale * 0.6;
+                    currentX += Math.round(glyphSize * scale * 0.5);
                     continue;
                 }
-                
-                const col = index % cols;
-                const row = Math.floor(index / cols);
-                
-                // Draw character from spritesheet
-                ctx.drawImage(
-                    spriteTexture.image,
-                    col * spriteSize, row * spriteSize,
-                    spriteSize, spriteSize,
-                    currentX, startY,
-                    spriteSize * scale, spriteSize * scale
-                );
-                
-                currentX += spriteSize * scale * 0.6;
+
+                let col, row;
+                if (index < 26) {
+                    row = 0;
+                    col = index;
+                } else {
+                    row = 1;
+                    col = index - 26;
+                }
+
+                const sx = col * (glyphSize - 2);
+                const sy = row * (glyphSize + 3);
+
+                const dx = Math.round(currentX);
+                const dy = Math.round(startY);
+                const dw = Math.round(glyphSize * scale);
+                const dh = Math.round(glyphSize * scale);
+
+                try {
+                    ctx.drawImage(
+                        this.spritesheetTexture.image,
+                        sx, sy, glyphSize, glyphSize,
+                        dx, dy, dw, dh
+                    );
+                } catch (e) {
+                    console.error('Draw error:', e);
+                }
+
+                currentX += Math.round(glyphSize * scale * 0.65);
             }
         };
         
-        const marginLeft = 140;
-        const marginBottom = 140;
-        const lineHeight = 35;
-        const startY = 512 - marginBottom - (lineHeight * 2);
+        // Posição fixa no canto inferior esquerdo
+        const marginLeft = 90;
+        const marginBottom = 90;
+        const startY = 512 - marginBottom - (lineHeight * 3);
         
-        drawText(`X: ${x.toFixed(2)}`, marginLeft, startY);
-        drawText(`Y: ${y.toFixed(2)}`, marginLeft, startY + lineHeight);
-        drawText(`Z: ${z.toFixed(2)}`, marginLeft, startY + lineHeight * 2);
+        const xStr = `X: ${x.toFixed(2)}`;
+        const yStr = `Y: ${y.toFixed(2)}`;
+        const zStr = `Z: ${z.toFixed(2)}`;
+
+        drawText(xStr, marginLeft, startY);
+        drawText(yStr, marginLeft, startY + lineHeight);
+        drawText(zStr, marginLeft, startY + lineHeight * 2);
         
         this.coordTexture.needsUpdate = true;
     }
@@ -234,30 +309,20 @@ class MyApp  {
         canvas.height = 512;
         const ctx = canvas.getContext('2d');
         
-        ctx.fillStyle = 'rgba(200, 200, 200, 1.0)';
+        ctx.fillStyle = 'rgba(200, 200, 200, 0.05)';
         ctx.fillRect(0, 0, 512, 512);
         
         for (let i = 0; i < 150; i++) {
-            ctx.strokeStyle = `rgba(0, 0, 0, ${Math.random() * 0.6 + 0.3})`;
-            ctx.lineWidth = Math.random() * 3 + 1;
+            ctx.strokeStyle = `rgba(0, 0, 0, ${Math.random() * 0.3 + 0.1})`;
+            ctx.lineWidth = Math.random() * 2 + 1;
             ctx.beginPath();
             const x = Math.random() * 512;
             const y = Math.random() * 512;
-            const length = Math.random() * 150 + 50;
+            const length = Math.random() * 100 + 30;
             const angle = Math.random() * Math.PI * 2;
             ctx.moveTo(x, y);
             ctx.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length);
             ctx.stroke();
-        }
-        
-        for (let i = 0; i < 30; i++) {
-            ctx.fillStyle = `rgba(0, 0, 0, ${Math.random() * 0.4 + 0.2})`;
-            const x = Math.random() * 512;
-            const y = Math.random() * 512;
-            const radius = Math.random() * 20 + 5;
-            ctx.beginPath();
-            ctx.arc(x, y, radius, 0, Math.PI * 2);
-            ctx.fill();
         }
         
         const texture = new THREE.CanvasTexture(canvas);
@@ -272,24 +337,22 @@ class MyApp  {
         const centerX = 256;
         const centerY = 256;
         
-        // Crosshair
-        ctx.strokeStyle = 'rgba(0, 255, 150, 0.8)';
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(0, 255, 150, 0.6)';
+        ctx.lineWidth = 2;
         
-        // Center circle
         ctx.beginPath();
-        ctx.arc(centerX, centerY, 10, 0, Math.PI * 2);
+        ctx.arc(centerX, centerY, 8, 0, Math.PI * 2);
         ctx.stroke();
         
         ctx.beginPath();
-        ctx.moveTo(centerX, centerY - 50);
-        ctx.lineTo(centerX, centerY - 15);
-        ctx.moveTo(centerX, centerY + 50);
-        ctx.lineTo(centerX, centerY + 15);
-        ctx.moveTo(centerX - 50, centerY);
-        ctx.lineTo(centerX - 15, centerY);
-        ctx.moveTo(centerX + 50, centerY);
-        ctx.lineTo(centerX + 15, centerY);
+        ctx.moveTo(centerX, centerY - 40);
+        ctx.lineTo(centerX, centerY - 12);
+        ctx.moveTo(centerX, centerY + 40);
+        ctx.lineTo(centerX, centerY + 12);
+        ctx.moveTo(centerX - 40, centerY);
+        ctx.lineTo(centerX - 12, centerY);
+        ctx.moveTo(centerX + 40, centerY);
+        ctx.lineTo(centerX + 12, centerY);
         ctx.stroke();
         
         const texture = new THREE.CanvasTexture(canvas);
@@ -314,7 +377,6 @@ class MyApp  {
         aquariumCam.position.set(0, 3, 10);
         aquariumCam.lookAt(0, 1.5, 0);
         this.cameras['Fixed Aquarium View'] = aquariumCam;
-
 
         // Orthographic cameras
         const left = -this.viewingBoxSize / 2 * aspect
@@ -349,7 +411,6 @@ class MyApp  {
         orthoBack.lookAt(new THREE.Vector3(0, R / 2, 0));
         this.cameras['Back Aquarium View'] = orthoBack;
     }
-
 
     /**
      * sets the active camera by name
@@ -444,14 +505,14 @@ class MyApp  {
 
                     vec4 scratches = texture2D(tScratches, uvAdjusted);
                     float scratchIntensity = 1.0 - scratches.r;
-                    color.rgb = mix(color.rgb, color.rgb * 0.2, scratchIntensity * 0.9);
+                    color.rgb = mix(color.rgb, color.rgb * 0.2, scratchIntensity * 0.5);
 
                     vec4 hud = texture2D(tHUD, uvAdjusted);
-                    color.rgb = mix(color.rgb, hud.rgb, hud.a * 0.8);
+                    color.rgb = mix(color.rgb, hud.rgb, hud.a * 0.7);
 
                     vec4 coords = texture2D(tCoordinates, uv);
                     if (coords.a > 0.1) {
-                        color.rgb = mix(color.rgb, coords.rgb, coords.a * 0.9);
+                        color.rgb = mix(color.rgb, coords.rgb, coords.a);
                     }
 
                     float vignette = smoothstep(vignetteRadius + 0.2, vignetteRadius * 0.3, dist);
@@ -478,7 +539,6 @@ class MyApp  {
         console.log('Post-processing initialized for Submarine View');
     }
 
- 
     setDepthOfFieldEnabled(enabled) {
         this.usePostProcessing = enabled;
         if (this.bokehPass) {
@@ -521,7 +581,6 @@ class MyApp  {
         }
     }
 
-
     onResize() {
         if (this.activeCamera !== undefined && this.activeCamera !== null) {
             const camera = this.activeCamera.camera ?? this.activeCamera;
@@ -554,6 +613,7 @@ class MyApp  {
         if (this.activeCamera !== undefined && this.activeCamera !== null) {
             this.contents.update()
 
+            // Atualizar coordenadas quando na vista do submarino
             if (this.contents && this.contents.submarine && this.activeCameraName === 'Submarine View') {
                 const pos = this.contents.submarine.position;
                 this.updateCoordinateTexture(pos.x, pos.y, pos.z);
