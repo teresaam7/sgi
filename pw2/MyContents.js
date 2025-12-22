@@ -54,8 +54,11 @@ class MyContents  {
         mainLight.shadow.camera.far = 16;
         this.app.scene.add(mainLight);
 
-        const ambientLight = new THREE.AmbientLight( 0xffffff, 0.5 );  
+        const ambientLight = new THREE.AmbientLight( 0xffffff, 0.2 );  
         this.app.scene.add( ambientLight );
+
+        const hemiLight = new THREE.HemisphereLight(0x7fbce8, 0x0a1f33, 1);
+        this.app.scene.add(hemiLight);
 
         const sphereRadius = 15;    
         const oceanFloorSize = sphereRadius * 2; 

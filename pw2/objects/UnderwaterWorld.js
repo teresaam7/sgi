@@ -538,7 +538,7 @@ class UnderwaterWorld extends THREE.Object3D {
         }
 
 
-        if (camera && !this.sandPuffManager.camera) {
+        if (camera) {
             this.sandPuffManager.setCamera(camera);
         }
         if (this.sandPuffManager) {

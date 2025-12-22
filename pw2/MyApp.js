@@ -57,49 +57,7 @@ class MyApp  {
 
     }
 
-    loadPeriscopeTextures(callback) {
-        const textureLoader = new THREE.TextureLoader();
-        let loadedCount = 0;
-        const totalTextures = 2;
-        const checkComplete = () => {
-            loadedCount++;
-            if (loadedCount === totalTextures) {
-                this.texturesLoaded = true;
-                console.log('Periscope textures loaded!');
-                if (callback) callback();
-            }
-        };
 
-        textureLoader.load(
-            'textures/periscope_scratches.png',
-            (texture) => {
-                this.periscopeTextures.scratches = texture;
-                console.log('Scratches texture loaded');
-                checkComplete();
-            },
-            undefined,
-            (error) => {
-                console.error('Error loading scratches texture:', error);
-                this.periscopeTextures.scratches = this.createFallbackTexture();
-                checkComplete();
-            }
-        );
-
-        textureLoader.load(
-            'textures/periscope_hud.png',
-            (texture) => {
-                this.periscopeTextures.hud = texture;
-                console.log('HUD texture loaded');
-                checkComplete();
-            },
-            undefined,
-            (error) => {
-                console.error('Error loading HUD texture:', error);
-                this.periscopeTextures.hud = this.createFallbackHUDTexture();
-                checkComplete();
-            }
-        );
-    }
     /**
      * initializes the application
      */
@@ -134,6 +92,7 @@ class MyApp  {
         document.getElementById("canvas").appendChild( this.renderer.domElement );
         window.addEventListener('resize', this.onResize.bind(this));
     }
+
 
     loadSpritesheet(callback) {
         const textureLoader = new THREE.TextureLoader();
@@ -191,6 +150,51 @@ class MyApp  {
         );
     }
 
+    loadPeriscopeTextures(callback) {
+        const textureLoader = new THREE.TextureLoader();
+        let loadedCount = 0;
+        const totalTextures = 2;
+        const checkComplete = () => {
+            loadedCount++;
+            if (loadedCount === totalTextures) {
+                this.texturesLoaded = true;
+                console.log('Periscope textures loaded!');
+                if (callback) callback();
+            }
+        };
+
+        textureLoader.load(
+            'textures/periscope_scratches.png',
+            (texture) => {
+                this.periscopeTextures.scratches = texture;
+                console.log('Scratches texture loaded');
+                checkComplete();
+            },
+            undefined,
+            (error) => {
+                console.error('Error loading scratches texture:', error);
+                this.periscopeTextures.scratches = this.createFallbackTexture();
+                checkComplete();
+            }
+        );
+
+        textureLoader.load(
+            'textures/periscope_hud.png',
+            (texture) => {
+                this.periscopeTextures.hud = texture;
+                console.log('HUD texture loaded');
+                checkComplete();
+            },
+            undefined,
+            (error) => {
+                console.error('Error loading HUD texture:', error);
+                this.periscopeTextures.hud = this.createFallbackHUDTexture();
+                checkComplete();
+            }
+        );
+    }
+
+
     getCharIndex(char) {
         if (!this.spritesheet) return -1;
 
@@ -213,6 +217,7 @@ class MyApp  {
 
         return charMap.indexOf(' ');
     }
+
 
     updateCoordinateTexture(x, y, z) {
         if (!this.spritesheet || !this.spritesheet.ready) return;
@@ -337,6 +342,7 @@ class MyApp  {
         this.coordTexture.needsUpdate = true;
     }
 
+
     createFallbackTexture() {
         const canvas = document.createElement('canvas');
         canvas.width = 512;
@@ -362,6 +368,7 @@ class MyApp  {
         const texture = new THREE.CanvasTexture(canvas);
         return texture;
     }
+
 
     createFallbackHUDTexture() {
         const canvas = document.createElement('canvas');
@@ -393,6 +400,7 @@ class MyApp  {
         return texture;
     }
 
+    
     /**
      * initializes all the cameras
      */
@@ -414,6 +422,7 @@ class MyApp  {
         mouseControls.enablePan = false;
         mouseControls.minDistance = 3;
         mouseControls.maxDistance = 50;
+        mouseControls.enabled = false;
 
         this.cameras['Mouse Control'] = {
             camera: mouseCam,
