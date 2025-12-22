@@ -1,9 +1,9 @@
 
 export const LODLevels = {
     HIGH: 0,      // Full detail
-    MEDIUM: 8,    // Intermediate 
-    LOW: 15,      // Simple 
-    CULLED: 40    // Not rendered
+    MEDIUM: 6,    // Intermediate 
+    LOW: 10,      // Simple 
+    CULLED: 30    // Not rendered
 };
 
 class LODManager {
