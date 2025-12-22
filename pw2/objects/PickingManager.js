@@ -5,6 +5,7 @@ class PickingManager {
         this.scene = scene;
         this.camera = camera;
         this.bvhManager = bvhManager;
+        this.enabled = true; 
         this.raycaster = new THREE.Raycaster();
         this.mouse = new THREE.Vector2();
         this.selectedObject = null;
@@ -13,6 +14,13 @@ class PickingManager {
         this.defaultHighlightStrategies = this._createDefaultStrategies();
         this.onMouseClick = this.onMouseClick.bind(this);
         window.addEventListener('click', this.onMouseClick);
+    }
+
+    setEnabled(enabled) {
+        this.enabled = !!enabled;
+        if (!this.enabled) {
+            this.clearSelection();
+        }
     }
 
     _createDefaultStrategies() {
@@ -141,6 +149,8 @@ class PickingManager {
     }
 
     onMouseClick(event) {
+        // If picking is disabled, ignore mouse clicks
+        if (!this.enabled) return;
         this.mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
         this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
         if (!this.camera) {
