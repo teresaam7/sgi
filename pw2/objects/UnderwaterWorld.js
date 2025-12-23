@@ -389,9 +389,7 @@ class UnderwaterWorld extends THREE.Object3D {
         this.add(this.sandPuffManager);
 
 
-        // Populate seaweed (improved): random, circular, spiral, and mound zones
         const seaweedSpeciesArray = Object.values(SeaweedSpecies);
-        // If no species available, bail out safely
         if (seaweedSpeciesArray.length === 0) {
             console.warn('No SeaweedSpecies defined, skipping seaweed population.');
         } else {

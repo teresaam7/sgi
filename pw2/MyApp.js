@@ -422,7 +422,39 @@ class MyApp  {
         mouseControls.enablePan = false;
         mouseControls.minDistance = 3;
         mouseControls.maxDistance = 50;
+        mouseControls.minPolarAngle = 0.08; 
+        mouseControls.maxPolarAngle = Math.PI / 2 - 0.06; 
         mouseControls.enabled = false;
+
+        (function () {
+            const MIN_CAM_Y = 0.4; 
+            const minDist = mouseControls.minDistance;
+            const maxDist = mouseControls.maxDistance;
+            const tmpVec = new THREE.Vector3();
+
+            const clampCamera = () => {
+                if (mouseCam.position.y < MIN_CAM_Y) {
+                    mouseCam.position.y = MIN_CAM_Y;
+                    mouseControls.update();
+                }
+
+                tmpVec.subVectors(mouseCam.position, mouseControls.target);
+                const d = tmpVec.length();
+                if (d < minDist) {
+                    tmpVec.setLength(minDist);
+                    mouseCam.position.copy(mouseControls.target).add(tmpVec);
+                    mouseControls.update();
+                } else if (d > maxDist) {
+                    tmpVec.setLength(maxDist);
+                    mouseCam.position.copy(mouseControls.target).add(tmpVec);
+                    mouseControls.update();
+                }
+            };
+
+            clampCamera();
+
+            mouseControls.addEventListener('change', clampCamera);
+        })();
 
         this.cameras['Mouse Control'] = {
             camera: mouseCam,
