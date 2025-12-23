@@ -65,31 +65,25 @@ class AvoidanceBehavior {
             avoidanceLerp = 0.3,
             rotationSlerp = 0.2,
             burstDecay = 0.85,
-            bvhManager = null,  // NEW: Add BVH manager parameter
-            environmentAvoidanceDistance = 1.5  // NEW: Distance to check environment
+            bvhManager = null, 
+            environmentAvoidanceDistance = 1.5  
         } = config;
         
         const data = entity.userData.avoidanceData;
         if (!data) return;
         
-        // Check for dynamic dangers (submarine, predators)
         const dangerInfo = this.detectDanger(entity, dangerousEntities, dangerRadius);
         
-        // NEW: Check for static environment collisions
         const environmentCollision = bvhManager 
             ? bvhManager.checkEnvironmentCollision(entity, environmentAvoidanceDistance)
             : null;
         
-        // Determine if we should panic (either danger or environment collision)
         const shouldPanic = dangerInfo || environmentCollision;
         
         if (shouldPanic) {
-            // ENTERING PANIC or CONTINUING PANIC
             if (!data.isPanicking) {
-                // Start panicking
                 data.isPanicking = true;
                 
-                // Only pause action if it exists and is playing
                 if (data.action && !data.action.paused) {
                     data.action.paused = true;
                     data.pausedTime = data.action.time;
