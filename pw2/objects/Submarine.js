@@ -547,7 +547,6 @@ class Submarine extends THREE.Object3D {
         
         this.shield.position.set(0.5, 0, 0);
         this.shield.visible = false;
-        this.activateShield();
 
         this.add(this.shield);
     }

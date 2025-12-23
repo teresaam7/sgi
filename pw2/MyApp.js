@@ -410,7 +410,7 @@ class MyApp  {
 
         const baseCam = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
         //baseCam.position.set(0, 1.5, 3);
-        baseCam.position.set(3, 1.5, 3);
+        baseCam.position.set(3, 1.5, 6);
         
         this.cameras['Free Fly'] = new MoveCamera(baseCam, this.renderer.domElement);
 

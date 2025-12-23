@@ -214,7 +214,7 @@ class BubbleSystem extends THREE.Object3D {
     constructor({
         emitters = [],
         defaultEmitterConfig = {},
-        lodDistanceThreshold = 20.0,
+        lodDistanceThreshold = 10.0,
         lodReducedRatio = 0.4
     } = {}) {
         super();

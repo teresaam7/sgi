@@ -326,7 +326,7 @@ class MyGuiInterface  {
 
         
         const bubbleLODData = {
-            lodDistance: 20.0,
+            lodDistance: 10.0,
             lodRatio: 0.4,
             status: 'OFF'
         };
@@ -426,14 +426,14 @@ class MyGuiInterface  {
 
         viewFolder.close();
         planeFolder.close();
-        //cameraFolder.close();
+        cameraFolder.close();
         videoFolder.close();
-        //dofFolder.close();
-        //periscopeFolder.close();
+        dofFolder.close();
+        periscopeFolder.close();
         lightsFolder.close();
-        //shieldFolder.close();
+        shieldFolder.close();
         flockingFolder.close();
-        bubblesFolder.close();
+        //bubblesFolder.close();
         bvhFolder.close();
     }
 }
