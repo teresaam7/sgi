@@ -140,8 +140,6 @@ class UnderwaterWorld extends THREE.Object3D {
 
         terrainPositions.forEach(pos => {
             const seg = new TerrainSegment({ width: pos.w, depth: pos.d, color: 0x355c45 });
-            // Compute mesh lowest vertex (terrain local Z) so we can place the segment
-            // such that its base contacts the ocean floor (no floating).
             let minVertexZ = 0;
             try {
                 const mesh = seg.children.find(c => c.isMesh) || seg.children[0];
@@ -158,12 +156,10 @@ class UnderwaterWorld extends THREE.Object3D {
                 minVertexZ = 0;
             }
 
-            // Sample ocean floor height
             const floorY = this.oceanFloor && typeof this.oceanFloor.getHeightAt === 'function'
                 ? this.oceanFloor.getHeightAt(pos.x, pos.z)
                 : 0;
 
-            // Position the segment so its lowest vertex touches the floor
             const segY = floorY - minVertexZ;
             seg.position.set(pos.x, segY, pos.z);
             seg.rotation.y = pos.rot;
@@ -196,49 +192,44 @@ class UnderwaterWorld extends THREE.Object3D {
         ];
 
         rockClusters.forEach(cluster => {
+            // Deterministic placement for rocks: distribute by angle and vary distance/size by index
             for (let i = 0; i < cluster.count; i++) {
-                const size = cluster.sizeRange[0] + Math.random() * (cluster.sizeRange[1] - cluster.sizeRange[0]);
+                // deterministic size in [min,max] based on index
+                const t = cluster.count > 1 ? (i / (cluster.count - 1)) : 0.5;
+                const size = cluster.sizeRange[0] + t * (cluster.sizeRange[1] - cluster.sizeRange[0]);
                 const rock = new Rock({ size, color: 0x8b7d6b });
                 const angle = (i / cluster.count) * Math.PI * 2;
-                const distance = Math.random() * cluster.spread;
+                // deterministic distance pattern for visual variety without randomness
+                const distance = (0.35 + 0.65 * ((i % 4) / 3)) * cluster.spread;
                 const x = cluster.center.x + Math.cos(angle) * distance;
                 const z = cluster.center.z + Math.sin(angle) * distance;
-                // Sample ocean floor height so rocks "sit" on the floor
                 const terrainHeight = this.oceanFloor && typeof this.oceanFloor.getHeightAt === 'function'
                     ? this.oceanFloor.getHeightAt(x, z)
                     : (Math.sin(x * 1.5) * Math.cos(z * 1.5) * 0.3 + Math.sin(x * 0.8) * 0.2);
                 rock.position.set(x, terrainHeight + size * 0.4, z);
-                rock.rotation.set((Math.random() - 0.5) * 0.3, Math.random() * Math.PI, (Math.random() - 0.5) * 0.3);
+                // deterministic rotation
+                rock.rotation.set(((i % 5) - 2) * 0.06, (i / cluster.count) * Math.PI * 2, ((i % 7) - 3) * 0.05);
                 this.rocksGroup.add(rock);
             }
         });
 
         const coralLayout = [
-            ...this.createCircularLayout(coralGardenZone.center, 4, 16, 0),
-            ...this.createCircularLayout(coralGardenZone.center, 3, 12, Math.PI / 16),
-            ...this.createCircularLayout(coralGardenZone.center, 2, 10, Math.PI / 8),
-            ...this.createCircularLayout(coralGardenZone.center, 1, 6, Math.PI / 4),
-            ...this.createCircularLayout({ x: -3, z: 3 }, 2.5, 10, 0),
-            ...this.createCircularLayout({ x: -3, z: 3 }, 1.5, 6, Math.PI / 10),
-            ...this.createCircularLayout({ x: 3, z: 3 }, 2.5, 10, Math.PI / 12),
-            ...this.createCircularLayout({ x: 3, z: 3 }, 1.5, 6, Math.PI / 6),
-            ...this.createCircularLayout({ x: -3, z: -3 }, 2, 8, Math.PI / 8),
-            ...this.createCircularLayout({ x: 3, z: -3 }, 2, 8, -Math.PI / 8),
-            ...this.createCircularLayout({ x: -8, z: 0 }, 2, 8, 0),
-            ...this.createCircularLayout({ x: 8, z: 0 }, 2, 8, Math.PI / 8),
-            ...this.createCircularLayout({ x: 0, z: -8 }, 2, 8, Math.PI / 4),
-            ...this.createCircularLayout({ x: 0, z: 8 }, 2, 8, -Math.PI / 4),
-            ...this.createCircularLayout({ x: -6, z: -6 }, 1.8, 8, 0),
-            ...this.createCircularLayout({ x: 6, z: -6 }, 1.8, 8, Math.PI / 10),
-            ...this.createCircularLayout({ x: -6, z: 6 }, 1.8, 8, Math.PI / 5),
-            ...this.createCircularLayout({ x: 6, z: 6 }, 1.8, 8, -Math.PI / 5),
-            ...this.createCircularLayout({ x: 0, z: 0 }, 4.5, 12, 0),
-            ...this.createCircularLayout({ x: 0, z: 0 }, 5.5, 14, Math.PI / 14),
+            ...this.createCircularLayout(coralGardenZone.center, 4, 10, 0),
+            ...this.createCircularLayout(coralGardenZone.center, 3, 8, Math.PI / 16),
+            ...this.createCircularLayout(coralGardenZone.center, 2, 6, Math.PI / 8),
+            ...this.createCircularLayout(coralGardenZone.center, 1, 4, Math.PI / 4),
+            ...this.createCircularLayout({ x: -3, z: 3 }, 2.0, 6, 0),
+            ...this.createCircularLayout({ x: 3, z: 3 }, 2.0, 6, Math.PI / 12),
+            ...this.createCircularLayout({ x: -3, z: -3 }, 1.5, 5, Math.PI / 8),
+            ...this.createCircularLayout({ x: 3, z: -3 }, 1.5, 5, -Math.PI / 8),
+            ...this.createCircularLayout({ x: -8, z: 0 }, 2, 6, 0),
+            ...this.createCircularLayout({ x: 8, z: 0 }, 2, 6, Math.PI / 8),
+            ...this.createCircularLayout({ x: 0, z: 0 }, 4.5, 8, 0),
+            ...this.createCircularLayout({ x: 0, z: 0 }, 5.5, 10, Math.PI / 14),
             { x: -2, z: 0 }, { x: 2, z: 0 }, { x: 0, z: -2 }, { x: 0, z: 2 },
-            { x: -4.5, z: 0 }, { x: 4.5, z: 0 }, { x: 0, z: -4.5 }, { x: 0, z: 4.5 },
-            { x: -7, z: -3 }, { x: 7, z: -3 }, { x: -7, z: 3 }, { x: 7, z: 3 },
-            { x: -3, z: -7 }, { x: 3, z: -7 }, { x: -3, z: 7 }, { x: 3, z: 7 }
+            { x: -4.5, z: 0 }, { x: 4.5, z: 0 }
         ];
+
 
         const coralSpeciesArray = Object.values(CoralSpecies);
         
@@ -255,10 +246,14 @@ class UnderwaterWorld extends THREE.Object3D {
             } else {
                 species = i % 3 === 0 ? CoralSpecies.BRAIN : i % 3 === 1 ? CoralSpecies.FAN_LOWER : CoralSpecies.FAN;
             }
-            
-            let iterations = 2 + Math.floor(Math.random() * 3);
-            if (species.name === 'Staghorn') iterations = 3 + Math.floor(Math.random() * 4);
-            else if (species.name === 'Brain') iterations = 2 + Math.floor(Math.random() * 3);
+
+            if (i % 8 === 0) {
+                species = CoralSpecies.RED_BUSHY;
+            }
+
+            let iterations = 1 + (i % 3); 
+            if (species === CoralSpecies.STAGHORN) iterations = 3 + (i % 2);
+            if (i % 10 === 0) iterations += 2;
             
             const detailedCoral = new Coral({species: species, iterations: iterations});
             lod.addLevel(detailedCoral, LODLevels.HIGH);
@@ -353,38 +348,23 @@ class UnderwaterWorld extends THREE.Object3D {
             }
         });
 
-        const bubbleSources = [
-            { x: 0, z: 0, rate: 2.5, count: 25 },
-            { x: coralGardenZone.center.x - 1, z: coralGardenZone.center.z + 1, rate: 1.8, count: 20 },
-            { x: coralGardenZone.center.x + 1, z: coralGardenZone.center.z - 1, rate: 1.5, count: 18 },
-            { x: rockyZone.center.x, z: rockyZone.center.z, rate: 2.0, count: 22 },
-            { x: deepZone.center.x, z: deepZone.center.z, rate: 1.2, count: 15 }
-        ];
-
-        bubbleSources.forEach(source => {
-            // Ensure emitter is inside the semi-sphere: clamp radial distance to sphereRadius*0.95
-            let ex = source.x;
-            let ez = source.z;
-            const dist = Math.sqrt(ex * ex + ez * ez);
-            const maxRad = (this.sphereRadius || this.plane_size / 2) * 0.95;
-            if (dist > maxRad && dist > 0) {
-                const factor = maxRad / dist;
-                ex *= factor;
-                ez *= factor;
-            }
-            const terrainHeight = this.oceanFloor && typeof this.oceanFloor.getHeightAt === 'function'
-                ? this.oceanFloor.getHeightAt(ex, ez)
-                : (Math.sin(ex * 1.5) * Math.cos(ez * 1.5) * 0.3 + Math.sin(ex * 0.8) * 0.2);
-
+        const numSources = 3 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < numSources; i++) {
+            const x = (Math.random() - 0.5) * spread * 0.6;
+            const z = (Math.random() - 0.5) * spread * 0.6;
+            
+            const terrainHeight = Math.sin(x * 1.5) * Math.cos(z * 1.5) * 0.3 + Math.sin(x * 0.8) * 0.2;
+            
             this.bubbleSystem.addEmitter({
-                position: new THREE.Vector3(ex, terrainHeight + 0.1, ez),
-                emissionRate: source.rate,
-                bubbleCount: source.count,
-                spreadRadius: 0.25
+                position: new THREE.Vector3(x, terrainHeight + 0.1, z),
+                emissionRate: 1.5 + Math.random() * 2.0, 
+                bubbleCount: 15 + Math.floor(Math.random() * 10),
+                spreadRadius: 0.2 + Math.random() * 0.3
             });
-        });
+        }
 
         this.bubblesGroup.add(this.bubbleSystem);
+
 
         this.marineSnow = new MarineSnow({
             particleCount: 100,

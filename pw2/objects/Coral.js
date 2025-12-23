@@ -99,6 +99,32 @@ export const CoralSpecies = {
         texturePath: 'textures/corals/coral.jpg',
         textureRepeat: { x: 1, y: 1 },
         tags: ['brain', 'hemisphere']
+    },
+
+    RED_BUSHY: {
+        name: 'Red_Bushy',
+        rules: {
+            'X': [
+                { prob: 0.40, rule: 'F[&+X][&-X][^+X][^-X]' },  
+                { prob: 0.30, rule: 'FF[+X][-X][&X][^X]' },    
+                { prob: 0.20, rule: 'F[++X][--X][&&X][^^X]' }, 
+                { prob: 0.10, rule: 'FFF[+X][-X]' }             
+            ],
+            'F': [
+                { prob: 0.60, rule: 'FF' },                    
+                { prob: 0.30, rule: 'FFF' },                    
+                { prob: 0.10, rule: 'F[+F][-F]' }              
+            ]
+        },
+        axiom: '[X][+X][++X][+++X][-X][--X][---X][&X][&&X][^X][^^X]',  
+        baseAngle: 28,              
+        variableAngle: 10,          
+        branchLength: 0.22,         
+        lengthFactor: 0.75,         
+        color: 0xFF0000,            
+        texturePath: 'textures/corals/coral.jpg',
+        textureRepeat: { x: 1, y: 1 },
+        tags: ['red', 'bushy', 'robust']
     }
 };
 
