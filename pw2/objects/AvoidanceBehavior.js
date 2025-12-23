@@ -66,7 +66,7 @@ class AvoidanceBehavior {
             rotationSlerp = 0.2,
             burstDecay = 0.85,
             bvhManager = null, 
-            environmentAvoidanceDistance = 1.5  
+            environmentAvoidanceDistance = 1
         } = config;
         
         const data = entity.userData.avoidanceData;
@@ -78,7 +78,7 @@ class AvoidanceBehavior {
             ? bvhManager.checkEnvironmentCollision(entity, environmentAvoidanceDistance)
             : null;
         
-        const shouldPanic = dangerInfo || environmentCollision;
+        const shouldPanic = dangerInfo;
         
         if (shouldPanic) {
             if (!data.isPanicking) {
@@ -105,7 +105,7 @@ class AvoidanceBehavior {
                 totalAvoidance.add(dangerAvoidance);
             }
             
-            // NEW: Add environment avoidance
+            // Add environment avoidance
             if (environmentCollision) {
                 const envUrgency = environmentCollision.urgency || 1.0;
                 const envAvoidance = environmentCollision.avoidDirection
@@ -184,8 +184,6 @@ class AvoidanceBehavior {
             }
             
         } else if (data.isReturningToPath) {
-            // FIXED: Two-phase return - rotate first, then move
-            
             if (data.returnPhase === 'rotating') {
                 // Phase 1: Rotate to face target
                 data.rotationProgress += deltaTime * 3.0;

@@ -199,39 +199,8 @@ class MyContents  {
         }
 
         if (this.world.bubblesGroup) {
-            const bubbleStrategy = {
-                highlight: (entity) => {
-                    if (entity.material) {
-                        if (!entity.userData) {
-                            entity.userData = {};
-                        }
-                        if (!entity.userData.originalOpacity) {
-                            entity.userData.originalOpacity = entity.material.opacity;
-                        }
-                        entity.material.opacity = Math.min(1.0, entity.userData.originalOpacity * 2);
-                        if (!entity.material.emissive) {
-                            entity.material.emissive = new THREE.Color(0x000000);
-                        }
-                        entity.material.emissive.set(0x00ffff);
-                    }
-                },
-                unhighlight: (entity) => {
-                    if (entity.material && entity.userData && entity.userData.originalOpacity !== undefined) {
-                        entity.material.opacity = entity.userData.originalOpacity;
-                        if (entity.material.emissive) {
-                            entity.material.emissive.set(0x000000);
-                        }
-                        delete entity.userData.originalOpacity;
-                    }
-                }
-            };
-            
-            this.world.bubblesGroup.traverse((child) => {
-                if (child.isMesh) {
-                    this.pickingManager.registerPickable(child, 'bubble', bubbleStrategy);
-                }
-            });
-            console.log(`Registered ${this.world.bubblesGroup.children.length} bubbles as pickable`);
+            this.pickingManager.registerGroup(this.world.bubblesGroup, 'bubble', 'mesh');
+            console.log(`Registered bubble group as pickable`);
         }
 
         console.log('All pickable entities registered:', this.pickingManager.getStats());

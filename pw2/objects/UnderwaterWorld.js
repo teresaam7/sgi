@@ -585,7 +585,16 @@ class UnderwaterWorld extends THREE.Object3D {
         if (camera) {
             this.lodManager.updateAll(camera);
         }
-        
+
+        if (this.bvhManager && submarine) {
+            this.bvhManager.unregisterStaticCollider('submarine');
+            
+            this.bvhManager.registerStaticCollider('submarine', submarine, {
+                avoidanceDistance: 0.01,
+                inverted: false
+            });
+        }
+            
         // Update fish schools
         if (this.bvhManager && this.fishSchools) {  // Register/update boids on BHV
             this.fishSchools.forEach(school => {
@@ -615,9 +624,15 @@ class UnderwaterWorld extends THREE.Object3D {
                         schoolDangers.push(axolotlLOD);
                     }
                 });
+
+                school.updateEnvironmentObstacle('submarine', {
+                    mesh: submarine,
+                    avoidanceDistance: 0.01,
+                    useBox: true
+                });
                 
                 if (school && school.update) {
-                    school.update(deltaTime, camera, schoolDangers);
+                    school.update(deltaTime, camera, this.bvhManager, schoolDangers);
                 }
             });
         }
@@ -649,7 +664,7 @@ class UnderwaterWorld extends THREE.Object3D {
                     returnSpeed: 2.5,
                     burstDecay: 0.90,
                     bvhManager: this.bvhManager,
-                    environmentAvoidanceDistance: 1.5
+                    environmentAvoidanceDistance: 1
                 });
             } else if (fish && fish.animate) {
                 fish.animate(deltaTime);
@@ -667,7 +682,7 @@ class UnderwaterWorld extends THREE.Object3D {
 
         // Update bubble system
         if (this.bubbleSystem) {
-            this.bubbleSystem.update(deltaTime, time, camera);
+            this.bubbleSystem.update(deltaTime, time, camera, submarine, this.bvhManager);
         }
 
         if (this.marineSnow) {
@@ -714,8 +729,8 @@ class UnderwaterWorld extends THREE.Object3D {
                     slowdownSpeed: 3.0,
                     returnSpeed: 2.5,
                     burstDecay: 0.90,
-                    bvhManager: this.bvhManager, 
-                    environmentAvoidanceDistance: 1.5  
+                    bvhManager: this.bvhManager,
+                    environmentAvoidanceDistance: 1
                 });
             } else if (axolotl && axolotl.animate) {
                 axolotl.animate(deltaTime);

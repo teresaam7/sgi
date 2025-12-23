@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
 
 class EnvironmentAvoidance {
     constructor() {
@@ -20,6 +21,28 @@ class EnvironmentAvoidance {
         }
         
         if (!mesh && (!config.center || !config.radius)) return;
+
+        if (mesh && !mesh.geometry) {
+            const geometries = [];
+            mesh.traverse((child) => {
+                if (child.isMesh && child.geometry) {
+                    const clonedGeo = child.geometry.clone();
+                    clonedGeo.applyMatrix4(child.matrixWorld);
+                    geometries.push(clonedGeo);
+                }
+            });
+            
+            if (geometries.length > 0) {
+                const mergedGeometry = BufferGeometryUtils.mergeGeometries(geometries, false);
+                
+                // Create temporary collider mesh
+                const tempMesh = new THREE.Mesh(mergedGeometry, new THREE.MeshBasicMaterial({ visible: false }));
+                tempMesh.matrixWorld.copy(mesh.matrixWorld);
+                mesh = tempMesh;
+                
+                geometries.forEach(geo => geo.dispose());
+            }
+        }
 
         // Bounding volumes
         let boundingBox = null;
