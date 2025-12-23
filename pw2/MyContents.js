@@ -31,7 +31,8 @@ class MyContents  {
         
         // BVH Manager
         this.bvhManager = new BVHManager(this.app.scene);
-        this.bvhEnabled = false;
+        //this.bvhEnabled = false;
+        this.bvhEnabled = true;
         this.bvhVisualize = false;
         this.bvhVisualizeStructure = false;
         this.bvhDepth = 10;
@@ -101,7 +102,7 @@ class MyContents  {
             this.registerSubmarineInBVH();        
         }
 
-        this.createDemoArea();
+        //this.createDemoArea();
 
         this.initPickingManager();
 

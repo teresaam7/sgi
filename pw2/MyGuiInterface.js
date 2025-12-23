@@ -42,7 +42,9 @@ class MyGuiInterface  {
 
         const cameraFolder = this.datgui.addFolder('Camera')
         cameraFolder.add(this.app, 'activeCameraName', [ 'Free Fly', 'Mouse Control', 'Submarine View', 'Fixed Aquarium View', 
-            'Left Aquarium View', 'Right Aquarium View', 'Front Aquarium View', 'Back Aquarium View', 'Demo View'] ).name("Active camera");
+            'Left Aquarium View', 'Right Aquarium View', 'Front Aquarium View', 'Back Aquarium View',
+             //'Demo View'
+            ] ).name("Active camera");
         cameraFolder.open();
 
         const dofFolder = this.datgui.addFolder('Depth of Field');
@@ -380,8 +382,9 @@ class MyGuiInterface  {
             this.contents.toggleBVHVisualization(value)
         })
 
+        /*
         bvhFolder.add(this.contents, 'bvhVisualizeStructure').name('Show Submarine BVH Structure').onChange((value) => {
-            this.contents.toggleBVHStructureVisualization(value)
+           this.contents.toggleBVHStructureVisualization(value)
         })
 
         bvhFolder.add(this.contents, 'bvhDepth', 1, 20, 1).name('Submarine BVH Depth').onChange((value) => {
@@ -391,6 +394,7 @@ class MyGuiInterface  {
         bvhFolder.add(this.contents, 'bvhMaxBoxes', 500, 20000, 500).name('Max Boxes (Submarine)').onChange((value) => {
             this.contents.setBVHMaxBoxes(value)
         })
+            */
         
         bvhFolder.open()
 
@@ -422,15 +426,15 @@ class MyGuiInterface  {
 
         viewFolder.close();
         planeFolder.close();
-        //cameraFolder.close();
+        cameraFolder.close();
         videoFolder.close();
         dofFolder.close();
         periscopeFolder.close();
         lightsFolder.close();
         shieldFolder.close();
-        //flockingFolder.close();
+        flockingFolder.close();
         bubblesFolder.close();
-        bvhFolder.close();
+       // bvhFolder.close();
     }
 }
 
