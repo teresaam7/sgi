@@ -57,7 +57,7 @@ class AvoidanceBehavior {
     
     static updateAvoidance(entity, dangerousEntities, deltaTime, config = {}) {
         const {
-            dangerRadius = 2.0,
+            dangerRadius = 0,
             waitBeforeReturn = 1.0,
             panicSpeed = 8.0,
             slowdownSpeed = 4.0,

@@ -637,23 +637,26 @@ class UnderwaterWorld extends THREE.Object3D {
                 }
                 
                 this.axolotlGroup.children.forEach(axolotlLOD => {
-                    dangers.push(axolotlLOD);
+                    if (lod.position.distanceTo(axolotlLOD.position) < 1) {
+                        dangers.push(axolotlLOD);
+                    }
                 });
                 
                 AvoidanceBehavior.updateAvoidance(lod, dangers, deltaTime, {
-                    dangerRadius: 2.0,  
+                    dangerRadius: 7.0,  
                     waitBeforeReturn: 0.8,
                     panicSpeed: 8.0,    
                     slowdownSpeed: 3.0,
                     returnSpeed: 2.5,
                     burstDecay: 0.90,
                     bvhManager: this.bvhManager,
-                    environmentAvoidanceDistance: 1
+                    environmentAvoidanceDistance: 1.5
                 });
             } else if (fish && fish.animate) {
                 fish.animate(deltaTime);
             }
         });
+
         
         // Update seaweed
         this.seaweedGroup.children.forEach(lod => {
