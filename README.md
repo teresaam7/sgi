@@ -27,5 +27,20 @@
 
 -----
 
-### [PW2 - ...](pw2)
-- (items briefly describing main strong points)
+### [PW2 - Underwater ecosystem](pw2)
+An interactive 3D underwater scene featuring a submarine exploration experience. The scene presents a rich marine environment with ocean floor, diverse marine life including fish, fish schools, axolotls, jellyfishes, corals, rocks, and seaweed. Players can control a detailed submarine equipped with spotlights, animated warning lights and a periscope HUD, while observing the vibrant ecosystem and interacting with objects in the environment.
+
+### Main Elements
+- Interactive submarine with user controls  
+- Multiple camera systems (free-fly, fixed, submarine periscope HUD)  
+- Underwater environment with dynamic video-textured background
+- Multiple fish species with flocking and avoidance behaviors  
+- Procedurally generated corals using stochastic L-Systems  
+- Environmental obstacles with collision avoidance  
+- Multi-level LOD system for complex objects  
+- Advanced lighting, shaders, and particle systems  
+- Interactive GUI for control scene and performance options  
+
+![Final 1](pw2/screenshots/image1.png)
+![Final 2](pw2/screenshots/image4.png)
+![Final 3](pw2/screenshots/image3.png)
