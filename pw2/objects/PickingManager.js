@@ -296,14 +296,46 @@ class PickingManager {
 
     createSelectionMarker(position) {
         this.removeSelectionMarker();
-        const geometry = new THREE.SphereGeometry(0.2, 8, 8);
-        const material = new THREE.MeshBasicMaterial({
-            color: 0xffff00,
+
+        this.selectionMarker = new THREE.Group();
+
+        const innerGeo = new THREE.SphereGeometry(0.2, 16, 16);
+        const innerMat = new THREE.MeshStandardMaterial({
+            color: 0xffff66,
+            emissive: 0xffff33,
+            emissiveIntensity: 1.6,
+            metalness: 0.1,
+            roughness: 0.3,
+            transparent: true,
+            opacity: 1
+        });
+        const innerMesh = new THREE.Mesh(innerGeo, innerMat);
+
+        const glowGeo = new THREE.SphereGeometry(0.28, 16, 16);
+        const glowMat = new THREE.MeshBasicMaterial({
+            color: 0xffff66,
+            transparent: true,
+            opacity: 0.25,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+        const glowMesh = new THREE.Mesh(glowGeo, glowMat);
+        glowMesh.renderOrder = 999; 
+
+        const wireGeo = new THREE.SphereGeometry(0.205, 8, 8);
+        const wireMat = new THREE.MeshBasicMaterial({
+            color: 0xffff88,
             transparent: true,
             opacity: 0.6,
-            wireframe: true
+            wireframe: true,
+            depthTest: true
         });
-        this.selectionMarker = new THREE.Mesh(geometry, material);
+        const wireMesh = new THREE.Mesh(wireGeo, wireMat);
+
+        this.selectionMarker.add(glowMesh);
+        this.selectionMarker.add(innerMesh);
+        this.selectionMarker.add(wireMesh);
+
         this.selectionMarker.position.copy(position);
         this.scene.add(this.selectionMarker);
     }
@@ -311,8 +343,20 @@ class PickingManager {
     removeSelectionMarker() {
         if (this.selectionMarker) {
             this.scene.remove(this.selectionMarker);
-            if (this.selectionMarker.geometry) this.selectionMarker.geometry.dispose();
-            if (this.selectionMarker.material) this.selectionMarker.material.dispose();
+            // If selectionMarker is a Group, dispose each child's geometry/material
+            this.selectionMarker.traverse(child => {
+                if (child.geometry) {
+                    try { child.geometry.dispose(); } catch (e) {}
+                }
+                if (child.material) {
+                    // material can be an array
+                    if (Array.isArray(child.material)) {
+                        child.material.forEach(m => { try { m.dispose(); } catch (e) {} });
+                    } else {
+                        try { child.material.dispose(); } catch (e) {}
+                    }
+                }
+            });
             this.selectionMarker = null;
         }
     }

@@ -209,6 +209,48 @@ class UnderwaterWorld extends THREE.Object3D {
             }
         });
 
+
+        const avoidRocks = (origPos, index = 0, maxAttempts = 6) => {
+            const margin = 0.12; 
+            const pos = { x: origPos.x, z: origPos.z };
+            let attempts = 0;
+            let moved = false;
+
+            do {
+                moved = false;
+                for (let r = 0; r < this.rocksGroup.children.length; r++) {
+                    const rockObj = this.rocksGroup.children[r];
+                    if (!rockObj) continue;
+                    const rx = rockObj.position.x;
+                    const rz = rockObj.position.z;
+                    const rSize = (typeof rockObj.size === 'number') ? rockObj.size : (rockObj.getHeight ? rockObj.getHeight() : 0.5);
+                    const dx = pos.x - rx;
+                    const dz = pos.z - rz;
+                    const dist = Math.sqrt(dx * dx + dz * dz);
+                    const minDist = rSize + margin;
+
+                    if (dist < minDist && dist > 1e-6) {
+                        const baseAngle = Math.atan2(dz, dx);
+                        const angleOffset = (index % 6) * (Math.PI / 6); 
+                        const angle = baseAngle + angleOffset;
+                        const push = (minDist - dist) + 0.05;
+                        const newDist = dist + push;
+                        pos.x = rx + Math.cos(angle) * newDist;
+                        pos.z = rz + Math.sin(angle) * newDist;
+                        moved = true;
+                    } else if (dist <= 1e-6) {
+                        const angle = (index % 8) * (Math.PI / 4);
+                        pos.x = rx + Math.cos(angle) * (minDist + 0.05);
+                        pos.z = rz + Math.sin(angle) * (minDist + 0.05);
+                        moved = true;
+                    }
+                }
+                attempts++;
+            } while (moved && attempts < maxAttempts);
+
+            return pos;
+        };
+
         const coralLayout = [
             ...this.createCircularLayout(coralGardenZone.center, 4, 10, 0),
             ...this.createCircularLayout(coralGardenZone.center, 3, 8, Math.PI / 16),
@@ -242,10 +284,12 @@ class UnderwaterWorld extends THREE.Object3D {
                 pos.z = submarineExclusion.z + Math.sin(angle) * (submarineExclusion.radius + offset);
             }
 
+            const finalPos = avoidRocks(pos, i);
+
             const lod = new THREE.LOD();
             let species;
-            const distToCoralGarden = Math.sqrt(Math.pow(pos.x - coralGardenZone.center.x, 2) + Math.pow(pos.z - coralGardenZone.center.z, 2));
-            const distToCenter = Math.sqrt(pos.x * pos.x + pos.z * pos.z);
+            const distToCoralGarden = Math.sqrt(Math.pow(finalPos.x - coralGardenZone.center.x, 2) + Math.pow(finalPos.z - coralGardenZone.center.z, 2));
+            const distToCenter = Math.sqrt(finalPos.x * finalPos.x + finalPos.z * finalPos.z);
             
             if (distToCoralGarden < 3) {
                 species = i % 4 === 0 ? CoralSpecies.STAGHORN : i % 4 === 1 ? CoralSpecies.FAN : i % 4 === 2 ? CoralSpecies.FAN_LOWER : CoralSpecies.STAGHORN;
@@ -271,9 +315,9 @@ class UnderwaterWorld extends THREE.Object3D {
             const simpleCoral = Coral.createSimpleLOD(mediumCoral.actualHeight, species.color);
             lod.addLevel(simpleCoral, LODLevels.LOW);
             const coralY = this.oceanFloor && typeof this.oceanFloor.getHeightAt === 'function'
-                ? this.oceanFloor.getHeightAt(pos.x, pos.z)
+                ? this.oceanFloor.getHeightAt(finalPos.x, finalPos.z)
                 : 0;
-            lod.position.set(pos.x, coralY, pos.z);
+            lod.position.set(finalPos.x, coralY, finalPos.z);
             lod.rotation.y = (i * 0.618) * Math.PI * 2;
             this.coralsGroup.add(lod);
             this.lodManager.register(lod);
