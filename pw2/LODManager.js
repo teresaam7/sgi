@@ -1,4 +1,3 @@
-
 export const LODLevels = {
     HIGH: 0,      // Full detail
     MEDIUM: 6,    // Intermediate 
@@ -27,6 +26,18 @@ class LODManager {
     updateAll(camera) {
         for (const lod of this.lods) {
             lod.update(camera);
+            
+            const currentLevel = lod.getCurrentLevel();
+            if (currentLevel !== undefined && lod.levels[currentLevel]) {
+                const levelDistance = lod.levels[currentLevel].distance;
+                
+                if (levelDistance === LODLevels.LOW) {
+                    const lodObject = lod.levels[currentLevel].object;
+                    if (lodObject) {
+                        lodObject.quaternion.copy(camera.quaternion);
+                    }
+                }
+            }
         }
     }
 

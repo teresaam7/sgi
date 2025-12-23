@@ -53,7 +53,7 @@ class Rock extends THREE.Object3D {
     const geometry = new THREE.CircleGeometry(size, 16);
     const material = new THREE.MeshBasicMaterial({
         map: rockTexture,
-        color: color,
+        color: 0x2a2a2a,
         side: THREE.DoubleSide
     });
     
