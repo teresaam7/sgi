@@ -79,8 +79,8 @@ class MyApp  {
         this.renderer.setSize( window.innerWidth, window.innerHeight );
 
         this.initCameras();
-        //this.setActiveCamera('Free Fly');
-        this.setActiveCamera('Demo View');
+        this.setActiveCamera('Free Fly');
+        //this.setActiveCamera('Demo View');
         
         this.loadSpritesheet(() => {
             console.log('Spritesheet loaded!');
