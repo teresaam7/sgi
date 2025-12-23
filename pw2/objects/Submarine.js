@@ -521,6 +521,7 @@ class Submarine extends THREE.Object3D {
         this.buildWarningLight();
 
         this.position.set(0.8, 0.98, -0.6);
+        this.userData.dangerType = 'submarine';
     }
 
     buildWarningLight() {

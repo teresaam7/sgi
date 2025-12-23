@@ -422,7 +422,7 @@ class FishSchool extends THREE.Group {
             neighborDistance: 3.0,
             maxSpeed: 0.15,
             maxForce: 0.01,
-            dangerRadius: 7.0
+            dangerRadius: 6.0
         };
         
         for (let i = 0; i < fishCount; i++) {

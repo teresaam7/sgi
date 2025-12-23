@@ -211,7 +211,7 @@ class MyGuiInterface  {
             neighborDistance: 3.0,
             maxSpeed: 0.05,
             maxForce: 0.005,
-            dangerRadius: 5.0
+            dangerRadius: 2.0
         };
         
         flockingFolder.add(flockingData, 'separationWeight', 0, 5).name('Separation').onChange((value) => {

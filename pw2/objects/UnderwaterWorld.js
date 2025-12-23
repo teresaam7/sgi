@@ -566,6 +566,8 @@ class UnderwaterWorld extends THREE.Object3D {
                 lod.quaternion.set(pathInfo.rotationValues[0], pathInfo.rotationValues[1], pathInfo.rotationValues[2], pathInfo.rotationValues[3]);
             }
 
+            lod.userData.dangerType = 'axolotl';
+
             AvoidanceBehavior.initializeAvoidanceData(lod, mixer, action);
             this.axolotlMixers.push(mixer);
             this.axolotlGroup.add(lod);
@@ -614,22 +616,8 @@ class UnderwaterWorld extends THREE.Object3D {
             const dangers = this.dangerousEntities || [];
             
             this.fishSchools.forEach(school => {
-                const schoolDangers = [...dangers];
-                
-                this.axolotlGroup.children.forEach(axolotlLOD => {
-                    const isCloseToAnyBoid = school.boids.some(boid => 
-                        boid.position.distanceTo(axolotlLOD.position) < 1
-                    );
-                    if (isCloseToAnyBoid) {
-                        schoolDangers.push(axolotlLOD);
-                    }
-                });
-
-                school.updateEnvironmentObstacle('submarine', {
-                    mesh: submarine,
-                    avoidanceDistance: 0.01,
-                    useBox: true
-                });
+                // Add ALL axolotls as dangers for this school
+                const schoolDangers = [...dangers, ...this.axolotlGroup.children];
                 
                 if (school && school.update) {
                     school.update(deltaTime, camera, this.bvhManager, schoolDangers);
@@ -664,12 +652,13 @@ class UnderwaterWorld extends THREE.Object3D {
                     returnSpeed: 2.5,
                     burstDecay: 0.90,
                     bvhManager: this.bvhManager,
-                    environmentAvoidanceDistance: 1
+                    environmentAvoidanceDistance: 1.5
                 });
             } else if (fish && fish.animate) {
                 fish.animate(deltaTime);
             }
         });
+
         
         // Update seaweed
         this.seaweedGroup.children.forEach(lod => {
@@ -710,7 +699,7 @@ class UnderwaterWorld extends THREE.Object3D {
             // Clamp Y position to prevent going through floor
             const terrainHeight = Math.sin(lod.position.x * 1.5) * Math.cos(lod.position.z * 1.5) * 0.3 
                                 + Math.sin(lod.position.x * 0.8) * 0.2;
-            const minY = terrainHeight + 0.2; // Small offset above terrain
+            const minY = terrainHeight + 0.5; // Small offset above terrain
             if (lod.position.y < minY) {
                 lod.position.y = minY;
             }
