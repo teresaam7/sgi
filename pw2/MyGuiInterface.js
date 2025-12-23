@@ -433,7 +433,7 @@ class MyGuiInterface  {
         lightsFolder.close();
         shieldFolder.close();
         flockingFolder.close();
-        //bubblesFolder.close();
+        bubblesFolder.close();
         bvhFolder.close();
     }
 }

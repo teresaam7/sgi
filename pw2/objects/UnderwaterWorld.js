@@ -497,6 +497,14 @@ class UnderwaterWorld extends THREE.Object3D {
                 if (school && school.update) {
                     school.update(deltaTime, camera, this.bvhManager, schoolDangers);
                 }
+
+                if (this.collisionsEnabled && submarine && this.environmentAvoidance) {
+                    school.updateEnvironmentObstacle('submarine', {
+                        mesh: submarine,
+                        avoidanceDistance: 0.01,
+                        useBox: true
+                    });
+                }
             });
 
             if (this.bvhManager && this.bvhManager.bvhEnabled) {
@@ -508,14 +516,6 @@ class UnderwaterWorld extends THREE.Object3D {
                             this.bvhManager.updateBounds(boid.lod);
                         }
                     });
-
-                    if (this.collisionsEnabled && submarine && this.environmentAvoidance) {
-                        school.updateEnvironmentObstacle('submarine', {
-                            mesh: submarine,
-                            avoidanceDistance: 0.01,
-                            useBox: true
-                        });
-                    }
                 });
             }
         }
