@@ -69,7 +69,8 @@ class Submarine extends THREE.Object3D {
         this.materials = {
             body: new THREE.MeshStandardMaterial({color: 0XFDD017, metalness: 0.2, roughness: 0.4, map: this.textures.metal}),
             glass: new THREE.MeshStandardMaterial({color: 0x1e90ff, transparent: true, opacity: 0.35, metalness: 0.05,
-                                                        roughness: 0.12, envMapIntensity: 1.3, side: THREE.DoubleSide}),
+                                                        roughness: 0.12, envMapIntensity: 1.3, side: THREE.DoubleSide,
+                                                        depthWrite: false}),
 
             // Window
             ring: new THREE.MeshStandardMaterial({color: 0xD3D3D3, metalness: 0.7, roughness: 0.3, map: this.textures.metalAged}),
@@ -285,6 +286,8 @@ class Submarine extends THREE.Object3D {
         frontWindow.position.x = 3;
         frontWindow.scale.set(1, 1.25, 1);
         frontWindow.rotation.z = -Math.PI / 2;
+        frontWindow.renderOrder = 999;
+        windowGroup.renderOrder = 999;
         windowGroup.add(frontWindow);
 
 
@@ -398,9 +401,9 @@ class Submarine extends THREE.Object3D {
         border.rotation.x = Math.PI / 2;
         windowGroup.add(border);
 
-        // Store glass and video references
         const glassGeometry = new THREE.CircleGeometry(1.5, 32);
         const glass = new THREE.Mesh(glassGeometry, this.materials.glass);
+        glass.renderOrder = 999;
         
         if (video) {
             const videoCircle = new WindowVideoCircle({
@@ -417,6 +420,8 @@ class Submarine extends THREE.Object3D {
             
             // Store both video and glass reference together
             this.windowVideoCircles.push({ video: videoCircle, glass: glass, group: windowGroup });
+            // Ensure video circle also renders after scene geometry
+            videoCircle.renderOrder = 999;
             windowGroup.add(videoCircle);
         } else {
             windowGroup.add(glass);
@@ -480,6 +485,7 @@ class Submarine extends THREE.Object3D {
         windowGroup.add(mergedScrews);
         screwGeometries.forEach(geo => geo.dispose());
 
+        windowGroup.renderOrder = 999;
         windowGroup.position.set(x, y, z);
         windowGroup.scale.set(scale, scale, scale);
         return windowGroup;
