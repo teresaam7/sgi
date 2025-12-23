@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+
 export const JellyfishSpecies = {
     BOX_JELLY: {
         name: 'Box Jellyfish',
         bellRadius: 0.25,
         bellHeight: 0.3,
-        tentacleCount: 7,
-        tentacleLength: 1.2,
+        tentacleCount: 5,
+        tentacleLength: 1,
         color: 0x00eaff,
         glowColor: 0x00bfff, 
         glowIntensity: 2.5,
@@ -15,7 +16,7 @@ export const JellyfishSpecies = {
         name: 'Purple Jellyfish',
         bellRadius: 0.28,
         bellHeight: 0.22,
-        tentacleCount: 10,
+        tentacleCount: 6,
         tentacleLength: 1.0,
         color: 0xc800ff,
         glowColor: 0xe040ff, 
@@ -55,30 +56,29 @@ class Jellyfish extends THREE.Object3D {
         this.tentacleLength = tentacleLength;
         this.animationTime = 0;
         this.glowIntensity = glowIntensity;
+        this.floatOffset = Math.random() * Math.PI * 2;
 
         const bellMaterial = new THREE.MeshPhongMaterial({
             color: color,
             transparent: true,
             opacity: 0.6,
+            emissive: glowColor,
+            emissiveIntensity: 0.3,
+            shininess: 100,
             side: THREE.DoubleSide
         });
-
-        this._loadShaders(color, glowColor, bellMaterial);
-
-        this.bellMaterial = bellMaterial;
 
         const tentacleMaterial = new THREE.MeshPhongMaterial({
             color: color,
             transparent: true,
             opacity: 0.7,
-            shininess: 50,
-            side: THREE.DoubleSide,
+            emissive: glowColor,
+            emissiveIntensity: 0.2,
+            side: THREE.DoubleSide
         });
 
         this.createBell(bellRadius, bellHeight, bellMaterial);
-
         this.tentacles = [];
-        this.tentacleBones = [];
         
         for (let i = 0; i < tentacleCount; i++) {
             const angle = (i / tentacleCount) * Math.PI * 2;
@@ -86,28 +86,16 @@ class Jellyfish extends THREE.Object3D {
             const x = Math.cos(angle) * radiusOffset;
             const z = Math.sin(angle) * radiusOffset;
             
-            const tentacle = this.createSkinnedTentacle(
+            const tentacle = this.createSimpleTentacle(
                 tentacleLength,
                 tentacleMaterial,
                 x,
-                z
+                z,
+                i
             );
             
             this.tentacles.push(tentacle);
-            if (this.bell) {
-                this.bell.add(tentacle.mesh);
-            } else {
-                this.add(tentacle.mesh);
-            }
-
-            try {
-                if (tentacle.mesh.bind && tentacle.skeleton) {
-                    tentacle.mesh.bind(tentacle.skeleton);
-                    if (tentacle.mesh.normalizeSkinWeights) tentacle.mesh.normalizeSkinWeights();
-                }
-            } catch (e) {
-                console.warn('Jellyfish: failed to bind tentacle skeleton', e);
-            }
+            this.bell.add(tentacle);
         }
 
         const pointLight = new THREE.PointLight(glowColor, glowIntensity, 3);
@@ -142,176 +130,46 @@ class Jellyfish extends THREE.Object3D {
         this.bell = bell;
     }
 
-    createSkinnedTentacle(length, material, offsetX, offsetZ) {
-        const segments = 8;
-        const sides = 6;
-        const geometry = new THREE.BufferGeometry();
+    createSimpleTentacle(length, material, offsetX, offsetZ, index) {
+        const segments = 4;
+        const geometry = new THREE.CylinderGeometry(0.02, 0.01, length, 4, segments);
         
-        const vertices = [];
-        const indices = [];
-        const uvs = [];
+        const positions = geometry.attributes.position;
+        const bendX = (Math.random() - 0.5) * 0.4;
+        const bendZ = (Math.random() - 0.5) * 0.4;
         
-        const lengthVariation = 0.7 + Math.random() * 0.6; 
-        const actualLength = length * lengthVariation;
-        const baseThickness = 0.015 + Math.random() * 0.015; 
-        
-        const curvatureX = (Math.random() - 0.5) * 0.3;
-        const curvatureZ = (Math.random() - 0.5) * 0.3;
-        
-        for (let i = 0; i <= segments; i++) {
-            const t = i / segments;
-            const y = -i * (actualLength / segments);
+        for (let i = 0; i < positions.count; i++) {
+            const y = positions.getY(i);
+            const t = (y + length / 2) / length; 
             
-            const curve = Math.sin(t * Math.PI) * 0.5;
-            const xCurve = curvatureX * curve;
-            const zCurve = curvatureZ * curve;
+            const bendFactor = Math.pow(t, 2);
             
-            const thicknessFactor = Math.pow(1 - t, 1.5);
-            const currentThickness = baseThickness * thicknessFactor;
-            
-            for (let j = 0; j < sides; j++) {
-                const angle = (j / sides) * Math.PI * 2;
-                const x = Math.cos(angle) * currentThickness + xCurve;
-                const z = Math.sin(angle) * currentThickness + zCurve;
-                
-                vertices.push(x, y, z);
-                uvs.push(j / sides, t);
-            }
+            positions.setX(i, positions.getX(i) + bendX * bendFactor);
+            positions.setZ(i, positions.getZ(i) + bendZ * bendFactor);
         }
-
-        for (let i = 0; i < segments; i++) {
-            const base = i * sides;
-            const next = (i + 1) * sides;
-            
-            for (let j = 0; j < sides; j++) {
-                const j1 = (j + 1) % sides;
-                indices.push(base + j, next + j, next + j1);
-                indices.push(base + j, next + j1, base + j1);
-            }
-        }
-
-        const verticesArray = new Float32Array(vertices);
-        const uvsArray = new Float32Array(uvs);
-        
-        geometry.setAttribute('position', new THREE.BufferAttribute(verticesArray, 3));
-        geometry.setAttribute('uv', new THREE.BufferAttribute(uvsArray, 2));
-        geometry.setIndex(indices);
+        positions.needsUpdate = true;
         geometry.computeVertexNormals();
 
-        const bones = [];
-        const boneCount = 6;
+        const tentacle = new THREE.Mesh(geometry, material);
+        tentacle.position.set(offsetX, -length / 2, offsetZ);
+        tentacle.rotation.x = Math.PI; 
+        tentacle.userData.phaseOffset = (index / this.tentacleCount) * Math.PI * 2;
         
-        for (let i = 0; i < boneCount; i++) {
-            const bone = new THREE.Bone();
-            bone.position.y = i === 0 ? 0 : -(actualLength / (boneCount - 1));
-            
-            if (i === 0) {
-                bones.push(bone);
-            } else {
-                bones[i - 1].add(bone);
-                bones.push(bone);
-            }
-        }
-
-        const skinIndices = [];
-        const skinWeights = [];
-        
-        for (let i = 0; i <= segments; i++) {
-            const t = i / segments;
-            const boneIndex = Math.min(Math.floor(t * (boneCount - 1)), boneCount - 2);
-            const boneWeight = (t * (boneCount - 1)) - boneIndex;
-            
-            for (let j = 0; j < sides; j++) {
-                skinIndices.push(boneIndex, boneIndex + 1, 0, 0);
-                skinWeights.push(1 - boneWeight, boneWeight, 0, 0);
-            }
-        }
-
-        geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndices, 4));
-        geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeights, 4));
-
-    const skeleton = new THREE.Skeleton(bones);
-    const skinnedMesh = new THREE.SkinnedMesh(geometry, material);
-    skinnedMesh.add(bones[0]);
-        
-        skinnedMesh.position.set(offsetX, -this.bellHeight * 0.3, offsetZ);
-
-        return {
-            mesh: skinnedMesh,
-            bones: bones,
-            skeleton: skeleton,
-            phaseOffset: Math.random() * Math.PI * 2,
-            baseRotationOffset: Math.random() * 0.3 - 0.15,
-            curvatureX: curvatureX,
-            curvatureZ: curvatureZ
-        };
-    }
-
-    async _loadShaders(color, glowColor, placeholderMaterial) {
-        try {
-            const base = new URL('../shaders/', import.meta.url);
-            const vertUrl = new URL('jellyfish.vert.glsl', base).href;
-            const fragUrl = new URL('jellyfish.frag.glsl', base).href;
-
-            const [vRes, fRes] = await Promise.all([fetch(vertUrl), fetch(fragUrl)]);
-            if (!vRes.ok || !fRes.ok) throw new Error('Failed to fetch shader files');
-
-            const [vertex, fragment] = await Promise.all([vRes.text(), fRes.text()]);
-
-            const shaderMaterial = new THREE.ShaderMaterial({
-                transparent: true,
-                side: THREE.DoubleSide,
-                uniforms: {
-                    uTime: { value: 0 },
-                    uColor: { value: new THREE.Color(color) },
-                    uGlowColor: { value: new THREE.Color(glowColor) }
-                },
-                vertexShader: vertex,
-                fragmentShader: fragment
-            });
-
-            if (this.bell) {
-                this.bell.material.dispose();
-                this.bell.material = shaderMaterial;
-            }
-            this.bellMaterial = shaderMaterial;
-        } catch (err) {
-            console.warn('Jellyfish: could not load external shaders; keeping placeholder material.', err);
-        }
+        return tentacle;
     }
 
     animate(deltaTime) {
         this.animationTime += deltaTime;
-        if (this.bellMaterial && this.bellMaterial.uniforms && this.bellMaterial.uniforms.uTime) {
-            this.bellMaterial.uniforms.uTime.value = this.animationTime;
+
+        const floatAmount = Math.sin(this.animationTime * 1.5 + this.floatOffset) * 0.05;
+        if (this.bell) {
+            this.bell.position.y = floatAmount;
         }
 
-        const bellPulse = Math.sin(this.animationTime * 2) * 0.05 + 1;
+        const bellPulse = Math.sin(this.animationTime * 2) * 0.03 + 1;
         if (this.bell) {
             this.bell.scale.set(bellPulse, 1 / bellPulse, bellPulse);
         }
-
-        this.tentacles.forEach((tentacle, index) => {
-            const { bones, phaseOffset, baseRotationOffset, curvatureX, curvatureZ } = tentacle;
-            const frequency = 2.5 + Math.sin(phaseOffset) * 0.5;
-            const basePhase = this.animationTime * frequency + phaseOffset;
-            
-            bones.forEach((bone, boneIndex) => {
-                if (boneIndex > 0) {
-                    const depthFactor = boneIndex / bones.length;
-                    const amplitude = 0.25 * depthFactor;
-                    const phase = basePhase + boneIndex * 0.8;
-                    
-                    const wave1 = Math.sin(phase) * amplitude;
-                    const wave2 = Math.cos(phase * 0.7 + Math.PI / 3) * amplitude * 0.6;
-                    
-                    bone.rotation.x = wave1 + baseRotationOffset * depthFactor;
-                    bone.rotation.z = wave2 + curvatureZ * depthFactor * 0.3;
-                    
-                    bone.rotation.y = Math.sin(phase * 0.5) * 0.1 * depthFactor;
-                }
-            });
-        });
 
         const glowPulse = Math.sin(this.animationTime * 2) * 0.3 + 1;
         if (this.glowLight) {
@@ -321,8 +179,6 @@ class Jellyfish extends THREE.Object3D {
             this.ambientGlow.intensity = this.glowIntensity * 0.5 * glowPulse;
         }
     }
-
-
 
     static createSimpleLOD(color = 0x9eb3d4, bellRadius = 0.3, bellHeight = 0.25) {
         const group = new THREE.Group();
@@ -336,7 +192,7 @@ class Jellyfish extends THREE.Object3D {
 
         const bellGeometry = new THREE.CircleGeometry(bellRadius, 16, 0, Math.PI);
         const bell = new THREE.Mesh(bellGeometry, material);
-        bell.position.y = -bellRadius * 0.5
+        bell.position.y = -bellRadius * 0.5;
         group.add(bell);
         
         const tentacleWidth = bellRadius * 0.1;
