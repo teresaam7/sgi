@@ -461,6 +461,36 @@ class FishSchool extends THREE.Group {
             }
         }
     }
+
+    updateEnvironmentObstacle(name, newObstacle) {
+        // Remove o obstáculo com este nome
+        const index = this.environmentAvoidance.staticObstacles.findIndex(
+            obstacle => obstacle.name === name
+        );
+        
+        if (index !== -1) {
+            this.environmentAvoidance.staticObstacles.splice(index, 1);
+        }
+        
+        // Adiciona o novo se fornecido
+        if (newObstacle) {
+            const obstacleData = newObstacle.mesh ? newObstacle : { mesh: newObstacle };
+            
+            this.environmentAvoidance.registerObstacle(obstacleData.mesh, {
+                avoidanceDistance: obstacleData.avoidanceDistance || 2.0,
+                inverted: obstacleData.inverted || false,
+                useBox: obstacleData.useBox
+            });
+            
+            // Guardar o nome para futuras atualizações
+            const lastObstacle = this.environmentAvoidance.staticObstacles[
+                this.environmentAvoidance.staticObstacles.length - 1
+            ];
+            if (lastObstacle) {
+                lastObstacle.name = name;
+            }
+        }
+    }
     
     update(deltaTime, camera, bvhManager, dangerousEntities = []) {
         // Flocking calculations for non-panicking boids

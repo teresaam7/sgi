@@ -544,6 +544,35 @@ class BVHManager {
         return closestCollision;
     }
 
+    checkPointCollision(position, colliderName, threshold = 0.5) {
+        const collider = this.staticColliders.get(colliderName);
+        if (!collider) return false;
+        
+        // Quick bounding sphere check
+        const distToBounds = position.distanceTo(collider.boundingSphere.center);
+        if (distToBounds > collider.boundingSphere.radius + threshold) return false;
+        
+        // Detailed BVH check
+        const bvh = collider.bvh;
+        if (!bvh) return collider.boundingBox.containsPoint(position);
+        
+        const invMatrix = new THREE.Matrix4().copy(collider.mesh.matrixWorld).invert();
+        const localPos = position.clone().applyMatrix4(invMatrix);
+        
+        let hit = false;
+        bvh.shapecast({
+            intersectsBounds: (box) => {
+                return box.distanceToPoint(localPos) < threshold;
+            },
+            intersectsTriangle: () => {
+                hit = true;
+                return true; // Stop on first hit
+            }
+        });
+        
+        return hit;
+    }
+
     findClosestPointOnMesh(position, velocity, collider, maxDistance) {
         const mesh = collider.mesh;
         const bvh = collider.bvh;

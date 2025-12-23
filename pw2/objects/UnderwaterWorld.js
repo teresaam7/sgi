@@ -520,6 +520,12 @@ class UnderwaterWorld extends THREE.Object3D {
                         schoolDangers.push(axolotlLOD);
                     }
                 });
+
+                school.updateEnvironmentObstacle('submarine', {
+                    mesh: submarine,
+                    avoidanceDistance: 0.01,
+                    useBox: true
+                });
                 
                 if (school && school.update) {
                     school.update(deltaTime, camera, this.bvhManager, schoolDangers);
