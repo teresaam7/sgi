@@ -27,6 +27,7 @@ class PickingManager {
         return {
             'mesh': {
                 highlight: (entity) => {
+                    const HIGHLIGHT_COLOR = 0x9b30ff; 
                     entity.traverse(child => {
                         if (child.isMesh && child.material) {
                             if (!child.userData.originalMaterial) {
@@ -34,7 +35,10 @@ class PickingManager {
                             }
                             const highlightMaterial = child.material.clone();
                             if (highlightMaterial.emissive) {
-                                highlightMaterial.emissive.set(0xffff00);
+                                highlightMaterial.emissive.set(HIGHLIGHT_COLOR);
+                            }
+                            if ('emissiveIntensity' in highlightMaterial) {
+                                try { highlightMaterial.emissiveIntensity = 1.2; } catch (e) {}
                             }
                             child.material = highlightMaterial;
                         }
@@ -54,6 +58,7 @@ class PickingManager {
             },
             'lod': {
                 highlight: (entity) => {
+                    const HIGHLIGHT_COLOR = 0x9b30ff; 
                     entity.traverse(child => {
                         if (child.isMesh && child.material) {
                             if (!child.userData.originalMaterial) {
@@ -61,7 +66,10 @@ class PickingManager {
                             }
                             const highlightMaterial = child.material.clone();
                             if (highlightMaterial.emissive) {
-                                highlightMaterial.emissive.set(0xffff00);
+                                highlightMaterial.emissive.set(HIGHLIGHT_COLOR);
+                            }
+                            if ('emissiveIntensity' in highlightMaterial) {
+                                try { highlightMaterial.emissiveIntensity = 1.2; } catch (e) {}
                             }
                             child.material = highlightMaterial;
                         }
@@ -278,9 +286,6 @@ class PickingManager {
         if (entityData.strategy && entityData.strategy.highlight) {
             entityData.strategy.highlight(entity);
         }
-        if (intersection && intersection.point) {
-            this.createSelectionMarker(intersection.point);
-        }
     }
 
     clearSelection() {
@@ -292,20 +297,6 @@ class PickingManager {
             this.selectedObject = null;
         }
         this.removeSelectionMarker();
-    }
-
-    createSelectionMarker(position) {
-        this.removeSelectionMarker();
-        const geometry = new THREE.SphereGeometry(0.2, 8, 8);
-        const material = new THREE.MeshBasicMaterial({
-            color: 0xffff00,
-            transparent: true,
-            opacity: 0.6,
-            wireframe: true
-        });
-        this.selectionMarker = new THREE.Mesh(geometry, material);
-        this.selectionMarker.position.copy(position);
-        this.scene.add(this.selectionMarker);
     }
 
     removeSelectionMarker() {
