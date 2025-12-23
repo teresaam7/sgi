@@ -322,39 +322,38 @@ class Jellyfish extends THREE.Object3D {
         }
     }
 
+
+
     static createSimpleLOD(color = 0x9eb3d4, bellRadius = 0.3, bellHeight = 0.25) {
         const group = new THREE.Group();
 
-        const material = new THREE.MeshPhongMaterial({
+        const material = new THREE.MeshBasicMaterial({
             color: color,
             transparent: true,
             opacity: 0.6,
             side: THREE.DoubleSide
         });
 
-        const bellGeometry = new THREE.SphereGeometry(bellRadius, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5);
+        const bellGeometry = new THREE.CircleGeometry(bellRadius, 16, 0, Math.PI);
         const bell = new THREE.Mesh(bellGeometry, material);
-        const yScale = Math.max(0.01, bellHeight / bellRadius);
-        bell.scale.set(1, yScale, 1);
-        bell.position.y = -Math.abs(bellHeight) * 0.02;
+        bell.position.y = -bellRadius * 0.5
         group.add(bell);
         
-        const tentacleGeometry = new THREE.BufferGeometry();
-        const vertices = new Float32Array([
-            0, 0, 0,
-            0, -0.5, 0
-        ]);
-        tentacleGeometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+        const tentacleWidth = bellRadius * 0.1;
+        const tentacleHeight = 0.6;
+        const tentacleGeometry = new THREE.PlaneGeometry(tentacleWidth, tentacleHeight);
         
-        for (let i = 0; i < 8; i++) {
-            const angle = (i / 8) * Math.PI * 2;
-            const line = new THREE.Line(tentacleGeometry, new THREE.LineBasicMaterial({ color: color }));
-            line.position.set(
-                Math.cos(angle) * bellRadius * 0.7,
-                -bellHeight * 0.5,
-                Math.sin(angle) * bellRadius * 0.7
-            );
-            group.add(line);
+        const positions = [
+            -bellRadius * 0.5,
+            -bellRadius * 0.17,
+            bellRadius * 0.17,
+            bellRadius * 0.5
+        ];
+        
+        for (let i = 0; i < 4; i++) {
+            const tentacle = new THREE.Mesh(tentacleGeometry, material);
+            tentacle.position.set(positions[i], -bellRadius - tentacleHeight * 0.5, 0);
+            group.add(tentacle);
         }
         
         return group;

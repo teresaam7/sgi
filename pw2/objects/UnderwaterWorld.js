@@ -422,7 +422,6 @@ class UnderwaterWorld extends THREE.Object3D {
             this.lodManager.register(lod);
         }
 
-
         // Populate axolotls
         for (let i = 0; i < axolotlCount; i++) {
             const lod = new THREE.LOD();
