@@ -522,7 +522,7 @@ class UnderwaterWorld extends THREE.Object3D {
                 });
                 
                 if (school && school.update) {
-                    school.update(deltaTime, camera, schoolDangers);
+                    school.update(deltaTime, camera, this.bvhManager, schoolDangers);
                 }
             });
         }
@@ -553,8 +553,8 @@ class UnderwaterWorld extends THREE.Object3D {
                     slowdownSpeed: 3.0,
                     returnSpeed: 2.5,
                     burstDecay: 0.90,
-                    bvhManager: this.bvhManager,  // NEW: Pass BVH manager
-                    environmentAvoidanceDistance: 1.5  // NEW: How close to environment before avoiding
+                    bvhManager: this.bvhManager,
+                    environmentAvoidanceDistance: 1
                 });
             } else if (fish && fish.animate) {
                 fish.animate(deltaTime);
@@ -615,8 +615,8 @@ class UnderwaterWorld extends THREE.Object3D {
                     slowdownSpeed: 3.0,
                     returnSpeed: 2.5,
                     burstDecay: 0.90,
-                    bvhManager: this.bvhManager,  // NEW: Pass BVH manager
-                    environmentAvoidanceDistance: 1.5  // NEW: How close to environment before avoiding
+                    bvhManager: this.bvhManager,
+                    environmentAvoidanceDistance: 1
                 });
             } else if (axolotl && axolotl.animate) {
                 axolotl.animate(deltaTime);

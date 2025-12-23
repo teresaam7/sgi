@@ -462,7 +462,7 @@ class FishSchool extends THREE.Group {
         }
     }
     
-    update(deltaTime, camera, dangerousEntities = []) {
+    update(deltaTime, camera, bvhManager, dangerousEntities = []) {
         // Flocking calculations for non-panicking boids
         for (let boid of this.boids) {
             const data = boid.lod.userData.avoidanceData;
@@ -470,7 +470,7 @@ class FishSchool extends THREE.Group {
                 boid.flock(this.boids, this.center, this.radius, this.flockingParams, this.bvhManager, this.environmentAvoidance);
             }
         }
-        
+
         // Update all boids with avoidance config
         const avoidanceConfig = {
             dangerRadius: this.flockingParams.dangerRadius,
@@ -478,7 +478,9 @@ class FishSchool extends THREE.Group {
             panicSpeed: 8.0,
             slowdownSpeed: 3.0,
             returnSpeed: 2.5,
-            burstDecay: 0.90
+            burstDecay: 0.90,
+            bvhManager: bvhManager,
+            environmentAvoidanceDistance: 1
         };
         
         for (let boid of this.boids) {
