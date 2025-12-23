@@ -106,20 +106,16 @@ class AvoidanceBehavior {
                 data.escapedFromPos = entity.position.clone();
                 data.escapedFromQuat = entity.quaternion.clone();
                 
-                // Reset return state
                 data.isReturningToPath = false;
             }
             
-            // Compute avoidance from both sources
             let totalAvoidance = new THREE.Vector3();
             
-            // Add danger avoidance
             if (dangerInfo) {
                 const dangerAvoidance = this.computeAvoidanceVector(entity, dangerInfo, dangerRadius);
                 totalAvoidance.add(dangerAvoidance);
             }
             
-            // Add environment avoidance
             if (environmentCollision) {
                 const envUrgency = environmentCollision.urgency || 1.0;
                 const envAvoidance = environmentCollision.avoidDirection
@@ -137,7 +133,6 @@ class AvoidanceBehavior {
             
             entity.position.add(data.avoidanceVelocity.clone().multiplyScalar(deltaTime * panicSpeed));
             
-            // FIXED: Flatten direction to XZ plane only (no tilting)
             const flatDirection = new THREE.Vector3(
                 data.avoidanceVelocity.x,
                 0,
@@ -170,12 +165,10 @@ class AvoidanceBehavior {
                 data.returnSpeed = returnSpeed;
                 data.returnTraveled = 0;
                 
-                // FIXED: Calculate target rotation to face return direction
                 const returnDirection = new THREE.Vector3()
                     .subVectors(data.escapedFromPos, data.currentPos)
                     .normalize();
                 
-                // Flatten to XZ plane
                 returnDirection.y = 0;
                 returnDirection.normalize();
                 
@@ -188,7 +181,6 @@ class AvoidanceBehavior {
                     data.targetReturnQuat = data.escapedFromQuat.clone();
                 }
                 
-                // Start with rotation phase
                 data.returnPhase = 'rotating';
                 data.rotationProgress = 0;
             } else {
@@ -241,7 +233,6 @@ class AvoidanceBehavior {
             }
         }
         
-        // Only update mixer if it exists and action is not paused
         if (data.mixer && data.action && !data.action.paused) {
             data.mixer.update(deltaTime);
         }
@@ -253,7 +244,16 @@ class AvoidanceBehavior {
         bvhManager,
         environmentAvoidance
     ) {
-        // Tentar BVH primeiro
+        if (!environmentAvoidance) {
+            if (bvhManager && bvhManager.bvhEnabled) {
+                return bvhManager.checkEnvironmentCollision(
+                    entity,
+                    avoidanceDistance
+                );
+            }
+            return null;
+        }
+        
         if (bvhManager && bvhManager.bvhEnabled) {
             return bvhManager.checkEnvironmentCollision(
                 entity,
@@ -261,15 +261,10 @@ class AvoidanceBehavior {
             );
         }
 
-        // Fallback para EnvironmentAvoidance
-        if (environmentAvoidance) {
-            return environmentAvoidance.checkCollision(
-                entity.position,
-                avoidanceDistance
-            );
-        }
-
-        return null;
+        return environmentAvoidance.checkCollision(
+            entity.position,
+            avoidanceDistance
+        );
     }
         
     static _animateEntity(entity, deltaTime) {

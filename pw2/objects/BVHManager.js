@@ -348,7 +348,6 @@ class BVHManager {
             if (entity === excludeEntity) continue;
             if (types && !types.includes(data.type)) continue;
 
-            // Verificação rápida com bounding sphere
             const distSq = data.boundingSphere.center.distanceToSquared(position);
             const totalRadius = data.boundingSphere.radius + radius;
             
@@ -461,7 +460,6 @@ class BVHManager {
             
             const mergedGeometry = BufferGeometryUtils.mergeGeometries(geometries, false);
             
-            // Create temporary collider mesh
             mesh = new THREE.Mesh(mergedGeometry, new THREE.MeshBasicMaterial({ visible: false }));
             mesh.matrixWorld.copy(entityOrMesh.matrixWorld);
             geometries.forEach(geo => geo.dispose());
@@ -566,7 +564,7 @@ class BVHManager {
             },
             intersectsTriangle: () => {
                 hit = true;
-                return true; // Stop on first hit
+                return true;
             }
         });
         

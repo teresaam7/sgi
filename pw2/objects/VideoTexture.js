@@ -2,7 +2,6 @@ import * as THREE from 'three';
 
 class VideoTexture {
   constructor({ videoPath = 'textures/ocean_video.mp4', autoplay = true, loop = true } = {}) {
-    // Create video
     this.video = document.createElement('video');
     this.video.src = videoPath;
     this.video.loop = loop;

@@ -62,7 +62,6 @@ class SandPuff extends THREE.Object3D {
         const sizes = new Float32Array(this.particleCount);
 
         for (let i = 0; i < this.particleCount; i++) {
-            // Start all particles at the click position
             positions[i * 3] = 0;
             positions[i * 3 + 1] = 0;
             positions[i * 3 + 2] = 0;
@@ -70,7 +69,6 @@ class SandPuff extends THREE.Object3D {
             const size = this.sizeRange.min + Math.random() * (this.sizeRange.max - this.sizeRange.min);
             sizes[i] = size;
 
-            // Generate velocity
             const phi = Math.random() * Math.PI * 2;
             const theta = Math.random() * this.spreadAngle;
 
@@ -93,7 +91,7 @@ class SandPuff extends THREE.Object3D {
         geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
 
         this.particleSystem = new THREE.Points(geometry, this.material);
-        this.particleSystem.renderOrder = 998;  // FIX 3: Add render order
+        this.particleSystem.renderOrder = 998; 
         this.add(this.particleSystem);
     }
 
@@ -117,10 +115,9 @@ class SandPuff extends THREE.Object3D {
             let y = positions.array[idx + 1];
             let z = positions.array[idx + 2];
 
-            // Apply gravity
+            // gravity
             particle.velocity.y += this.gravity * deltaTime;
 
-            // Update position
             x += particle.velocity.x * deltaTime;
             y += particle.velocity.y * deltaTime;
             z += particle.velocity.z * deltaTime;
@@ -149,7 +146,6 @@ class SandPuff extends THREE.Object3D {
         positions.needsUpdate = true;
         sizes.needsUpdate = true;
 
-        // Fade material opacity
         const lifeFraction = this.time / this.lifetime;
         const fadeStart = 0.5;
         if (lifeFraction > fadeStart) {
@@ -199,7 +195,6 @@ class SandPuffManager extends THREE.Object3D {
     }
 
     setRenderer(renderer) {
-        // FIX 4: Disconnect old renderer before setting new one
         if (this.renderer) {
             this.disconnectClickHandler();
         }
@@ -230,7 +225,6 @@ class SandPuffManager extends THREE.Object3D {
     onCanvasClick(event) {
         if (!this.camera || !this.renderer || !this.seabedMesh) return;
 
-        // Calculate mouse position
         const rect = this.renderer.domElement.getBoundingClientRect();
         const x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
         const y = -((event.clientY - rect.top) / rect.height) * 2 + 1;

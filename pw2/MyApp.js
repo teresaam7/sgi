@@ -296,7 +296,7 @@ class MyApp  {
 
                 if (ch === 'X' || ch === 'Y' || ch === 'Z') {
                     sy -= Math.floor(spriteHeight * 0.16);
-                    sx += Math.floor(spriteWidth * 0.16);
+                    sx += Math.floor(spriteWidth * 0.25);
                 }
 
                 const dx = Math.round(currentX);
@@ -521,7 +521,6 @@ class MyApp  {
      * it updates the active camera and the controls
      */
     updateCameraIfRequired() {
-        // Camera changed?
         if (this.lastCameraName !== this.activeCameraName) {
             this.lastCameraName = this.activeCameraName;
             this.activeCamera = this.cameras[this.activeCameraName]

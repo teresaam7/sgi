@@ -49,6 +49,7 @@ class UnderwaterWorld extends THREE.Object3D {
 
         this.bvhManager = bvhManager;
         this.renderer = renderer;
+        this.collisionsEnabled = true;
 
 
         // Create floor and semisphere
@@ -243,7 +244,7 @@ class UnderwaterWorld extends THREE.Object3D {
         }
 
 
-        // Populate bubbles - Create bubble emitter sources
+        // Populate bubbles
         this.bubbleSystem = new BubbleSystem({
             defaultEmitterConfig: {
                 riseSpeed: 0.4,
@@ -261,7 +262,6 @@ class UnderwaterWorld extends THREE.Object3D {
             }
         });
 
-        // Create 3-5 bubble sources with volcanic vents
         const numSources = 3 + Math.floor(Math.random() * 3);
         for (let i = 0; i < numSources; i++) {
             const x = (Math.random() - 0.5) * spread * 0.6;
@@ -449,7 +449,7 @@ class UnderwaterWorld extends THREE.Object3D {
             this.sandPuffManager.setCamera(camera);
         }
 
-        if (this.bvhManager && submarine) {
+        if (this.collisionsEnabled && this.bvhManager && submarine) {
             this.bvhManager.unregisterStaticCollider('submarine');
             
             this.bvhManager.registerStaticCollider('submarine', submarine, {
@@ -490,7 +490,8 @@ class UnderwaterWorld extends THREE.Object3D {
             const dangers = this.dangerousEntities || [];
             
             this.fishSchools.forEach(school => {
-                // Add ALL axolotls as dangers for this school
+                school.collisionsEnabled = this.collisionsEnabled;
+                
                 const schoolDangers = [...dangers, ...this.axolotlGroup.children];
                 
                 if (school && school.update) {
@@ -498,7 +499,7 @@ class UnderwaterWorld extends THREE.Object3D {
                 }
             });
 
-            if (this.bvhManager) {  // Register/update boids on BHV
+            if (this.bvhManager && this.bvhManager.bvhEnabled) {
                 this.fishSchools.forEach(school => {
                     school.boids.forEach(boid => {
                         if (!this.bvhManager.entities.has(boid.lod)) {
@@ -508,15 +509,17 @@ class UnderwaterWorld extends THREE.Object3D {
                         }
                     });
 
-                    school.updateEnvironmentObstacle('submarine', {
-                        mesh: submarine,
-                        avoidanceDistance: 0.01,
-                        useBox: true
-                    });
-
+                    if (this.collisionsEnabled && submarine && this.environmentAvoidance) {
+                        school.updateEnvironmentObstacle('submarine', {
+                            mesh: submarine,
+                            avoidanceDistance: 0.01,
+                            useBox: true
+                        });
+                    }
                 });
             }
         }
+
 
         
         // Update individual fish with avoidance to dangerous stuff :c
@@ -545,7 +548,7 @@ class UnderwaterWorld extends THREE.Object3D {
                     returnSpeed: 2.5,
                     burstDecay: 0.90,
                     bvhManager: this.bvhManager,
-                    environmentAvoidance: this.environmentAvoidance,
+                    environmentAvoidance: this.collisionsEnabled ? this.environmentAvoidance : null,
                     environmentAvoidanceDistance: 1.5
                 });
             } else if (fish && fish.animate) {
@@ -559,10 +562,9 @@ class UnderwaterWorld extends THREE.Object3D {
             const visibleLevel = lod.getCurrentLevel();
             const axolotl = lod.levels[visibleLevel]?.object;
             
-            // Clamp Y position to prevent going through floor
             const terrainHeight = Math.sin(lod.position.x * 1.5) * Math.cos(lod.position.z * 1.5) * 0.3 
                                 + Math.sin(lod.position.x * 0.8) * 0.2;
-            const minY = terrainHeight + 0.5; // Small offset above terrain
+            const minY = terrainHeight + 0.5;
             if (lod.position.y < minY) {
                 lod.position.y = minY;
             }
@@ -582,12 +584,14 @@ class UnderwaterWorld extends THREE.Object3D {
                     returnSpeed: 2.5,
                     burstDecay: 0.90,
                     bvhManager: this.bvhManager,
-                    environmentAvoidance: this.environmentAvoidance,
+                    environmentAvoidance: this.collisionsEnabled ? this.environmentAvoidance : null,
                     environmentAvoidanceDistance: 1
                 });
             } else if (axolotl && axolotl.animate) {
                 axolotl.animate(deltaTime);
             }
+
+
         });
 
 
@@ -598,8 +602,12 @@ class UnderwaterWorld extends THREE.Object3D {
 
         
         // Update marine snow and sand puff
-        if (this.marineSnow) {
-            this.marineSnow.update(deltaTime, submarine, this.bvhManager);
+       if (this.marineSnow) {
+            this.marineSnow.update(
+                deltaTime, 
+                this.collisionsEnabled ? submarine : null, 
+                this.collisionsEnabled ? this.bvhManager : null
+            );
         }
         if (this.sandPuffManager) {
             this.sandPuffManager.update(deltaTime);

@@ -97,13 +97,12 @@ class OceanFloor extends THREE.Object3D {
 
         this.add(this.mesh);
 
-        // Adicionar borda tipo tubo circular
         const borderCurve = new THREE.EllipseCurve(
-            0, 0,           // centro
-            this.radius, this.radius,  // raios x e y
-            0, 2 * Math.PI, // ângulo inicial e final
-            false,          // sentido horário
-            0               // rotação
+            0, 0,          
+            this.radius, this.radius,
+            0, 2 * Math.PI, 
+            false,         
+            0              
         );
         
         const points = borderCurve.getPoints(64);
@@ -114,10 +113,10 @@ class OceanFloor extends THREE.Object3D {
         
         const tubeGeometry = new THREE.TubeGeometry(
             borderPath,
-            64,      // segmentos tubulares
-            0.15,    // raio do tubo
-            8,       // segmentos radiais
-            true     // fechado
+            64,    
+            0.15,   
+            8,      
+            true   
         );
         
         const borderMaterial = new THREE.MeshPhongMaterial({

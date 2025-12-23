@@ -105,7 +105,7 @@ class EnvironmentAvoidance {
         let minDistance = Infinity;
         
         for (const obstacle of this.staticObstacles) {
-            // Choose method based on geometry
+            //  method based on geometry
             const collision = obstacle.useBox
                 ? this._testBoundingBoxCollision(position, obstacle, avoidanceDistance)
                 : this._testBoundingSphereCollision(position, obstacle, avoidanceDistance);

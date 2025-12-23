@@ -21,7 +21,6 @@ class Boid {
         this.pathMixer = null;
         this.pathAction = null;
 
-        // Selection state
         this.isSelected = false;
         this.originalMaterials = new Map();
         this.selectionMaterial = new THREE.MeshStandardMaterial({
@@ -67,13 +66,13 @@ class Boid {
     // BVH-accelerated neighbor finding
     findNeighbors(bvhManager, searchRadius, types = ['boid']) {
         if (!bvhManager || !bvhManager.bvhEnabled) {
-            return null; // Fall back to old method
+            return null; 
         }
         
         const neighbors = bvhManager.findEntitiesInRadius(
             this.position,
             searchRadius,
-            this.lod, // Exclude self
+            this.lod,
             types
         );
         
@@ -317,12 +316,16 @@ class Boid {
     }
 
     
-    flock(boids, center, radius, schoolParams, bvhManager, environmentAvoidance) {
+    flock(boids, center, radius, schoolParams, bvhManager, environmentAvoidance, collisionsEnabled = true) {
         const separation = this.separate(boids, schoolParams.separationDistance, bvhManager);
         const alignment = this.align(boids, schoolParams.neighborDistance, bvhManager);
         const cohesion = this.cohesion(boids, schoolParams.neighborDistance, bvhManager);
         const boundary = this.boundaries(center, radius);
-        const environment = this.avoidEnvironment(bvhManager,environmentAvoidance, 0.8);
+        
+        // ONLY check environment if collisions enabled
+        const environment = collisionsEnabled 
+            ? this.avoidEnvironment(bvhManager, environmentAvoidance, 0.8)
+            : new THREE.Vector3();
         
         separation.multiplyScalar(schoolParams.separationWeight);  
         alignment.multiplyScalar(schoolParams.alignmentWeight);   
@@ -343,7 +346,6 @@ class Boid {
         this.isSelected = selected;
         
         if (selected) {
-            // Store original materials and apply selection material
             this.lod.traverse(child => {
                 if (child.isMesh && child.material) {
                     this.originalMaterials.set(child, child.material);
@@ -351,7 +353,6 @@ class Boid {
                 }
             });
         } else {
-            // Restore original materials
             this.lod.traverse(child => {
                 if (child.isMesh && this.originalMaterials.has(child)) {
                     child.material = this.originalMaterials.get(child);
@@ -411,6 +412,7 @@ class FishSchool extends THREE.Group {
         this.radius = radius;
         this.bvhManager = bvhManager;
         this.environmentAvoidance = environmentAvoidance;
+        this.collisionsEnabled = true;
 
         this.flockingParams = {
             separationWeight: 1.8,
@@ -446,7 +448,6 @@ class FishSchool extends THREE.Group {
     }
 
     updateEnvironmentObstacle(name, newObstacle) {
-        // Remove obstacle with this name
         const index = this.environmentAvoidance.staticObstacles.findIndex(
             obstacle => obstacle.name === name
         );
@@ -455,7 +456,6 @@ class FishSchool extends THREE.Group {
             this.environmentAvoidance.staticObstacles.splice(index, 1);
         }
         
-        // Add updated obstacle
         if (newObstacle) {
             const obstacleData = newObstacle.mesh ? newObstacle : { mesh: newObstacle };
             
@@ -465,7 +465,6 @@ class FishSchool extends THREE.Group {
                 useBox: obstacleData.useBox
             });
             
-            // Guardar o nome para futuras atualizações
             const lastObstacle = this.environmentAvoidance.staticObstacles[
                 this.environmentAvoidance.staticObstacles.length - 1
             ];
@@ -480,11 +479,18 @@ class FishSchool extends THREE.Group {
         for (let boid of this.boids) {
             const data = boid.lod.userData.avoidanceData;
             if (!data || (!data.isPanicking && !data.isReturningToPath)) {
-                boid.flock(this.boids, this.center, this.radius, this.flockingParams, this.bvhManager, this.environmentAvoidance);
+                boid.flock(
+                    this.boids, 
+                    this.center, 
+                    this.radius, 
+                    this.flockingParams, 
+                    this.bvhManager, 
+                    this.environmentAvoidance,
+                    this.collisionsEnabled 
+                );
             }
         }
 
-        // Update all boids with avoidance config
         const avoidanceConfig = {
             dangerRadius: this.flockingParams.dangerRadius,
             waitBeforeReturn: 0.8,
@@ -493,7 +499,7 @@ class FishSchool extends THREE.Group {
             returnSpeed: 2.5,
             burstDecay: 0.90,
             bvhManager: bvhManager,
-            environmentAvoidance: this.environmentAvoidance,
+            environmentAvoidance: this.collisionsEnabled ? this.environmentAvoidance : null,  
             environmentAvoidanceDistance: 1,
         };
         
