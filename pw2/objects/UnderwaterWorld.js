@@ -75,7 +75,7 @@ class UnderwaterWorld extends THREE.Object3D {
         this.add(this.underwaterSphere);
 
 
-        // Add Colisions
+        // Add Environment Colisions
         bvhManager.registerStaticCollider('terrain', this.oceanFloor.mesh, {
             avoidanceDistance: 0.2,
             inverted: false
@@ -104,6 +104,7 @@ class UnderwaterWorld extends THREE.Object3D {
         });
 
 
+        
         this.terrainGroup = new THREE.Group();
         this.terrainGroup.name = 'TerrainGroup';
         this.rocksGroup = new THREE.Group();
@@ -198,6 +199,16 @@ class UnderwaterWorld extends THREE.Object3D {
         }
 
 
+        // Populate seaweed 
+        const populator = new SeaweedPopulator(
+            this.seaweedGroup, 
+            this.lodManager, 
+            this.oceanFloor, 
+            LODLevels
+        );
+        populator.populate(seaweedCount, spread);
+
+
         // Populate corals
         for (let i = 0; i < coralCount; i++) {
             const lod = new THREE.LOD();
@@ -228,80 +239,6 @@ class UnderwaterWorld extends THREE.Object3D {
             lod.rotation.y = Math.random() * Math.PI;
             
             this.coralsGroup.add(lod);
-            this.lodManager.register(lod);
-        }
-
-
-        // Fish school (Boids algorithm)
-        try {
-            for (let s = 0; s < schoolNum; s++) {
-                const schoolSize = 10 + Math.floor(Math.random() * 10);
-                const schoolSpecies = fishSpeciesArray[Math.floor(Math.random() * fishSpeciesArray.length)];
-                //const schoolCenter = new THREE.Vector3(
-                //    (Math.random() - 0.5) * spread * 0.5,
-                //    2.0 + Math.random() * (this.maxHeight - 4.0),
-                //    (Math.random() - 0.5) * spread * 0.5
-                //);
-                const schoolCenter = new THREE.Vector3(7,1,7);
-                const schoolRadius = 5 + Math.random() * 3;
-
-                const fishSchool = new FishSchool({
-                    fishCount: schoolSize,
-                    species: schoolSpecies,
-                    center: schoolCenter,
-                    radius: schoolRadius,
-                    bvhManager: bvhManager,
-                    environmentAvoidance: this.environmentAvoidance
-                });
-
-                this.schoolGroup.add(fishSchool);
-                this.fishSchools.push(fishSchool);
-            }
-            
-        } catch (error) {
-            console.error('Error creating fish schools:', error);
-        }
-        
-
-
-        // Populate individual fish (non-schooling)
-        for (let i = 0; i < fishCount; i++) {
-            const lod = new THREE.LOD();
-            const species = fishSpeciesArray[Math.floor(Math.random() * fishSpeciesArray.length)];
-
-            const detailedFish = new Fish({ species: species});
-            lod.addLevel(detailedFish, LODLevels.HIGH);
-
-            const simpleFish = Fish.createSimpleLOD(species.color, species.bodyLength, species.bodyHeight, species.bodyWidth);
-            simpleFish.rotation.y = Math.PI;
-            lod.addLevel(simpleFish, LODLevels.LOW);
-
-            const centerY = 1.0 + Math.random() * (this.maxHeight - 2.0); 
-            const center = new THREE.Vector3(
-                (Math.random() - 0.5) * spread * 0.6,
-                centerY,
-                (Math.random() - 0.5) * spread * 0.6
-            );
-            const radius = 2 + Math.random() * 2; 
-            const pathInfo = PathGenerator.circular(center, radius, 0, 8 + Math.floor(Math.random() * 4), Math.random() * Math.PI * 2);
-            const duration = 10 + Math.random() * 10;
-
-            const clip = PathGenerator.createAnimationClip(`fish_${i}_path`, pathInfo, duration);
-            const mixer = new THREE.AnimationMixer(lod);
-            const action = mixer.clipAction(clip);
-            action.play();
-
-            if (pathInfo.positionValues.length >= 3) {
-                lod.position.set(pathInfo.positionValues[0], pathInfo.positionValues[1], pathInfo.positionValues[2]);
-            }
-            if (pathInfo.rotationValues.length >= 4) {
-                lod.quaternion.set(pathInfo.rotationValues[0], pathInfo.rotationValues[1], pathInfo.rotationValues[2], pathInfo.rotationValues[3]);
-            }
-
-            AvoidanceBehavior.initializeAvoidanceData(lod, mixer, action);
-            this.fishMixers.push(mixer);
-            
-            this.fishGroup.add(lod);
             this.lodManager.register(lod);
         }
 
@@ -351,55 +288,72 @@ class UnderwaterWorld extends THREE.Object3D {
         this.bubblesGroup.add(this.bubbleSystem);
 
 
-        // Add marine snow
-        this.marineSnow = new MarineSnow({
-            particleCount: 100,
-            radius: this.sphereRadius,
-            fallSpeedRange: { min: 0.02, max: 0.05 }
-        });
-        this.add(this.marineSnow);
+        // Populate fish schools
+        for (let s = 0; s < schoolNum; s++) {
+            const schoolSize = 10 + Math.floor(Math.random() * 10);
+            const schoolSpecies = fishSpeciesArray[Math.floor(Math.random() * fishSpeciesArray.length)];
+            const schoolCenter = new THREE.Vector3(
+                (Math.random() - 0.5) * spread * 0.5,
+                2.0 + Math.random() * (this.maxHeight - 4.0),
+                (Math.random() - 0.5) * spread * 0.5
+            );
+            const schoolRadius = 5 + Math.random() * 3;
 
-        // Add sandpuff manager
-        this.sandPuffManager = new SandPuffManager({
-            groundY: 0,
-            camera: null,
-            renderer: renderer,
-            seabedMesh: this.oceanFloor.mesh
-        });
-        this.add(this.sandPuffManager);
+            const fishSchool = new FishSchool({
+                fishCount: schoolSize,
+                species: schoolSpecies,
+                center: schoolCenter,
+                radius: schoolRadius,
+                bvhManager: bvhManager,
+                environmentAvoidance: this.environmentAvoidance
+            });
 
+            this.schoolGroup.add(fishSchool);
+            this.fishSchools.push(fishSchool);
+        }
+        
 
-        // Populate seaweed 
-        const populator = new SeaweedPopulator(
-            this.seaweedGroup, 
-            this.lodManager, 
-            this.oceanFloor, 
-            LODLevels
-        );
-        populator.populate(seaweedCount, spread);
-
-
-        // Populate jellyfish 
-        for (let i = 0; i < jellyfishCount; i++) {
+        // Populate individual fish (non-schooling)
+        for (let i = 0; i < fishCount; i++) {
             const lod = new THREE.LOD();
-            const species = jellyfishSpeciesArray[Math.floor(Math.random() * jellyfishSpeciesArray.length)];
+            const species = fishSpeciesArray[Math.floor(Math.random() * fishSpeciesArray.length)];
 
-            const detailedJelly = new Jellyfish({ species: species });
-            lod.addLevel(detailedJelly, LODLevels.HIGH);
+            const detailedFish = new Fish({ species: species});
+            lod.addLevel(detailedFish, LODLevels.HIGH);
 
-            const simpleJelly = Jellyfish.createSimpleLOD(species.color, species.bellRadius, species.bellHeight);
-            lod.addLevel(simpleJelly, LODLevels.LOW);
+            const simpleFish = Fish.createSimpleLOD(species.color, species.bodyLength, species.bodyHeight, species.bodyWidth);
+            simpleFish.rotation.y = Math.PI;
+            lod.addLevel(simpleFish, LODLevels.LOW);
 
-            lod.position.set(
+            const centerY = 1.0 + Math.random() * (this.maxHeight - 2.0); 
+            const center = new THREE.Vector3(
                 (Math.random() - 0.5) * spread * 0.6,
-                1.5 + Math.random() * (this.maxHeight - 2.5),
+                centerY,
                 (Math.random() - 0.5) * spread * 0.6
             );
-            lod.rotation.y = Math.random() * Math.PI * 2;
+            const radius = 2 + Math.random() * 2; 
+            const pathInfo = PathGenerator.circular(center, radius, 0, 8 + Math.floor(Math.random() * 4), Math.random() * Math.PI * 2);
+            const duration = 10 + Math.random() * 10;
 
-            this.jellyfishGroup.add(lod);
+            const clip = PathGenerator.createAnimationClip(`fish_${i}_path`, pathInfo, duration);
+            const mixer = new THREE.AnimationMixer(lod);
+            const action = mixer.clipAction(clip);
+            action.play();
+
+            if (pathInfo.positionValues.length >= 3) {
+                lod.position.set(pathInfo.positionValues[0], pathInfo.positionValues[1], pathInfo.positionValues[2]);
+            }
+            if (pathInfo.rotationValues.length >= 4) {
+                lod.quaternion.set(pathInfo.rotationValues[0], pathInfo.rotationValues[1], pathInfo.rotationValues[2], pathInfo.rotationValues[3]);
+            }
+
+            AvoidanceBehavior.initializeAvoidanceData(lod, mixer, action);
+            this.fishMixers.push(mixer);
+            
+            this.fishGroup.add(lod);
             this.lodManager.register(lod);
         }
+
 
         // Populate axolotls
         for (let i = 0; i < axolotlCount; i++) {
@@ -443,6 +397,47 @@ class UnderwaterWorld extends THREE.Object3D {
             this.axolotlGroup.add(lod);
             this.lodManager.register(lod);
         }
+
+
+        // Populate jellyfish 
+        for (let i = 0; i < jellyfishCount; i++) {
+            const lod = new THREE.LOD();
+            const species = jellyfishSpeciesArray[Math.floor(Math.random() * jellyfishSpeciesArray.length)];
+
+            const detailedJelly = new Jellyfish({ species: species });
+            lod.addLevel(detailedJelly, LODLevels.HIGH);
+
+            const simpleJelly = Jellyfish.createSimpleLOD(species.color, species.bellRadius, species.bellHeight);
+            lod.addLevel(simpleJelly, LODLevels.LOW);
+
+            lod.position.set(
+                (Math.random() - 0.5) * spread * 0.6,
+                1.5 + Math.random() * (this.maxHeight - 2.5),
+                (Math.random() - 0.5) * spread * 0.6
+            );
+            lod.rotation.y = Math.random() * Math.PI * 2;
+
+            this.jellyfishGroup.add(lod);
+            this.lodManager.register(lod);
+        }
+
+
+        // Add marine snow
+        this.marineSnow = new MarineSnow({
+            particleCount: 100,
+            radius: this.sphereRadius,
+            fallSpeedRange: { min: 0.02, max: 0.05 }
+        });
+        this.add(this.marineSnow);
+
+        // Add sandpuff manager
+        this.sandPuffManager = new SandPuffManager({
+            groundY: 0,
+            camera: null,
+            renderer: renderer,
+            seabedMesh: this.oceanFloor.mesh
+        });
+        this.add(this.sandPuffManager);
     }
 
     
@@ -451,6 +446,7 @@ class UnderwaterWorld extends THREE.Object3D {
         
         if (camera) {
             this.lodManager.updateAll(camera);
+            this.sandPuffManager.setCamera(camera);
         }
 
         if (this.bvhManager && submarine) {
@@ -461,29 +457,35 @@ class UnderwaterWorld extends THREE.Object3D {
                 inverted: false
             });
         }
-            
-        // Update fish schools
-        if (this.bvhManager && this.fishSchools) {  // Register/update boids on BHV
-            this.fishSchools.forEach(school => {
-                school.boids.forEach(boid => {
-                    // Registar se ainda não estiver
-                    if (!this.bvhManager.entities.has(boid.lod)) {
-                        this.bvhManager.register(boid.lod, 'boid');
-                    } else {
-                        // Atualizar bounds
-                        this.bvhManager.updateBounds(boid.lod);
-                    }
-                });
 
-                school.updateEnvironmentObstacle('submarine', {
-                    mesh: submarine,
-                    avoidanceDistance: 0.01,
-                    useBox: true
-                });
 
-            });
+        // Update corals
+        this.coralsGroup.children.forEach(lod => {
+            if (lod.isLOD) {
+                const visibleLevel = lod.getCurrentLevel();
+                const child = lod.levels[visibleLevel]?.object;
+                if (child && child.update) {
+                    child.update(time);
+                }
+            }
+        });
+
+        // Update seaweed
+        this.seaweedGroup.children.forEach(lod => {
+            const visibleLevel = lod.getCurrentLevel();
+            const seaweed = lod.levels[visibleLevel]?.object;
+            if (seaweed && seaweed.update) {
+                seaweed.update(time);
+            }
+        });
+
+        // Update bubble system
+        if (this.bubbleSystem) {
+            this.bubbleSystem.update(deltaTime, time, camera, submarine, this.bvhManager);
         }
-
+        
+        
+        // Update fish schools
         if (this.fishSchools && this.fishSchools.length > 0) {
             const dangers = this.dangerousEntities || [];
             
@@ -495,6 +497,25 @@ class UnderwaterWorld extends THREE.Object3D {
                     school.update(deltaTime, camera, this.bvhManager, schoolDangers);
                 }
             });
+
+            if (this.bvhManager) {  // Register/update boids on BHV
+                this.fishSchools.forEach(school => {
+                    school.boids.forEach(boid => {
+                        if (!this.bvhManager.entities.has(boid.lod)) {
+                            this.bvhManager.register(boid.lod, 'boid');
+                        } else {
+                            this.bvhManager.updateBounds(boid.lod);
+                        }
+                    });
+
+                    school.updateEnvironmentObstacle('submarine', {
+                        mesh: submarine,
+                        avoidanceDistance: 0.01,
+                        useBox: true
+                    });
+
+                });
+            }
         }
 
         
@@ -532,37 +553,6 @@ class UnderwaterWorld extends THREE.Object3D {
             }
         });
 
-        
-        // Update seaweed
-        this.seaweedGroup.children.forEach(lod => {
-            const visibleLevel = lod.getCurrentLevel();
-            const seaweed = lod.levels[visibleLevel]?.object;
-            if (seaweed && seaweed.update) {
-                seaweed.update(time);
-            }
-        });
-
-        // Update bubble system
-        if (this.bubbleSystem) {
-            this.bubbleSystem.update(deltaTime, time, camera, submarine, this.bvhManager);
-        }
-
-        if (this.marineSnow) {
-            this.marineSnow.update(deltaTime, submarine, this.bvhManager);
-        }
-
-
-        if (camera) {
-            this.sandPuffManager.setCamera(camera);
-        }
-        if (this.sandPuffManager) {
-            this.sandPuffManager.update(deltaTime);
-        }
-
-        // Update jellyfish
-        this.jellyfishGroup.children.forEach(jellyfish => {
-            if (jellyfish.animate) jellyfish.animate(time / 1000);
-        });
 
         // Update axolotls
         this.axolotlGroup.children.forEach(lod => {
@@ -600,17 +590,22 @@ class UnderwaterWorld extends THREE.Object3D {
             }
         });
 
-        // Update corals
-        this.coralsGroup.children.forEach(lod => {
-            if (lod.isLOD) {
-                const visibleLevel = lod.getCurrentLevel();
-                const child = lod.levels[visibleLevel]?.object;
-                if (child && child.update) {
-                    child.update(time);
-                }
-            }
+
+        // Update jellyfish
+        this.jellyfishGroup.children.forEach(jellyfish => {
+            if (jellyfish.animate) jellyfish.animate(time / 1000);
         });
+
+        
+        // Update marine snow and sand puff
+        if (this.marineSnow) {
+            this.marineSnow.update(deltaTime, submarine, this.bvhManager);
+        }
+        if (this.sandPuffManager) {
+            this.sandPuffManager.update(deltaTime);
+        }
     }
+
 
     dispose() {
         this.lodManager.clear();
