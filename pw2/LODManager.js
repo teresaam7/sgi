@@ -33,8 +33,12 @@ class LODManager {
                 
                 if (levelDistance === LODLevels.LOW) {
                     const lodObject = lod.levels[currentLevel].object;
-                    if (lodObject) {
-                        lodObject.quaternion.copy(camera.quaternion);
+                    if (lodObject && camera) {
+                        const dx = camera.position.x - lod.position.x;
+                        const dz = camera.position.z - lod.position.z;
+                        const angle = Math.atan2(dx, dz);
+                        
+                        lodObject.rotation.y = angle;
                     }
                 }
             }

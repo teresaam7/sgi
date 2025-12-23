@@ -369,8 +369,6 @@ class Coral extends THREE.Object3D {
         
         const material = new THREE.MeshBasicMaterial({
             color: color,
-            transparent: true,
-            opacity: 0.8,
             side: THREE.DoubleSide
         });
         
