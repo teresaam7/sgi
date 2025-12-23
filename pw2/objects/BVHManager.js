@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshBVH, acceleratedRaycast, computeBoundsTree, disposeBoundsTree } from 'three-mesh-bvh';
 
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
@@ -440,17 +441,36 @@ class BVHManager {
     }
 
 
-    registerStaticCollider(name, mesh, options = {}) {
-        if (!mesh || !mesh.geometry) {
-            console.warn(`Invalid mesh for collider: ${name}`);
-            return;
+    registerStaticCollider(name, entityOrMesh, options = {}) {
+        let mesh = entityOrMesh;
+        let geometries = [];
+        
+        if (!entityOrMesh.geometry) {
+            entityOrMesh.traverse((child) => {
+                if (child.isMesh && child.geometry) {
+                    const clonedGeo = child.geometry.clone();
+                    clonedGeo.applyMatrix4(child.matrixWorld);
+                    geometries.push(clonedGeo);
+                }
+            });
+            
+            if (geometries.length === 0) {
+                console.warn(`No geometries found for collider: ${name}`);
+                return;
+            }
+            
+            const mergedGeometry = BufferGeometryUtils.mergeGeometries(geometries, false);
+            
+            // Create temporary collider mesh
+            mesh = new THREE.Mesh(mergedGeometry, new THREE.MeshBasicMaterial({ visible: false }));
+            mesh.matrixWorld.copy(entityOrMesh.matrixWorld);
+            geometries.forEach(geo => geo.dispose());
         }
-
+        
         const geometry = this.ensureIndexedGeometry(mesh.geometry);
         if (!geometry) return;
 
         if (!geometry.boundsTree) {
-            // console.log(`Building BVH for ${name}...`);
             geometry.computeBoundsTree({ 
                 maxDepth: this.bvhDepth, 
                 verbose: false 

@@ -481,7 +481,16 @@ class UnderwaterWorld extends THREE.Object3D {
         if (camera) {
             this.lodManager.updateAll(camera);
         }
-        
+
+        if (this.bvhManager && submarine) {
+            this.bvhManager.unregisterStaticCollider('submarine');
+            
+            this.bvhManager.registerStaticCollider('submarine', submarine, {
+                avoidanceDistance: 0.01,
+                inverted: false
+            });
+        }
+            
         // Update fish schools
         if (this.bvhManager && this.fishSchools) {  // Register/update boids on BHV
             this.fishSchools.forEach(school => {
