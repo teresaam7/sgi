@@ -152,10 +152,10 @@ class MyContents  {
         this.demoPathMixer = pathMixer;
         
         const demoCoral = new Coral({ 
-            species: CoralSpecies.STAGHORN, 
+            species: CoralSpecies.FAN, 
             iterations: 3 
         });
-        demoCoral.position.set(demoX - 1.5, demoGroundY, demoZ - 1);
+        demoCoral.position.set(demoX - 1.5, demoGroundY, demoZ +3);
         demoCoral.scale.setScalar(1.2);
         demoGroup.add(demoCoral);
         this.demoCoral = demoCoral;
