@@ -409,7 +409,9 @@ class MyApp  {
         const aspect = window.innerWidth / window.innerHeight;
 
         const baseCam = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
-        baseCam.position.set(0, 1.5, 3);
+        //baseCam.position.set(0, 1.5, 3);
+        baseCam.position.set(3, 1.5, 3);
+        
         this.cameras['Free Fly'] = new MoveCamera(baseCam, this.renderer.domElement);
 
         const mouseCam = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);

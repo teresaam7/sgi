@@ -430,11 +430,11 @@ class MyGuiInterface  {
         videoFolder.close();
         dofFolder.close();
         periscopeFolder.close();
-        lightsFolder.close();
+        //lightsFolder.close();
         shieldFolder.close();
         flockingFolder.close();
         bubblesFolder.close();
-       // bvhFolder.close();
+        bvhFolder.close();
     }
 }
 
