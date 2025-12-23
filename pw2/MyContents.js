@@ -80,7 +80,6 @@ class MyContents  {
                 oceanFloorDiffuseColor: this.diffusePlaneColor,
                 oceanFloorSpecularColor: this.specularPlaneColor,
                 oceanFloorShininess: this.planeShininess,
-                enableFishSchool: true,
                 schoolNum: 2,
                 bvhManager: this.bvhManager,
                 renderer: this.app.renderer

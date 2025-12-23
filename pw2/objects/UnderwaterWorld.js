@@ -4,8 +4,8 @@ import { Rock } from './Rock.js';
 import { Coral, CoralSpecies } from './Coral.js';  
 import { Fish, FishSpecies } from './Fish.js';
 import { Jellyfish, JellyfishSpecies } from './Jellyfish.js';
-import { BubbleSystem } from './Bubble.js';
-import { Seaweed, SeaweedSpecies } from './Seaweed.js';
+import { BubbleSystem, BubbleCrater } from './Bubble.js';
+import { SeaweedPopulator } from './Seaweed.js';
 import { PathGenerator } from './KeyframeAnimation.js';
 import { LODManager, LODLevels } from '../LODManager.js';
 import { FishSchool } from './FishSchool.js';
@@ -26,8 +26,8 @@ class UnderwaterWorld extends THREE.Object3D {
         jellyfishCount = 2,
         axolotlCount = 2,
         axolotlScale = 0.1,
-        bubbleCount = 60,
-    seaweedCount = 300,
+        seaweedCount = 300,
+        schoolNum = 2,
 
         spread = 21,  
         plane_size = 30, 
@@ -37,10 +37,6 @@ class UnderwaterWorld extends THREE.Object3D {
         oceanFloorSpecularColor = "#777777",
         oceanFloorShininess = 30,
         
-        // Fish school
-        enableFishSchool = true,
-        schoolNum = 2,
-
         bvhManager = null,
         renderer = null
     } = {}) {
@@ -52,6 +48,7 @@ class UnderwaterWorld extends THREE.Object3D {
         this.maxHeight = sphereRadius * 0.8;
 
         this.bvhManager = bvhManager;
+        this.renderer = renderer;
 
 
         // Create floor and semisphere
@@ -236,36 +233,35 @@ class UnderwaterWorld extends THREE.Object3D {
 
 
         // Fish school (Boids algorithm)
-        if (enableFishSchool) {
-            try {
-                for (let s = 0; s < schoolNum; s++) {
-                    const schoolSize = 10 + Math.floor(Math.random() * 10);
-                    const schoolSpecies = fishSpeciesArray[Math.floor(Math.random() * fishSpeciesArray.length)];
-                    //const schoolCenter = new THREE.Vector3(
-                    //    (Math.random() - 0.5) * spread * 0.5,
-                    //    2.0 + Math.random() * (this.maxHeight - 4.0),
-                    //    (Math.random() - 0.5) * spread * 0.5
-                    //);
-                    const schoolCenter = new THREE.Vector3(7,1,7);
-                    const schoolRadius = 5 + Math.random() * 3;
+        try {
+            for (let s = 0; s < schoolNum; s++) {
+                const schoolSize = 10 + Math.floor(Math.random() * 10);
+                const schoolSpecies = fishSpeciesArray[Math.floor(Math.random() * fishSpeciesArray.length)];
+                //const schoolCenter = new THREE.Vector3(
+                //    (Math.random() - 0.5) * spread * 0.5,
+                //    2.0 + Math.random() * (this.maxHeight - 4.0),
+                //    (Math.random() - 0.5) * spread * 0.5
+                //);
+                const schoolCenter = new THREE.Vector3(7,1,7);
+                const schoolRadius = 5 + Math.random() * 3;
 
-                    const fishSchool = new FishSchool({
-                        fishCount: schoolSize,
-                        species: schoolSpecies,
-                        center: schoolCenter,
-                        radius: schoolRadius,
-                        bvhManager: bvhManager,
-                        environmentAvoidance: this.environmentAvoidance
-                    });
+                const fishSchool = new FishSchool({
+                    fishCount: schoolSize,
+                    species: schoolSpecies,
+                    center: schoolCenter,
+                    radius: schoolRadius,
+                    bvhManager: bvhManager,
+                    environmentAvoidance: this.environmentAvoidance
+                });
 
-                    this.schoolGroup.add(fishSchool);
-                    this.fishSchools.push(fishSchool);
-                }
-                
-            } catch (error) {
-                console.error('Error creating fish schools:', error);
+                this.schoolGroup.add(fishSchool);
+                this.fishSchools.push(fishSchool);
             }
+            
+        } catch (error) {
+            console.error('Error creating fish schools:', error);
         }
+        
 
 
         // Populate individual fish (non-schooling)
@@ -333,45 +329,25 @@ class UnderwaterWorld extends THREE.Object3D {
         for (let i = 0; i < numSources; i++) {
             const x = (Math.random() - 0.5) * spread * 0.6;
             const z = (Math.random() - 0.5) * spread * 0.6;
-            
             const terrainHeight = this.oceanFloor.getHeightAt(x, z);
             
-            // Small crater
-            const bottomRadius = 0.35 + Math.random() * 0.15;
-            const topRadius = bottomRadius * 0.4;
-            const height = 0.3 + Math.random() * 0.15;
-            const craterGeom = new THREE.CylinderGeometry(topRadius, bottomRadius, height, 12, 1, true);
-            
-            const craterMat = new THREE.MeshPhongMaterial({
-                map: this.oceanFloor.sandTexture,
-                color: 0xcccccc,
-                side: THREE.DoubleSide
-            });
-            const crater = new THREE.Mesh(craterGeom, craterMat);
-            crater.position.set(x, terrainHeight + height / 2, z);
-            crater.castShadow = true;
-            crater.receiveShadow = true;
-            this.bubblesGroup.add(crater);
-            
-            // Small black circle
-            const innerCircleGeom = new THREE.CircleGeometry(topRadius, 16);
-            const innerCircleMat = new THREE.MeshBasicMaterial({
-                color: 0x000000
-            });
-            const innerCircle = new THREE.Mesh(innerCircleGeom, innerCircleMat);
-            innerCircle.position.set(x, terrainHeight + height * 0.95, z);
-            innerCircle.rotation.x = -Math.PI / 2;
-            this.bubblesGroup.add(innerCircle);
-            
-            // Add emitter
-            this.bubbleSystem.addEmitter({
-                position: new THREE.Vector3(x, terrainHeight + height, z),
-                emissionRate: 1.5 + Math.random() * 2.0, 
+            const crater = new BubbleCrater({
+                position: new THREE.Vector3(x, 0, z),
+                terrainHeight: terrainHeight,
+                bottomRadius: 0.35 + Math.random() * 0.15,
+                height: 0.3 + Math.random() * 0.15,
+                sandTexture: this.oceanFloor.sandTexture,
+                emissionRate: 1.5 + Math.random() * 2.0,
                 bubbleCount: 15 + Math.floor(Math.random() * 10),
-                spreadRadius: 0.1 + Math.random() * 0.15
+                spreadRadius: 0.1 + Math.random() * 0.15,
+                LODLevels: LODLevels
             });
+            
+            this.bubblesGroup.add(crater);
+            this.lodManager.register(crater.lod);
+            
+            this.bubbleSystem.emitters.push(crater.emitter);
         }
-
         this.bubblesGroup.add(this.bubbleSystem);
 
 
@@ -383,7 +359,7 @@ class UnderwaterWorld extends THREE.Object3D {
         });
         this.add(this.marineSnow);
 
-
+        // Add sandpuff manager
         this.sandPuffManager = new SandPuffManager({
             groundY: 0,
             camera: null,
@@ -393,120 +369,14 @@ class UnderwaterWorld extends THREE.Object3D {
         this.add(this.sandPuffManager);
 
 
-        const seaweedSpeciesArray = Object.values(SeaweedSpecies);
-        if (seaweedSpeciesArray.length === 0) {
-            console.warn('No SeaweedSpecies defined, skipping seaweed population.');
-        } else {
-            // Weighted placement modes
-            const placementModes = [
-                { mode: 'random', weight: 0.40 },
-                { mode: 'circular', weight: 0.25 },
-                { mode: 'spiral', weight: 0.20 },
-                { mode: 'mound', weight: 0.15 }
-            ];
-
-            function pickMode() {
-                const total = placementModes.reduce((s, p) => s + p.weight, 0);
-                let r = Math.random() * total;
-                for (const p of placementModes) {
-                    if (r < p.weight) return p.mode;
-                    r -= p.weight;
-                }
-                return 'random';
-            }
-
-            const pathCenters = [];
-            const centerAngleOffsets = []; 
-            const centerSpiralTicks = []; 
-            const numCenters = Math.max(2, Math.floor(seaweedCount / 80));
-            for (let c = 0; c < numCenters; c++) {
-                pathCenters.push(new THREE.Vector3(
-                    (Math.random() - 0.5) * spread * 0.6,
-                    0,
-                    (Math.random() - 0.5) * spread * 0.6
-                ));
-                centerAngleOffsets.push(Math.random() * Math.PI * 2);
-                centerSpiralTicks.push(Math.random() * 1.0);
-            }
-
-            for (let i = 0; i < seaweedCount; i++) {
-                const lod = new THREE.LOD();
-                const species = seaweedSpeciesArray[Math.floor(Math.random() * seaweedSpeciesArray.length)];
-
-                const detailedSeaweed = new Seaweed({ species });
-                lod.addLevel(detailedSeaweed, LODLevels.HIGH);
-
-                const simpleSeaweed = Seaweed.createSimpleLOD(species.height, species.color);
-                lod.addLevel(simpleSeaweed, LODLevels.LOW);
-
-                const mode = pickMode();
-                let pos = new THREE.Vector3();
-
-                if (mode === 'random') {
-                    pos.set(
-                        (Math.random() - 0.5) * spread,
-                        0,
-                        (Math.random() - 0.5) * spread
-                    );
-                } else if (mode === 'circular') {
-                    const ci = Math.floor(Math.random() * pathCenters.length);
-                    const center = pathCenters[ci];
-                    const baseRadius = 1.2 + Math.random() * Math.min(5, spread * 0.22);
-                    const angle = centerAngleOffsets[ci] + (Math.random() * 0.25 - 0.125);
-                    centerAngleOffsets[ci] += 0.15 + Math.random() * 0.25; 
-                    const radius = baseRadius + (Math.random() - 0.5) * 0.4;
-                    pos.set(
-                        center.x + Math.cos(angle) * radius,
-                        0,
-                        center.z + Math.sin(angle) * radius
-                    );
-                } else if (mode === 'spiral') {
-                    const ci = Math.floor(Math.random() * pathCenters.length);
-                    const center = pathCenters[ci];
-                    const tick = centerSpiralTicks[ci];
-                    const angle = centerAngleOffsets[ci] + tick * (Math.PI * 1.5) + (Math.random() * 0.2 - 0.1);
-                    centerAngleOffsets[ci] += 0.08 + Math.random() * 0.12;
-                    centerSpiralTicks[ci] += 0.02 + Math.random() * 0.06;
-                    const radius = 0.3 + centerSpiralTicks[ci] * (1.5 + Math.random() * 1.8);
-                    pos.set(
-                        center.x + Math.cos(angle) * radius,
-                        0,
-                        center.z + Math.sin(angle) * radius
-                    );
-                } else { 
-                    const x = (Math.random() - 0.5) * spread * 0.6;
-                    const z = (Math.random() - 0.5) * spread * 0.6;
-                    pos.set(x, 0, z);
-                }
-
-                let terrainY = 0;
-                if (this.oceanFloor && typeof this.oceanFloor.getHeightAt === 'function') {
-                    terrainY = this.oceanFloor.getHeightAt(pos.x, pos.z);
-                    if (typeof terrainY !== 'number' || Number.isNaN(terrainY)) terrainY = 0;
-                } else if (pos.length() > 0) {
-                    terrainY = Math.sin(pos.x * 1.5) * Math.cos(pos.z * 1.5) * 0.15;
-                }
-
-                const verticalJitter = (Math.random() - 0.5) * 0.04;
-                const baseY = terrainY + 0.03; 
-                lod.position.set(pos.x, baseY + verticalJitter, pos.z);
-
-                lod.rotation.y = Math.random() * Math.PI * 2;
-
-                let heightFactor = 0.6 + Math.random() * 0.3; 
-                if (species && typeof species.height === 'number') {
-                    const h = Math.max(0.5, Math.min(2.0, species.height));
-                    heightFactor = 0.45 + (Math.random() * 0.35 * (h / 1.5));
-                }
-                const sx = 0.6 + Math.random() * 0.5;
-                const sy = heightFactor; 
-                const sz = 0.6 + Math.random() * 0.5;
-                lod.scale.set(sx, sy, sz);
-
-                this.seaweedGroup.add(lod);
-                this.lodManager.register(lod);
-            }
-        }
+        // Populate seaweed 
+        const populator = new SeaweedPopulator(
+            this.seaweedGroup, 
+            this.lodManager, 
+            this.oceanFloor, 
+            LODLevels
+        );
+        populator.populate(seaweedCount, spread);
 
 
         // Populate jellyfish 
@@ -549,11 +419,7 @@ class UnderwaterWorld extends THREE.Object3D {
             const centerZ = (Math.random() - 0.5) * spread * 0.5;
             const centerTerrainHeight = Math.sin(centerX * 1.5) * Math.cos(centerZ * 1.5) * 0.3 + Math.sin(centerX * 0.8) * 0.2;
             
-            const center = new THREE.Vector3(
-                centerX,
-                centerTerrainHeight + 0.4,  
-                centerZ
-            );
+            const center = new THREE.Vector3(centerX, centerTerrainHeight + 0.4, centerZ);
             const radius = 1.5 + Math.random() * 2;
             const pathInfo = PathGenerator.circular(center, radius, 0.5, 6 + Math.floor(Math.random() * 3), Math.random() * Math.PI * 2);  
             const duration = 15 + Math.random() * 10;
@@ -577,11 +443,6 @@ class UnderwaterWorld extends THREE.Object3D {
             this.axolotlGroup.add(lod);
             this.lodManager.register(lod);
         }
-    }
-
-
-    setDangerousEntities(entities) {
-        this.dangerousEntities = entities;
     }
 
     
@@ -754,11 +615,11 @@ class UnderwaterWorld extends THREE.Object3D {
     dispose() {
         this.lodManager.clear();
     }
-    
-    updateFishAnimations(deltaTime) {
-        this.fishMixers.forEach(mixer => {
-            mixer.update(deltaTime);
-        });
+
+
+    // Helper functions
+    setDangerousEntities(entities) {
+        this.dangerousEntities = entities;
     }
 
     getBubbleLODStatus() {
