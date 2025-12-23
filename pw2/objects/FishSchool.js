@@ -1,0 +1,529 @@
+import * as THREE from 'three';
+import { Fish, FishSpecies } from './Fish.js';
+import { LODLevels } from '../LODManager.js';
+import { AvoidanceBehavior } from './AvoidanceBehavior.js';
+
+class Boid {
+    constructor(position, species) {
+        this.position = position.clone();
+        this.species = species;
+
+        this.velocity = new THREE.Vector3(
+            (Math.random() - 0.5) * 0.2, 
+            (Math.random() - 0.5) * 0.1,
+            (Math.random() - 0.5) * 0.2
+        );
+        this.acceleration = new THREE.Vector3();
+        
+        this.maxSpeed = 0.15;        
+        this.maxForce = 0.01;  
+        
+        this.pathMixer = null;
+        this.pathAction = null;
+
+        this.isSelected = false;
+        this.originalMaterials = new Map();
+        this.selectionMaterial = new THREE.MeshStandardMaterial({
+            color: 0xffff00,
+            emissive: 0xffaa00,
+            emissiveIntensity: 0.5,
+            metalness: 0.3,
+            roughness: 0.7
+        });
+        
+
+        this.lod = new THREE.LOD();
+        
+        const detailedFish = new Fish({ species: this.species });
+        this.lod.addLevel(detailedFish, LODLevels.HIGH);
+        
+        const simpleFish = Fish.createSimpleLOD(
+            species.color, 
+            species.bodyLength, 
+            species.bodyHeight, 
+            species.bodyWidth,
+            species.texturePath 
+        );
+        this.lod.addLevel(simpleFish, LODLevels.LOW);
+        
+        if (this.velocity.length() > 0.01) {
+            const direction = this.velocity.clone().normalize();
+            const targetQuaternion = new THREE.Quaternion().setFromUnitVectors(
+                new THREE.Vector3(1, 0, 0),
+                direction
+            );
+            this.lod.quaternion.copy(targetQuaternion);
+        }
+
+        this.lod.position.copy(this.position);
+
+        const dummyClip = new THREE.AnimationClip('dummy', 0.1, []);
+        this.pathMixer = new THREE.AnimationMixer(this.lod);
+        this.pathAction = this.pathMixer.clipAction(dummyClip);
+        AvoidanceBehavior.initializeAvoidanceData(this.lod, this.pathMixer, this.pathAction);
+    }
+
+    
+    // BVH-accelerated neighbor finding
+    findNeighbors(bvhManager, searchRadius, types = ['boid']) {
+        if (!bvhManager || !bvhManager.bvhEnabled) {
+            return null; 
+        }
+        
+        const neighbors = bvhManager.findEntitiesInRadius(
+            this.position,
+            searchRadius,
+            this.lod,
+            types
+        );
+        
+        return neighbors;
+    }
+    
+
+    // Rule 1: Separation - BVH accelerated
+    separate(boids, separationDistance, bvhManager) {
+        const steer = new THREE.Vector3();
+        let count = 0;
+        
+        // Try BVH acceleration first
+        if (bvhManager && bvhManager.bvhEnabled) {
+            const neighbors = this.findNeighbors(bvhManager, separationDistance, ['boid']);
+            
+            if (neighbors) {
+                for (let neighbor of neighbors) {
+                    const other = neighbor.entity;
+                    const distance = neighbor.distance;
+                    
+                    if (distance > 0 && distance < separationDistance) {
+                        const diff = new THREE.Vector3()
+                            .subVectors(this.position, other.position)
+                            .normalize()
+                            .divideScalar(distance);
+                        steer.add(diff);
+                        count++;
+                    }
+                }
+                
+                if (count > 0) {
+                    steer.divideScalar(count);
+                    steer.normalize();
+                    steer.multiplyScalar(this.maxSpeed);
+                    steer.sub(this.velocity);
+                    steer.clampLength(0, this.maxForce);
+                }
+                
+                return steer;
+            }
+        }
+        
+        // Fallback to brute force
+        for (let other of boids) {
+            const distance = this.position.distanceTo(other.position);
+            
+            if (other !== this && distance > 0 && distance < separationDistance) {
+                const diff = new THREE.Vector3()
+                    .subVectors(this.position, other.position)
+                    .normalize()
+                    .divideScalar(distance);
+                steer.add(diff);
+                count++;
+            }
+        }
+        
+        if (count > 0) {
+            steer.divideScalar(count);
+            steer.normalize();
+            steer.multiplyScalar(this.maxSpeed);
+            steer.sub(this.velocity);
+            steer.clampLength(0, this.maxForce);
+        }
+        
+        return steer;
+    }
+    
+
+    // Rule 2: Alignment - BVH accelerated
+    align(boids, neighborDistance, bvhManager) {
+        const steer = new THREE.Vector3();
+        let count = 0;
+        
+        // Try BVH acceleration first
+        if (bvhManager && bvhManager.bvhEnabled) {
+            const neighbors = this.findNeighbors(bvhManager, neighborDistance, ['boid']);
+            
+            if (neighbors) {
+                for (let neighbor of neighbors) {
+                    const other = neighbor.entity;
+                    // Find the corresponding boid
+                    const boid = boids.find(b => b.lod === other);
+                    if (boid) {
+                        steer.add(boid.velocity);
+                        count++;
+                    }
+                }
+                
+                if (count > 0) {
+                    steer.divideScalar(count);
+                    steer.normalize();
+                    steer.multiplyScalar(this.maxSpeed);
+                    steer.sub(this.velocity);
+                    steer.clampLength(0, this.maxForce);
+                }
+                
+                return steer;
+            }
+        }
+        
+        // Fallback to brute force
+        for (let other of boids) {
+            const distance = this.position.distanceTo(other.position);
+            
+            if (other !== this && distance > 0 && distance < neighborDistance) {
+                steer.add(other.velocity);
+                count++;
+            }
+        }
+        
+        if (count > 0) {
+            steer.divideScalar(count);
+            steer.normalize();
+            steer.multiplyScalar(this.maxSpeed);
+            steer.sub(this.velocity);
+            steer.clampLength(0, this.maxForce);
+        }
+        
+        return steer;
+    }
+    
+
+    // Rule 3: Cohesion - BVH accelerated
+    cohesion(boids, neighborDistance, bvhManager) {
+        const steer = new THREE.Vector3();
+        let count = 0;
+        
+        // Try BVH acceleration first
+        if (bvhManager && bvhManager.bvhEnabled) {
+            const neighbors = this.findNeighbors(bvhManager, neighborDistance, ['boid']);
+            
+            if (neighbors) {
+                for (let neighbor of neighbors) {
+                    steer.add(neighbor.entity.position);
+                    count++;
+                }
+                
+                if (count > 0) {
+                    steer.divideScalar(count);
+                    return this.seek(steer);
+                }
+                
+                return steer;
+            }
+        }
+        
+        // Fallback to brute force
+        for (let other of boids) {
+            const distance = this.position.distanceTo(other.position);
+            
+            if (other !== this && distance > 0 && distance < neighborDistance) {
+                steer.add(other.position);
+                count++;
+            }
+        }
+        
+        if (count > 0) {
+            steer.divideScalar(count);
+            return this.seek(steer);
+        }
+        
+        return steer;
+    }
+    
+    seek(target) {
+        const desired = new THREE.Vector3().subVectors(target, this.position);
+        desired.normalize();
+        desired.multiplyScalar(this.maxSpeed);
+        
+        const steer = new THREE.Vector3().subVectors(desired, this.velocity);
+        steer.clampLength(0, this.maxForce);
+        return steer;
+    }
+
+
+    boundaries(center, radius) {
+        const steer = new THREE.Vector3();
+        const distance = this.position.distanceTo(center);
+        
+        if (distance > radius) {
+            const desired = new THREE.Vector3().subVectors(center, this.position);
+            desired.normalize();
+            desired.multiplyScalar(this.maxSpeed);
+            
+            steer.subVectors(desired, this.velocity);
+            steer.clampLength(0, this.maxForce * 2);
+        }
+        return steer;
+    }
+
+
+    avoidEnvironment(bvhManager, environmentAvoidance, avoidanceDistance = 2.0) {
+        // Try BVH acceleration first
+        if (bvhManager && bvhManager.bvhEnabled) {
+            const collision = bvhManager.checkEnvironmentCollision(
+                this.lod, 
+                avoidanceDistance
+            );
+            
+            if (!collision) return new THREE.Vector3();
+            
+            // Create repulsion force greater than rules of boid
+            const avoidForce = collision.avoidDirection
+                .clone()
+                .multiplyScalar(collision.urgency * this.maxForce * 5.0);
+            
+            // If too close, push back
+            if (collision.urgency > 0.95) {
+                const pushAmount = (1.0 - collision.urgency) * 0.05;
+                this.position.add(collision.avoidDirection.clone().multiplyScalar(pushAmount));
+            }
+            
+            return avoidForce;
+        } 
+
+
+        // Fallback to brute force
+        if (environmentAvoidance) {
+            const collision = environmentAvoidance.checkCollision(
+                this.position,
+                avoidanceDistance
+            );
+            
+            if (!collision) return new THREE.Vector3();
+            
+            const avoidForce = collision.avoidDirection
+                .clone()
+                .multiplyScalar(collision.urgency * this.maxForce * 5.0);
+            
+            // Push back if too close
+            if (collision.urgency > 0.95) {
+                const pushAmount = (avoidanceDistance - collision.distance) * 0.1;
+                this.position.add(collision.avoidDirection.clone().multiplyScalar(pushAmount));
+            }
+            
+            return avoidForce;
+        }
+        
+        return new THREE.Vector3();
+    }
+
+    
+    flock(boids, center, radius, schoolParams, bvhManager, environmentAvoidance, collisionsEnabled = true) {
+        const separation = this.separate(boids, schoolParams.separationDistance, bvhManager);
+        const alignment = this.align(boids, schoolParams.neighborDistance, bvhManager);
+        const cohesion = this.cohesion(boids, schoolParams.neighborDistance, bvhManager);
+        const boundary = this.boundaries(center, radius);
+        
+        // ONLY check environment if collisions enabled
+        const environment = collisionsEnabled 
+            ? this.avoidEnvironment(bvhManager, environmentAvoidance, 0.8)
+            : new THREE.Vector3();
+        
+        separation.multiplyScalar(schoolParams.separationWeight);  
+        alignment.multiplyScalar(schoolParams.alignmentWeight);   
+        cohesion.multiplyScalar(schoolParams.cohesionWeight);    
+        boundary.multiplyScalar(schoolParams.boundaryWeight);
+        environment.multiplyScalar(4.0);
+        
+        this.acceleration.add(separation);
+        this.acceleration.add(alignment);
+        this.acceleration.add(cohesion);
+        this.acceleration.add(boundary);
+        this.acceleration.add(environment);
+    }
+    
+    setSelected(selected) {
+        if (this.isSelected === selected) return;
+        
+        this.isSelected = selected;
+        
+        if (selected) {
+            this.lod.traverse(child => {
+                if (child.isMesh && child.material) {
+                    this.originalMaterials.set(child, child.material);
+                    child.material = this.selectionMaterial;
+                }
+            });
+        } else {
+            this.lod.traverse(child => {
+                if (child.isMesh && this.originalMaterials.has(child)) {
+                    child.material = this.originalMaterials.get(child);
+                }
+            });
+            this.originalMaterials.clear();
+        }
+    }
+    
+    update(deltaTime, dangerousEntities, dangerRadius, avoidanceConfig) {
+        const data = this.lod.userData.avoidanceData;
+        
+        AvoidanceBehavior.updateAvoidance(this.lod, dangerousEntities || [], deltaTime, avoidanceConfig);
+        
+        if (data && !data.isPanicking && !data.isReturningToPath) {
+            this.velocity.add(this.acceleration);
+            this.velocity.clampLength(0, this.maxSpeed);
+            this.position.add(this.velocity);
+            this.acceleration.multiplyScalar(0);
+            
+            if (this.velocity.length() > 0.01) {
+                const direction = this.velocity.clone().normalize();
+                const targetQuaternion = new THREE.Quaternion().setFromUnitVectors(
+                    new THREE.Vector3(1, 0, 0),
+                    direction
+                );
+                this.lod.quaternion.slerp(targetQuaternion, 0.08);
+            }
+            
+            this.lod.position.copy(this.position);
+        } else {
+            this.position.copy(this.lod.position);
+        }
+        
+        const visibleLevel = this.lod.getCurrentLevel();
+        const fish = this.lod.levels[visibleLevel]?.object;
+        if (fish && fish.animate && !data.isPanicking && !data.isReturningToPath) {
+            fish.animate(deltaTime);
+        }
+    }
+}
+
+class FishSchool extends THREE.Group {
+    constructor({
+        fishCount = 20,
+        species = FishSpecies.TROPICAL,
+        center = new THREE.Vector3(0, 2, 0),
+        radius = 4,
+        bvhManager = null, 
+        environmentAvoidance = null
+    } = {}) {
+        super();
+        
+        this.name = 'FishSchool';
+        this.boids = [];
+        this.center = center;
+        this.radius = radius;
+        this.bvhManager = bvhManager;
+        this.environmentAvoidance = environmentAvoidance;
+        this.collisionsEnabled = true;
+
+        this.flockingParams = {
+            separationWeight: 1.8,
+            alignmentWeight: 1.2,
+            cohesionWeight: 0.8,
+            avoidanceWeight: 3.5,
+            boundaryWeight: 1.5,
+            separationDistance: 1.2,
+            neighborDistance: 3.0,
+            maxSpeed: 0.15,
+            maxForce: 0.01,
+            dangerRadius: 6.0
+        };
+        
+        for (let i = 0; i < fishCount; i++) {
+            const angle = (i / fishCount) * Math.PI * 2;
+            const r = Math.random() * radius * 0.6;  
+            
+            const position = new THREE.Vector3(
+                center.x + Math.cos(angle) * r,
+                center.y + (Math.random() - 0.5) * 1.5,  
+                center.z + Math.sin(angle) * r
+            );
+            
+            const boid = new Boid(position, species);
+            this.boids.push(boid);
+            this.add(boid.lod);
+        }
+    }
+    
+    setBVHManager(bvhManager) {
+        this.bvhManager = bvhManager;
+    }
+
+    updateEnvironmentObstacle(name, newObstacle) {
+        const index = this.environmentAvoidance.staticObstacles.findIndex(
+            obstacle => obstacle.name === name
+        );
+        
+        if (index !== -1) {
+            this.environmentAvoidance.staticObstacles.splice(index, 1);
+        }
+        
+        if (newObstacle) {
+            const obstacleData = newObstacle.mesh ? newObstacle : { mesh: newObstacle };
+            
+            this.environmentAvoidance.registerObstacle(obstacleData.mesh, {
+                avoidanceDistance: obstacleData.avoidanceDistance || 2.0,
+                inverted: obstacleData.inverted || false,
+                useBox: obstacleData.useBox
+            });
+            
+            const lastObstacle = this.environmentAvoidance.staticObstacles[
+                this.environmentAvoidance.staticObstacles.length - 1
+            ];
+            if (lastObstacle) {
+                lastObstacle.name = name;
+            }
+        }
+    }
+    
+    update(deltaTime, camera, bvhManager, dangerousEntities = []) {
+        // Flocking calculations for non-panicking boids
+        for (let boid of this.boids) {
+            const data = boid.lod.userData.avoidanceData;
+            if (!data || (!data.isPanicking && !data.isReturningToPath)) {
+                boid.flock(
+                    this.boids, 
+                    this.center, 
+                    this.radius, 
+                    this.flockingParams, 
+                    this.bvhManager, 
+                    this.environmentAvoidance,
+                    this.collisionsEnabled 
+                );
+            }
+        }
+
+        const avoidanceConfig = {
+            dangerRadius: this.flockingParams.dangerRadius,
+            waitBeforeReturn: 0.8,
+            panicSpeed: 8.0,
+            slowdownSpeed: 3.0,
+            returnSpeed: 2.5,
+            burstDecay: 0.90,
+            bvhManager: bvhManager,
+            environmentAvoidance: this.collisionsEnabled ? this.environmentAvoidance : null,  
+            environmentAvoidanceDistance: 1,
+        };
+        
+        for (let boid of this.boids) {
+            boid.update(deltaTime, dangerousEntities, this.flockingParams.dangerRadius, avoidanceConfig);
+        }
+        
+        if (camera) {
+            for (let boid of this.boids) {
+                boid.lod.update(camera);
+            }
+        }
+    }
+
+    updateFlockingParam(param, value) {
+        this.flockingParams[param] = value;
+        
+        if (param === 'maxSpeed' || param === 'maxForce') {
+            this.boids.forEach(boid => {
+                boid[param] = value;
+            });
+        }
+    }
+}
+
+export { FishSchool, Boid };
