@@ -394,17 +394,24 @@ class UnderwaterWorld extends THREE.Object3D {
         // Populate seaweed
         const seaweedSpeciesArray = Object.values(SeaweedSpecies);
         for (let i = 0; i < seaweedCount; i++) {
+            const lod = new THREE.LOD();
             const species = seaweedSpeciesArray[Math.floor(Math.random() * seaweedSpeciesArray.length)];
-            const seaweed = new Seaweed({ species });
             
-            seaweed.position.set(
+            const detailedSeaweed = new Seaweed({ species });
+            lod.addLevel(detailedSeaweed, LODLevels.HIGH);
+            
+            const simpleSeaweed = Seaweed.createSimpleLOD(species.height, species.color);
+            lod.addLevel(simpleSeaweed, LODLevels.LOW);
+            
+            lod.position.set(
                 (Math.random() - 0.5) * spread,
                 0,
                 (Math.random() - 0.5) * spread
             );
-            seaweed.rotation.y = Math.random() * Math.PI * 2;
+            lod.rotation.y = Math.random() * Math.PI * 2;
             
-            this.seaweedGroup.add(seaweed);
+            this.seaweedGroup.add(lod);
+            this.lodManager.register(lod);
         }
 
 
@@ -560,8 +567,12 @@ class UnderwaterWorld extends THREE.Object3D {
         });
         
         // Update seaweed
-        this.seaweedGroup.children.forEach(seaweed => {
-            if (seaweed.update) seaweed.update(time);
+        this.seaweedGroup.children.forEach(lod => {
+            const visibleLevel = lod.getCurrentLevel();
+            const seaweed = lod.levels[visibleLevel]?.object;
+            if (seaweed && seaweed.update) {
+                seaweed.update(time);
+            }
         });
 
         // Update bubble system

@@ -322,6 +322,64 @@ class Seaweed extends THREE.Object3D {
         }
     }
 
+    static createSimpleLOD(height, color) {
+        const group = new THREE.Group();
+        
+        const tallGeometry = new THREE.PlaneGeometry(0.08, height, 1, 1);
+        const positions = tallGeometry.attributes.position;
+        
+        for (let i = 0; i < positions.count; i++) {
+            const y = positions.getY(i);
+            const normalizedHeight = (y + height / 2) / height;
+            
+            if (normalizedHeight > 0.3) {
+                const curveAmount = (normalizedHeight - 0.3) / 0.7; 
+                positions.setX(i, positions.getX(i) * (1 - curveAmount * 0.3)); 
+                positions.setZ(i, positions.getZ(i) - curveAmount * height * 0.2); 
+            }
+        }
+        
+        const tallMaterial = new THREE.MeshBasicMaterial({
+            color: color,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.9
+        });
+        const tallBlade = new THREE.Mesh(tallGeometry, tallMaterial);
+        tallBlade.position.y = height / 2;
+        tallBlade.rotation.y = -0.3; 
+        group.add(tallBlade);
+        
+        const shortHeight = height * 0.6;
+        const shortGeometry = new THREE.PlaneGeometry(0.06, shortHeight, 1, 1);
+        const shortPositions = shortGeometry.attributes.position;
+        
+        for (let i = 0; i < shortPositions.count; i++) {
+            const y = shortPositions.getY(i);
+            const normalizedHeight = (y + shortHeight / 2) / shortHeight;
+            
+            if (normalizedHeight > 0.3) {
+                const curveAmount = (normalizedHeight - 0.3) / 0.7;
+                shortPositions.setX(i, shortPositions.getX(i) * (1 - curveAmount * 0.3));
+                shortPositions.setZ(i, shortPositions.getZ(i) - curveAmount * shortHeight * 0.25);
+            }
+        }
+        
+        const shortMaterial = new THREE.MeshBasicMaterial({
+            color: color,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.9
+        });
+        const shortBlade = new THREE.Mesh(shortGeometry, shortMaterial);
+        shortBlade.position.y = shortHeight / 2;
+        shortBlade.position.x = 0.04;
+        shortBlade.rotation.y = Math.PI * 0.4; 
+        group.add(shortBlade);
+        
+        return group;
+    }
+
     update(time) {
         this.blades.forEach((blade) => {
             blade.material.uniforms.time.value = time;
