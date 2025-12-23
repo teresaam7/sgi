@@ -11,6 +11,7 @@ import { LODManager, LODLevels } from '../LODManager.js';
 import { FishSchool } from './FishSchool.js';
 import { Axolotl } from './Axolotl.js';
 import { AvoidanceBehavior } from './AvoidanceBehavior.js';
+import { EnvironmentAvoidance } from './EnvironmentAvoidance.js';
 import { OceanFloor } from './OceanFloor.js';
 import { UnderwaterVideoSphere} from './VideoTexture.js';
 import { MarineSnow } from './MarineSnow.js';
@@ -87,6 +88,24 @@ class UnderwaterWorld extends THREE.Object3D {
             avoidanceDistance: 0.2,
             inverted: true
         });
+
+
+        this.environmentAvoidance = new EnvironmentAvoidance();
+        this.environmentAvoidance.registerObstacle(this.oceanFloor.mesh, {
+            avoidanceDistance: 1.0,
+            inverted: false,
+            useBox: true
+        });
+
+        this.environmentAvoidance.registerObstacle({
+            center: new THREE.Vector3(0, 0, 0),
+            radius: 15,
+            inverted: true,
+            useBox: false
+        }, {
+            avoidanceDistance: 0.8
+        });
+
 
         this.terrainGroup = new THREE.Group();
         this.terrainGroup.name = 'TerrainGroup';
@@ -234,26 +253,11 @@ class UnderwaterWorld extends THREE.Object3D {
                         fishCount: schoolSize,
                         species: schoolSpecies,
                         center: schoolCenter,
-                        radius: schoolRadius
+                        radius: schoolRadius,
+                        bvhManager: bvhManager,
+                        environmentAvoidance: this.environmentAvoidance
                     });
-                    fishSchool.setBVHManager(bvhManager);
 
-                    fishSchool.registerEnvironmentObstacles([
-                        {
-                            mesh: this.oceanFloor.mesh,
-                            avoidanceDistance: 0.8,
-                            inverted: false,
-                            useBox: true
-                        },
-                        {
-                            center: new THREE.Vector3(0, 0, 0),
-                            radius: 15,
-                            avoidanceDistance: 0.8,
-                            inverted: true,
-                            useBox: false
-                        }
-                    ]);
-                    
                     this.schoolGroup.add(fishSchool);
                     this.fishSchools.push(fishSchool);
                 }
@@ -659,6 +663,7 @@ class UnderwaterWorld extends THREE.Object3D {
                     returnSpeed: 2.5,
                     burstDecay: 0.90,
                     bvhManager: this.bvhManager,
+                    environmentAvoidance: this.environmentAvoidance,
                     environmentAvoidanceDistance: 1.5
                 });
             } else if (fish && fish.animate) {
@@ -726,6 +731,7 @@ class UnderwaterWorld extends THREE.Object3D {
                     returnSpeed: 2.5,
                     burstDecay: 0.90,
                     bvhManager: this.bvhManager,
+                    environmentAvoidance: this.environmentAvoidance,
                     environmentAvoidanceDistance: 1
                 });
             } else if (axolotl && axolotl.animate) {
