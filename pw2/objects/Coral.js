@@ -21,7 +21,7 @@ export const CoralSpecies = {
         variableAngle: 8,
         branchLength: 0.2,
         lengthFactor: 0.7,
-        color: 0xD4AF37, //0xD4AF37
+        color: 0xD4AF37, 
         texturePath: 'textures/corals/coral.jpg',
         textureRepeat: { x: 1, y: 1 },
         tags: ['staghorn']
@@ -148,7 +148,6 @@ class Coral extends THREE.Object3D {
         if (this.texturePath) {
             const textureLoader = new THREE.TextureLoader();
             
-            // Load color texture
             const texture = textureLoader.load(this.texturePath);
             texture.wrapS = THREE.RepeatWrapping;
             texture.wrapT = THREE.RepeatWrapping;
@@ -215,7 +214,6 @@ class Coral extends THREE.Object3D {
         const startVertices = [];
         const endVertices = [];
 
-        // Create vertices
         for (let i = 0; i < segments; i++) {
             const angle = (i / segments) * Math.PI * 2;
             const offset = right.clone().multiplyScalar(Math.cos(angle) * radius)
@@ -233,7 +231,6 @@ class Coral extends THREE.Object3D {
             endVertices.push(vertexIndex++);
         }
 
-        // Fill sides with triangles
         for (let i = 0; i < segments; i++) {
             const next = (i + 1) % segments;
             indices.push(

@@ -244,7 +244,7 @@ class UnderwaterWorld extends THREE.Object3D {
         }
 
 
-        // Populate bubbles - Create bubble emitter sources
+        // Populate bubbles
         this.bubbleSystem = new BubbleSystem({
             defaultEmitterConfig: {
                 riseSpeed: 0.4,
@@ -262,7 +262,6 @@ class UnderwaterWorld extends THREE.Object3D {
             }
         });
 
-        // Create 3-5 bubble sources with volcanic vents
         const numSources = 3 + Math.floor(Math.random() * 3);
         for (let i = 0; i < numSources; i++) {
             const x = (Math.random() - 0.5) * spread * 0.6;
@@ -491,7 +490,6 @@ class UnderwaterWorld extends THREE.Object3D {
             const dangers = this.dangerousEntities || [];
             
             this.fishSchools.forEach(school => {
-                // Pass collision state to school
                 school.collisionsEnabled = this.collisionsEnabled;
                 
                 const schoolDangers = [...dangers, ...this.axolotlGroup.children];
@@ -511,7 +509,6 @@ class UnderwaterWorld extends THREE.Object3D {
                         }
                     });
 
-                    // ONLY update submarine obstacle if collisions enabled
                     if (this.collisionsEnabled && submarine && this.environmentAvoidance) {
                         school.updateEnvironmentObstacle('submarine', {
                             mesh: submarine,
@@ -565,10 +562,9 @@ class UnderwaterWorld extends THREE.Object3D {
             const visibleLevel = lod.getCurrentLevel();
             const axolotl = lod.levels[visibleLevel]?.object;
             
-            // Clamp Y position to prevent going through floor
             const terrainHeight = Math.sin(lod.position.x * 1.5) * Math.cos(lod.position.z * 1.5) * 0.3 
                                 + Math.sin(lod.position.x * 0.8) * 0.2;
-            const minY = terrainHeight + 0.5; // Small offset above terrain
+            const minY = terrainHeight + 0.5;
             if (lod.position.y < minY) {
                 lod.position.y = minY;
             }

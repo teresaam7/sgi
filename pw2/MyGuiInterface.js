@@ -20,11 +20,15 @@ class MyGuiInterface  {
         const paramsAxis = {visible: true};
 
         const viewFolder = this.datgui.addFolder( 'View' );
+        viewFolder.add(this.contents, 'collisionsEnabled').name('Enable Collisions').onChange((value) => {
+            this.contents.toggleCollisions(value);
+        });
         viewFolder.add(this.contents, 'wireframe').name("wireframe").onChange( (value) => { this.contents.updateWireframe(value) } );
         viewFolder.add(paramsAxis, 'visible').name('axis')
         .onChange((value) => {
             this.contents.axis.visible = value;
         });
+        
 
         const planeFolder = this.datgui.addFolder( 'Plane' );
         planeFolder.addColor( data, 'diffuse color' ).onChange( (value) => { this.contents.updateDiffusePlaneColor(value) } );
@@ -367,9 +371,6 @@ class MyGuiInterface  {
         
         const bvhFolder = this.datgui.addFolder('BVH Acceleration')
 
-        bvhFolder.add(this.contents, 'collisionsEnabled').name('Enable Collisions').onChange((value) => {
-            this.contents.toggleCollisions(value);
-        });
         
         bvhFolder.add(this.contents, 'bvhEnabled').name('Enable BVH').onChange((value) => {
             this.contents.toggleBVH(value)

@@ -37,7 +37,7 @@ export const FishSpecies = {
         tailFinLength: 0.05,
         tailFinHeight: 0.06,
         finSize: 0.06,
-        color: 0x828282, //0x2f4f4f
+        color: 0x828282, 
         texturePath: 'textures/fishes/scales.jpg',
         textureRepeatS: 10,  
         textureRepeatT: 1,  
@@ -142,7 +142,6 @@ class Fish extends THREE.Object3D {
 
         const upperTailFinGeometry = this.createTailFinGeometry(tailFinLength, tailFinHeight, true);
         this.upperTailFin = new THREE.Mesh(upperTailFinGeometry, fishMaterial);
-        // bone2 is at -length/2 relative to bone1, which is at -length/3 from bone0
         this.upperTailFin.position.set(0, 0, 0);
         this.bones[2].add(this.upperTailFin);
 
@@ -158,8 +157,8 @@ class Fish extends THREE.Object3D {
         const geometry = new THREE.BufferGeometry();
         
         const vertices = new Float32Array([
-            // Front section - nose (rígido)
-            length/6, 0, 0,                             // 0: nose (ponta)
+            // Front section - nose
+            length/6, 0, 0,                             // 0: nose 
             
             // Front ring 
             length/12, height/2, 0,                     // 1: top

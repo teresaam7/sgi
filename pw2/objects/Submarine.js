@@ -29,7 +29,7 @@ class Submarine extends THREE.Object3D {
         this.windowVideoEnabled = true;
         this.windowVideoCircle = null;
 
-        // Controles
+        // Controls
         this.keys = {};
         this._onKeyDown = this.onKeyDown.bind(this);
         this._onKeyUp = this.onKeyUp.bind(this);
@@ -252,7 +252,7 @@ class Submarine extends THREE.Object3D {
         handleGeo.applyMatrix4(handleMatrix);
         ringGeometries.push(handleGeo);
         
-        // Spokes - 6 spokes radiating from center
+        // Spokes
         const spokeGeo = new THREE.BoxGeometry(0.3, 0.04, 0.04);
         for (let i = 0; i < 6; i++) {
             const angle = (i / 6) * Math.PI * 2;
@@ -336,7 +336,6 @@ class Submarine extends THREE.Object3D {
             const y = Math.cos(angle) * screwRadius;
             const z = Math.sin(angle) * screwRadius;
             
-            // Calculate direction from screw position to center
             const screwPos = new THREE.Vector3(3, y, z);
             const center = new THREE.Vector3(3, 0, 0);
             const direction = new THREE.Vector3().subVectors(center, screwPos).normalize();
@@ -345,7 +344,6 @@ class Submarine extends THREE.Object3D {
             const headGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.08, 6, 1, true);
             headGeo.scale(screwScale, screwScale, screwScale);
             
-            // Create proper rotation
             const tempObj = new THREE.Object3D();
             tempObj.position.copy(screwPos);
             tempObj.lookAt(center);
@@ -379,12 +377,10 @@ class Submarine extends THREE.Object3D {
             screwGeometries.push(capGeo);
         }
         
-        // Merge all screws into one mesh
         const mergedScrewGeometry = BufferGeometryUtils.mergeGeometries(screwGeometries, false);
         const mergedScrews = new THREE.Mesh(mergedScrewGeometry, this.materials.screw);
         windowGroup.add(mergedScrews);
         
-        // Clean up
         screwGeometries.forEach(geo => geo.dispose());
     }
 
@@ -418,16 +414,14 @@ class Submarine extends THREE.Object3D {
                 this.windowVideoCircles = [];
             }
             
-            // Store both video and glass reference together
             this.windowVideoCircles.push({ video: videoCircle, glass: glass, group: windowGroup });
-            // Ensure video circle also renders after scene geometry
             videoCircle.renderOrder = 999;
             windowGroup.add(videoCircle);
         } else {
             windowGroup.add(glass);
         }
 
-        // Screws - merged
+        // Screws
         const screwPositions = 8;
         const screwRadius = 1.75;
         const screwScale = 1;
@@ -479,7 +473,6 @@ class Submarine extends THREE.Object3D {
             screwGeometries.push(capGeo);
         }
         
-        // Merge screws
         const mergedScrewGeometry = BufferGeometryUtils.mergeGeometries(screwGeometries, false);
         const mergedScrews = new THREE.Mesh(mergedScrewGeometry, this.materials.screw);
         windowGroup.add(mergedScrews);

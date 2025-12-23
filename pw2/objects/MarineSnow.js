@@ -54,7 +54,6 @@ class MarineSnow extends THREE.Object3D {
         const sizes = new Float32Array(this.particleCount);
 
         for (let i = 0; i < this.particleCount; i++) {
-        // Random position within the semisphere
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.random() * Math.PI / 2;
         const r = Math.random() * this.radius * 0.95;
@@ -72,7 +71,6 @@ class MarineSnow extends THREE.Object3D {
         sizes[i] = size;
 
 
-        // Store particle data
         this.particles.push({
             fallSpeed: this.fallSpeedRange.min + 
                             Math.random() * (this.fallSpeedRange.max - this.fallSpeedRange.min),
@@ -105,7 +103,6 @@ class MarineSnow extends THREE.Object3D {
         let y = positions.array[idx + 1];
         let z = positions.array[idx + 2];
 
-        // Apply horizontal drift -> meandering
         const meanderX = Math.sin(this.time * particle.driftSpeed + particle.meanderOffset) * 
                                                     particle.meanderRadius * deltaTime * 2;
         const meanderZ = Math.cos(this.time * particle.driftSpeed + particle.meanderOffset * 1.3) * 
@@ -114,7 +111,6 @@ class MarineSnow extends THREE.Object3D {
         x += meanderX;
         z += meanderZ;
         
-        // Apply falling
         y -= particle.fallSpeed;
         
         // Check submarine collision and respawn if needed
@@ -141,7 +137,6 @@ class MarineSnow extends THREE.Object3D {
     }
 
 
-    // Helper functions
     generateValidPosition(submarine = null, bvhManager = null, maxAttempts = 10) {
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
             const theta = Math.random() * Math.PI * 2;
@@ -152,12 +147,10 @@ class MarineSnow extends THREE.Object3D {
             const y = this.center.y + r * Math.cos(phi);
             const z = this.center.z + r * Math.sin(phi) * Math.sin(theta);
 
-            // If no submarine, any position is valid
             if (!submarine) {
                 return { x, y, z };
             }
 
-            // Check if position is clear of submarine
             if (!this.checkSubmarineCollision(x, y, z, submarine, bvhManager)) {
                 return { x, y, z };
             }
@@ -169,7 +162,7 @@ class MarineSnow extends THREE.Object3D {
         
         return {
             x: this.center.x + r * Math.cos(theta) * 0.1,
-            y: this.center.y + this.radius * 0.9, // Near top
+            y: this.center.y + this.radius * 0.9, 
             z: this.center.z + r * Math.sin(theta) * 0.1
         };
     }
@@ -179,10 +172,8 @@ class MarineSnow extends THREE.Object3D {
         const dy = y - this.center.y;
         const dz = z - this.center.z;
         
-        // Check if below seabed
         if (y <= this.center.y) return false;
         
-        // Check if within hemisphere radius
         const distSquared = dx * dx + dy * dy + dz * dz;
         return distSquared <= this.radius * this.radius;
     }

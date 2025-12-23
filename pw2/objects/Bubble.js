@@ -125,7 +125,7 @@ class BubbleEmitter extends THREE.Object3D {
     }
 
     checkSubmarineCollision(bubbleWorldPos, submarine, bvhManager) {
-        // Try BVH acceleration first
+        // BVH acceleration first
         if (bvhManager && bvhManager.bvhEnabled) {
             return bvhManager.checkPointCollision(bubbleWorldPos, 'submarine', 0.01);
         }

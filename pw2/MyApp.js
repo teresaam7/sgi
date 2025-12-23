@@ -521,7 +521,6 @@ class MyApp  {
      * it updates the active camera and the controls
      */
     updateCameraIfRequired() {
-        // Camera changed?
         if (this.lastCameraName !== this.activeCameraName) {
             this.lastCameraName = this.activeCameraName;
             this.activeCamera = this.cameras[this.activeCameraName]

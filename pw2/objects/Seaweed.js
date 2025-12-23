@@ -401,7 +401,6 @@ class SeaweedPopulator extends THREE.Object3D {
         this.centerAngleOffsets = [];
         this.centerSpiralTicks = [];
 
-        // Constants
         this.placement_modes = [
             { mode: 'random', weight: 0.40 },
             { mode: 'circular', weight: 0.25 },

@@ -280,7 +280,6 @@ class MyContents  {
     toggleCollisions(enabled) {
         this.collisionsEnabled = enabled;
         
-        // Pass the state to the world
         if (this.world) {
             this.world.collisionsEnabled = enabled;
         }
@@ -354,7 +353,7 @@ class MyContents  {
         const camera = this.app.activeCamera?.camera ?? this.app.activeCamera;
 
         if (this.pickingManager) {
-            // Keep the picking manager aware of the active camera
+            //  the picking manager is aware of the active camera
             const disablePicking = (this.app.activeCameraName === 'Submarine View');
             this.pickingManager.setEnabled(!disablePicking);
             if (camera) {
