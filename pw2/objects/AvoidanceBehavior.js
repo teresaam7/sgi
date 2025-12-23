@@ -8,22 +8,32 @@ class AvoidanceBehavior {
         let closestDistance = Infinity;
         
         for (const danger of dangerousEntities) {
+            let effectiveRadius = dangerRadius;
+            if (danger.userData?.dangerType === 'submarine') {
+                effectiveRadius = 6.0; 
+            } else if (danger.userData?.dangerType === 'axolotl') {
+                effectiveRadius = 2.0; 
+            }
+            
             const distance = entity.position.distanceTo(danger.position);
-            if (distance < dangerRadius && distance < closestDistance) {
+            if (distance < effectiveRadius && distance < closestDistance) {
                 closestDistance = distance;
                 closestDanger = danger;
+                closestDanger.effectiveRadius = effectiveRadius; 
             }
         }
         
-        return closestDanger ? { entity: closestDanger, distance: closestDistance } : null;
+        return closestDanger ? { entity: closestDanger, distance: closestDistance, radius: closestDanger.effectiveRadius } : null;
     }
-    
+
     static computeAvoidanceVector(entity, dangerInfo, dangerRadius) {
+        const effectiveRadius = dangerInfo.radius || dangerRadius;
+        
         const avoidDir = new THREE.Vector3()
             .subVectors(entity.position, dangerInfo.entity.position)
             .normalize();
         
-        const distanceFactor = dangerInfo.distance / dangerRadius;
+        const distanceFactor = dangerInfo.distance / effectiveRadius;
         const urgency = Math.pow(1.0 - distanceFactor, 3); 
         
         const strength = urgency * 25.0; 

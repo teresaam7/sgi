@@ -566,6 +566,8 @@ class UnderwaterWorld extends THREE.Object3D {
                 lod.quaternion.set(pathInfo.rotationValues[0], pathInfo.rotationValues[1], pathInfo.rotationValues[2], pathInfo.rotationValues[3]);
             }
 
+            lod.userData.dangerType = 'axolotl';
+
             AvoidanceBehavior.initializeAvoidanceData(lod, mixer, action);
             this.axolotlMixers.push(mixer);
             this.axolotlGroup.add(lod);
@@ -697,7 +699,7 @@ class UnderwaterWorld extends THREE.Object3D {
             // Clamp Y position to prevent going through floor
             const terrainHeight = Math.sin(lod.position.x * 1.5) * Math.cos(lod.position.z * 1.5) * 0.3 
                                 + Math.sin(lod.position.x * 0.8) * 0.2;
-            const minY = terrainHeight + 0.2; // Small offset above terrain
+            const minY = terrainHeight + 0.5; // Small offset above terrain
             if (lod.position.y < minY) {
                 lod.position.y = minY;
             }
