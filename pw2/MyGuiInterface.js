@@ -42,7 +42,7 @@ class MyGuiInterface  {
 
         const cameraFolder = this.datgui.addFolder('Camera')
         cameraFolder.add(this.app, 'activeCameraName', [ 'Free Fly', 'Mouse Control', 'Submarine View', 'Fixed Aquarium View', 
-            'Left Aquarium View', 'Right Aquarium View', 'Front Aquarium View', 'Back Aquarium View'] ).name("Active camera");
+            'Left Aquarium View', 'Right Aquarium View', 'Front Aquarium View', 'Back Aquarium View', 'Demo View'] ).name("Active camera");
         cameraFolder.open();
 
         const dofFolder = this.datgui.addFolder('Depth of Field');

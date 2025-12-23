@@ -5,6 +5,12 @@ import { Submarine } from './objects/Submarine.js';
 import { BVHManager } from './objects/BVHManager.js';
 import { PickingManager } from './objects/PickingManager.js';
 
+import { Coral, CoralSpecies } from './objects/Coral.js';  
+import { Fish, FishSpecies } from './objects/Fish.js';
+import { Seaweed} from './objects/Seaweed.js';
+
+import { PathGenerator } from './objects/KeyframeAnimation.js';
+
 /**
  *  This class contains the contents of out application
  */
@@ -30,7 +36,7 @@ class MyContents  {
         this.bvhVisualizeStructure = false;
         this.bvhDepth = 10;
         this.bvhMaxBoxes = 5000;
-        this.collisionsEnabled = true;
+        this.collisionsEnabled = false;
         
         this.pickingManager = null;
     }
@@ -95,10 +101,80 @@ class MyContents  {
             this.registerSubmarineInBVH();        
         }
 
+        this.createDemoArea();
+
         this.initPickingManager();
 
         this.registerEntitiesInBVH();
         this.registerPickableEntities();
+    }
+
+    createDemoArea() {
+        const demoGroup = new THREE.Group();
+        demoGroup.name = 'DemoArea';
+        
+        const demoX = 8;
+        const demoZ = 8;
+        
+        let demoGroundY = 0;
+        if (this.world && this.world.oceanFloor && typeof this.world.oceanFloor.getHeightAt === 'function') {
+            demoGroundY = this.world.oceanFloor.getHeightAt(demoX, demoZ);
+        }
+        
+        const stillFish = new Fish({ species: FishSpecies.CLOWNFISH });
+        stillFish.position.set(demoX - 1, demoGroundY + 0.5, demoZ);
+        demoGroup.add(stillFish);
+        this.demoStillFish = stillFish;
+        
+        const pathFishLOD = new THREE.LOD();
+        const pathFish = new Fish({ species: FishSpecies.TANG });
+        pathFishLOD.addLevel(pathFish, 0);
+        
+        const pathCenter = new THREE.Vector3(demoX + 1, demoGroundY + 1.5, demoZ);
+        const pathRadius = 1.0;
+        const pathInfo = PathGenerator.circular(pathCenter, pathRadius, 0, 8, 0);
+        const pathDuration = 8;
+        
+        const pathClip = PathGenerator.createAnimationClip('demo_path_fish', pathInfo, pathDuration);
+        const pathMixer = new THREE.AnimationMixer(pathFishLOD);
+        const pathAction = pathMixer.clipAction(pathClip);
+        pathAction.play();
+        
+        if (pathInfo.positionValues.length >= 3) {
+            pathFishLOD.position.set(pathInfo.positionValues[0], pathInfo.positionValues[1], pathInfo.positionValues[2]);
+        }
+        if (pathInfo.rotationValues.length >= 4) {
+            pathFishLOD.quaternion.set(pathInfo.rotationValues[0], pathInfo.rotationValues[1], pathInfo.rotationValues[2], pathInfo.rotationValues[3]);
+        }
+        
+        demoGroup.add(pathFishLOD);
+        this.demoPathFish = pathFishLOD;
+        this.demoPathMixer = pathMixer;
+        
+        const demoCoral = new Coral({ 
+            species: CoralSpecies.STAGHORN, 
+            iterations: 3 
+        });
+        demoCoral.position.set(demoX - 1.5, demoGroundY, demoZ - 1);
+        demoCoral.scale.setScalar(1.2);
+        demoGroup.add(demoCoral);
+        this.demoCoral = demoCoral;
+        
+        const demoSeaweed = new Seaweed({
+            height: 1.0,
+            segments: 8,
+            baseRadius: 0.05,
+            topRadius: 0.02,
+            color: 0x2d5016
+        });
+        demoSeaweed.position.set(demoX + 1.5, demoGroundY, demoZ - 1);
+        demoGroup.add(demoSeaweed);
+        this.demoSeaweed = demoSeaweed;
+        
+        this.app.scene.add(demoGroup);
+        this.demoGroup = demoGroup;
+        
+        console.log('Demo area created at ground level:', demoX, demoGroundY, demoZ);
     }
 
     initPickingManager() {
@@ -352,8 +428,28 @@ class MyContents  {
         const time = this.clock.getElapsedTime();
         const camera = this.app.activeCamera?.camera ?? this.app.activeCamera;
 
+        if (this.demoStillFish) {
+            this.demoStillFish.animate(deltaTime);
+        }
+
+        if (this.demoPathMixer) {
+            this.demoPathMixer.update(deltaTime);
+            
+            const pathFish = this.demoPathFish.levels[0]?.object;
+            if (pathFish && pathFish.animate) {
+                pathFish.animate(deltaTime);
+            }
+        }
+
+        if (this.demoSeaweed && this.demoSeaweed.update) {
+            this.demoSeaweed.update(time);
+        }
+
+        if (this.demoCoral && this.demoCoral.update) {
+            this.demoCoral.update(time);
+        }
+
         if (this.pickingManager) {
-            //  the picking manager is aware of the active camera
             const disablePicking = (this.app.activeCameraName === 'Submarine View');
             this.pickingManager.setEnabled(!disablePicking);
             if (camera) {

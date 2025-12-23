@@ -79,7 +79,8 @@ class MyApp  {
         this.renderer.setSize( window.innerWidth, window.innerHeight );
 
         this.initCameras();
-        this.setActiveCamera('Free Fly');
+        //this.setActiveCamera('Free Fly');
+        this.setActiveCamera('Demo View');
         
         this.loadSpritesheet(() => {
             console.log('Spritesheet loaded!');
@@ -503,6 +504,11 @@ class MyApp  {
         orthoBack.position.set(0, R / 2 + 1, -R / 2 + 2);
         orthoBack.lookAt(new THREE.Vector3(0, R / 2, 0));
         this.cameras['Back Aquarium View'] = orthoBack;
+
+        const demoCamera = new THREE.PerspectiveCamera(60, aspect, 0.1, 1000);
+        demoCamera.position.set(5, 1, 5); 
+        demoCamera.lookAt(8, 0.5, 8);
+        this.cameras['Demo View'] = demoCamera;
     }
 
     /**
