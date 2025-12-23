@@ -296,7 +296,7 @@ class MyApp  {
 
                 if (ch === 'X' || ch === 'Y' || ch === 'Z') {
                     sy -= Math.floor(spriteHeight * 0.16);
-                    sx += Math.floor(spriteWidth * 0.16);
+                    sx += Math.floor(spriteWidth * 0.25);
                 }
 
                 const dx = Math.round(currentX);

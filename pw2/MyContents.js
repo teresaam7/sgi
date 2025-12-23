@@ -30,6 +30,7 @@ class MyContents  {
         this.bvhVisualizeStructure = false;
         this.bvhDepth = 10;
         this.bvhMaxBoxes = 5000;
+        this.collisionsEnabled = true;
         
         this.pickingManager = null;
     }
@@ -276,6 +277,17 @@ class MyContents  {
         this.bvhManager.setBVHStructureVisualization(enabled);
     }
 
+    toggleCollisions(enabled) {
+        this.collisionsEnabled = enabled;
+        
+        // Pass the state to the world
+        if (this.world) {
+            this.world.collisionsEnabled = enabled;
+        }
+        
+        console.log(`Environment collisions ${enabled ? 'ENABLED' : 'DISABLED'}`);
+    }
+
     setBVHDepth(depth) {
         this.bvhDepth = depth;
         this.bvhManager.setBVHDepth(depth);
@@ -350,7 +362,7 @@ class MyContents  {
             }
         }
 
-        if (this.bvhEnabled && this.bvhManager) {
+        if (this.bvhEnabled && this.collisionsEnabled && this.bvhManager) {
             if (this.submarine) {
                 this.bvhManager.updateBounds(this.submarine);
             }

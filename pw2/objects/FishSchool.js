@@ -317,12 +317,16 @@ class Boid {
     }
 
     
-    flock(boids, center, radius, schoolParams, bvhManager, environmentAvoidance) {
+    flock(boids, center, radius, schoolParams, bvhManager, environmentAvoidance, collisionsEnabled = true) {
         const separation = this.separate(boids, schoolParams.separationDistance, bvhManager);
         const alignment = this.align(boids, schoolParams.neighborDistance, bvhManager);
         const cohesion = this.cohesion(boids, schoolParams.neighborDistance, bvhManager);
         const boundary = this.boundaries(center, radius);
-        const environment = this.avoidEnvironment(bvhManager,environmentAvoidance, 0.8);
+        
+        // ONLY check environment if collisions enabled
+        const environment = collisionsEnabled 
+            ? this.avoidEnvironment(bvhManager, environmentAvoidance, 0.8)
+            : new THREE.Vector3();
         
         separation.multiplyScalar(schoolParams.separationWeight);  
         alignment.multiplyScalar(schoolParams.alignmentWeight);   
@@ -411,6 +415,7 @@ class FishSchool extends THREE.Group {
         this.radius = radius;
         this.bvhManager = bvhManager;
         this.environmentAvoidance = environmentAvoidance;
+        this.collisionsEnabled = true;
 
         this.flockingParams = {
             separationWeight: 1.8,
@@ -480,7 +485,15 @@ class FishSchool extends THREE.Group {
         for (let boid of this.boids) {
             const data = boid.lod.userData.avoidanceData;
             if (!data || (!data.isPanicking && !data.isReturningToPath)) {
-                boid.flock(this.boids, this.center, this.radius, this.flockingParams, this.bvhManager, this.environmentAvoidance);
+                boid.flock(
+                    this.boids, 
+                    this.center, 
+                    this.radius, 
+                    this.flockingParams, 
+                    this.bvhManager, 
+                    this.environmentAvoidance,
+                    this.collisionsEnabled  // ADD THIS
+                );
             }
         }
 
@@ -493,7 +506,7 @@ class FishSchool extends THREE.Group {
             returnSpeed: 2.5,
             burstDecay: 0.90,
             bvhManager: bvhManager,
-            environmentAvoidance: this.environmentAvoidance,
+            environmentAvoidance: this.collisionsEnabled ? this.environmentAvoidance : null,  // CHANGE THIS
             environmentAvoidanceDistance: 1,
         };
         

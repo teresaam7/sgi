@@ -49,6 +49,7 @@ class UnderwaterWorld extends THREE.Object3D {
 
         this.bvhManager = bvhManager;
         this.renderer = renderer;
+        this.collisionsEnabled = true;
 
 
         // Create floor and semisphere
@@ -449,7 +450,7 @@ class UnderwaterWorld extends THREE.Object3D {
             this.sandPuffManager.setCamera(camera);
         }
 
-        if (this.bvhManager && submarine) {
+        if (this.collisionsEnabled && this.bvhManager && submarine) {
             this.bvhManager.unregisterStaticCollider('submarine');
             
             this.bvhManager.registerStaticCollider('submarine', submarine, {
@@ -490,7 +491,9 @@ class UnderwaterWorld extends THREE.Object3D {
             const dangers = this.dangerousEntities || [];
             
             this.fishSchools.forEach(school => {
-                // Add ALL axolotls as dangers for this school
+                // Pass collision state to school
+                school.collisionsEnabled = this.collisionsEnabled;
+                
                 const schoolDangers = [...dangers, ...this.axolotlGroup.children];
                 
                 if (school && school.update) {
@@ -498,7 +501,7 @@ class UnderwaterWorld extends THREE.Object3D {
                 }
             });
 
-            if (this.bvhManager) {  // Register/update boids on BHV
+            if (this.bvhManager && this.bvhManager.bvhEnabled) {
                 this.fishSchools.forEach(school => {
                     school.boids.forEach(boid => {
                         if (!this.bvhManager.entities.has(boid.lod)) {
@@ -508,15 +511,18 @@ class UnderwaterWorld extends THREE.Object3D {
                         }
                     });
 
-                    school.updateEnvironmentObstacle('submarine', {
-                        mesh: submarine,
-                        avoidanceDistance: 0.01,
-                        useBox: true
-                    });
-
+                    // ONLY update submarine obstacle if collisions enabled
+                    if (this.collisionsEnabled && submarine && this.environmentAvoidance) {
+                        school.updateEnvironmentObstacle('submarine', {
+                            mesh: submarine,
+                            avoidanceDistance: 0.01,
+                            useBox: true
+                        });
+                    }
                 });
             }
         }
+
 
         
         // Update individual fish with avoidance to dangerous stuff :c
@@ -545,7 +551,7 @@ class UnderwaterWorld extends THREE.Object3D {
                     returnSpeed: 2.5,
                     burstDecay: 0.90,
                     bvhManager: this.bvhManager,
-                    environmentAvoidance: this.environmentAvoidance,
+                    environmentAvoidance: this.collisionsEnabled ? this.environmentAvoidance : null,
                     environmentAvoidanceDistance: 1.5
                 });
             } else if (fish && fish.animate) {
@@ -582,12 +588,14 @@ class UnderwaterWorld extends THREE.Object3D {
                     returnSpeed: 2.5,
                     burstDecay: 0.90,
                     bvhManager: this.bvhManager,
-                    environmentAvoidance: this.environmentAvoidance,
+                    environmentAvoidance: this.collisionsEnabled ? this.environmentAvoidance : null,
                     environmentAvoidanceDistance: 1
                 });
             } else if (axolotl && axolotl.animate) {
                 axolotl.animate(deltaTime);
             }
+
+
         });
 
 
@@ -598,8 +606,12 @@ class UnderwaterWorld extends THREE.Object3D {
 
         
         // Update marine snow and sand puff
-        if (this.marineSnow) {
-            this.marineSnow.update(deltaTime, submarine, this.bvhManager);
+       if (this.marineSnow) {
+            this.marineSnow.update(
+                deltaTime, 
+                this.collisionsEnabled ? submarine : null, 
+                this.collisionsEnabled ? this.bvhManager : null
+            );
         }
         if (this.sandPuffManager) {
             this.sandPuffManager.update(deltaTime);

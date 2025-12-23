@@ -253,7 +253,19 @@ class AvoidanceBehavior {
         bvhManager,
         environmentAvoidance
     ) {
-        // Tentar BVH primeiro
+        // If environmentAvoidance is null, skip entirely
+        if (!environmentAvoidance) {
+            // Try BVH only
+            if (bvhManager && bvhManager.bvhEnabled) {
+                return bvhManager.checkEnvironmentCollision(
+                    entity,
+                    avoidanceDistance
+                );
+            }
+            return null;
+        }
+        
+        // Original logic: Try BVH first
         if (bvhManager && bvhManager.bvhEnabled) {
             return bvhManager.checkEnvironmentCollision(
                 entity,
@@ -261,15 +273,11 @@ class AvoidanceBehavior {
             );
         }
 
-        // Fallback para EnvironmentAvoidance
-        if (environmentAvoidance) {
-            return environmentAvoidance.checkCollision(
-                entity.position,
-                avoidanceDistance
-            );
-        }
-
-        return null;
+        // Fallback to EnvironmentAvoidance
+        return environmentAvoidance.checkCollision(
+            entity.position,
+            avoidanceDistance
+        );
     }
         
     static _animateEntity(entity, deltaTime) {

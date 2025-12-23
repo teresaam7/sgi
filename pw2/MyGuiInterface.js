@@ -366,6 +366,10 @@ class MyGuiInterface  {
         }, 500)
         
         const bvhFolder = this.datgui.addFolder('BVH Acceleration')
+
+        bvhFolder.add(this.contents, 'collisionsEnabled').name('Enable Collisions').onChange((value) => {
+            this.contents.toggleCollisions(value);
+        });
         
         bvhFolder.add(this.contents, 'bvhEnabled').name('Enable BVH').onChange((value) => {
             this.contents.toggleBVH(value)
