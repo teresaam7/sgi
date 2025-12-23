@@ -609,6 +609,13 @@ class UnderwaterWorld extends THREE.Object3D {
                         this.bvhManager.updateBounds(boid.lod);
                     }
                 });
+
+                school.updateEnvironmentObstacle('submarine', {
+                    mesh: submarine,
+                    avoidanceDistance: 0.01,
+                    useBox: true
+                });
+
             });
         }
 

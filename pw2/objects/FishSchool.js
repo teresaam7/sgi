@@ -510,7 +510,8 @@ class FishSchool extends THREE.Group {
             returnSpeed: 2.5,
             burstDecay: 0.90,
             bvhManager: bvhManager,
-            environmentAvoidanceDistance: 1
+            environmentAvoidance: this.environmentAvoidance,
+            environmentAvoidanceDistance: 1,
         };
         
         for (let boid of this.boids) {
