@@ -1,4 +1,4 @@
-# SGI 2024/2025 - PW2: Interactive Underwater Scene
+# SGI 2024/2025 - PW2: Underwater ecosystem
 
 ## Group T06G05
 | Name             | Number    | E-Mail             |
@@ -14,57 +14,66 @@
 
 An interactive 3D underwater scene featuring a submarine exploration experience. The scene presents a rich marine environment with ocean floor, diverse marine life including fish, fish schools, axolotls, jellyfishes, corals, rocks, and seaweed. Players can control a detailed submarine equipped with spotlights, animated warning lights and a periscope HUD, while observing the vibrant ecosystem and interacting with objects in the environment.
 
-**Main Elements:**
-- Interactive submarine with controls
-- Multiple camera systems
-- Procedurally generated terrain with rocks and corals
-- Corals generated using Stochastic L-Systems
-- Multiple fish species with flocking behavior
-- Ocean floor with dynamic video sphere background
-- Environmental obstacles and collision avoidance
-- LOD multi-level for complex objects
-- Interactive GUI to control scene properties.
-
+### Main Elements
+- Interactive submarine with user controls  
+- Multiple camera systems (free-fly, fixed, submarine periscope HUD)  
+- Underwater environment with dynamic video-textured background
+- Multiple fish species with flocking and avoidance behaviors  
+- Procedurally generated corals using stochastic L-Systems  
+- Environmental obstacles with collision avoidance  
+- Multi-level LOD system for complex objects  
+- Advanced lighting, shaders, and particle systems  
+- Interactive GUI for control scene and performance options  
 
 ## Main Features & Design Choices
-
-### Camera Views
-Eight distinct camera configurations:
-- **Free Fly**: Unrestricted camera movement with mouse look
-- **Mouse Control**: Orbit-based camera around scene center
-- **Submarine View**: First-person perspective from submarine cockpit
-- **Fixed Aquarium Views**: 5 fixed positions (Front, Back, Left, Right, Inside) for panoramic observation
-
-#### Controls in Free Fly and Submarine View
-   - **WASD (Free Fly and Submarine View)**: Submarine movement (Forward/Backward/Rotate)
-   - **Space/Ctrl**: Submarine vertical movement
-   - **Mouse (Free Fly and Mouse Control)**: Look around
-   - **Mouse Click**: Select object or interact with scene
-
-
-### Fish
-- 3D fish model with articulated body and fins  
-- Skeletal mesh with bones for head, body, and tail 
-- Multiple fish species: Clownfish, Tang, Swordfish, Pufferfish 
-- Realistic swimming animation via bone oscillation  
-
-
-### Stochastic L-Systems
-- 3D coral models generated using stochastic L-Systems  
-- Multiple coral species: Staghorn, Fan_lower, Fan, Brain  
-- Customizable parameters: iterations, branch length, angle variation, length factor  
-- Realistic branching patterns with probabilistic rules
-
-
-- **Level of Detail (LOD)**: Implemented multi-level LOD management for all complex objects (HIGH, MEDIUM, LOW).
-- **Bounding Volume Hierarchy (BVH)**: 
-- **Fish Flocking Algorithm:** Boid-inspired flocking with cohesion, separation, and alignment forces
-- **Avoidance Behaviors:** Submarine threat detection and panic response for moving creatures
+- **Fish species**: Clownfish, Tang, Swordfish, Pufferfish  
+- **Coral species**: Staghorn, Fan Lower, Fan, Brain  
+- **Flocking behavior**: Boid-based cohesion, separation, and alignment  
+- **Avoidance behaviors**: Fish react to submarine, corals, and obstacles  
+- **Bounding Volume Hierarchy (BVH)**:  
+  - Used for collision detection and object picking
+  - Toggle of BVH via GUI
+- **Object picking**: Mouse-based selection with visual highlight  
+- **Level of Detail (LOD)**:
+  - HIGH / MEDIUM / LOW representations for complex objects  
+  - Distance-based switching for performance optimization  
+- **Advanced textures**:
+  - Bump and displacement mapping  
+  - Mipmapping and anisotropic filtering  
+  - Video textures
+  - Procedural Perlin noise shader
+- **Lighting & shadows**:
+  - Underwater directional light
+  - Submarine spotlight and flashing warning light  
+- **Shaders & HUD**:
+  - Periscope HUD with depth of field, color tint, lens dirt, and crosshair  
+  - Submarine shield effect toggleable via GUI  
+  - Real-time submarine coordinates display  
+- **Particle systems**:
+  - Marine snow with drifting motion  
+  - Rising bubbles with distance-based LOD  
+  - Interactive sand puffs on seabed clicks  
 
 
-### Submarine
+## Limitations and Issues
+
+- Performance drops significantly when collision detection is enabled
 
 
+
+## Work Distribution
+
+All team members contributed equally to the project and worked on multiple aspects of its development.
+
+Each member focused mainly on the following areas:
+
+- **Diana**: Seaweed, axolotl, Level of Detail (LOD), avoidance behavior, textures, and bubbles.
+
+- **Sofia**: Camera views, L-Systems corals, submarine, lighting, collisions, and particle systems.
+
+- **Teresa**: Fish structure and animation, jellyfish, flocking behavior, BVH optimization, shaders and HUD.
+
+In addition, all members contributed to code optimization, overall code organization, and general project improvements.
 
 
 ## Screenshots
@@ -112,26 +121,3 @@ Eight distinct camera configurations:
 ![Screenshot](screenshots/image6.png)
 ![Screenshot](screenshots/image7.png)
 
-
-
-
-
-## Limitations and Issues
-
-- Performance drops significantly when collision detection is enabled
-
-
-
-## Work Distribution
-
-All team members contributed equally to the project and worked on multiple aspects of its development.
-
-Each member focused mainly on the following areas:
-
-- **Diana**: Seaweed, axolotl, Level of Detail (LOD), avoidance behavior, textures, and bubbles.
-
-- **Sofia**: Camera views, L-Systems corals, submarine, lighting, collisions, and particle systems.
-
-- **Teresa**: Fish structure and animation, jellyfish, flocking behavior, BVH optimization, shaders and HUD.
-
-In addition, all members contributed to code optimization, overall code organization, and general project improvements.
