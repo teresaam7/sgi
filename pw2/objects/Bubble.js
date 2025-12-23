@@ -313,4 +313,144 @@ class BubbleSystem extends THREE.Object3D {
     }
 }
 
-export { Bubble, BubbleEmitter, BubbleSystem };
+
+
+class BubbleCrater extends THREE.Object3D {
+    constructor({
+        position = new THREE.Vector3(0, 0, 0),
+        terrainHeight = 0,
+        bottomRadius = 0.35,
+        topRadius = null,
+        height = 0.3,
+        sandTexture = null,
+        emissionRate = 2.0,
+        bubbleCount = 20,
+        spreadRadius = 0.15,
+        LODLevels = null
+    } = {}) {
+        super();
+        
+        this.position.copy(position);
+        this.terrainHeight = terrainHeight;
+        this.bottomRadius = bottomRadius;
+        this.topRadius = topRadius || bottomRadius * 0.4;
+        this.height = height;
+        
+        this.lod = new THREE.LOD();
+        
+        // Crater
+        const highDetail = this.createDetailedCrater(sandTexture);
+        this.lod.addLevel(highDetail, LODLevels?.HIGH || 0);
+ 
+        const lowDetail = this.createSimpleCrater();
+        this.lod.addLevel(lowDetail, LODLevels?.LOW || 10);
+        
+        this.lod.position.set(0, terrainHeight + this.height / 2, 0);
+        this.add(this.lod);
+        
+
+        // Inner black circle
+        this.innerCircleLOD = new THREE.LOD();
+
+        const innerCircle = this.createInnerCircle();
+        innerCircle.position.set(0, terrainHeight + this.height * 0.95, 0);
+
+        this.innerCircleLOD.addLevel(innerCircle, LODLevels?.HIGH || 0);
+        this.innerCircleLOD.addLevel(new THREE.Group(), LODLevels?.LOW || 10);
+        this.add(this.innerCircleLOD);
+
+        
+        // Create bubble emitter
+        this.emitter = new BubbleEmitter({
+            position: new THREE.Vector3(0, terrainHeight + this.height, 0),
+            emissionRate: emissionRate,
+            bubbleCount: bubbleCount,
+            spreadRadius: spreadRadius
+        });
+        this.add(this.emitter);
+    }
+    
+
+    createDetailedCrater(sandTexture) {
+        const group = new THREE.Group();
+        const craterGeom = new THREE.CylinderGeometry(this.topRadius, this.bottomRadius, this.height, 12, 1, true);
+        const craterMat = new THREE.MeshPhongMaterial({map: sandTexture, color: 0xcccccc, side: THREE.DoubleSide});
+        
+        const crater = new THREE.Mesh(craterGeom, craterMat);
+        crater.castShadow = true;
+        crater.receiveShadow = true;
+        
+        group.add(crater);
+        return group;
+    }
+    
+    createSimpleCrater() {
+        const group = new THREE.Group();
+
+        const topWidth = this.bottomRadius * 0.4;
+        const topY = this.height * 0.4;
+        const bottomY = -this.height * 0.6;
+
+        const geom = new THREE.BufferGeometry();
+        const vertices = new Float32Array([
+            // base
+            -this.bottomRadius, bottomY, 0,
+            this.bottomRadius, bottomY, 0,
+
+            // top
+            -topWidth, topY, 0,
+            topWidth, topY, 0
+        ]);
+
+        const indices = [
+            0, 1, 2,
+            2, 1, 3
+        ];
+
+        geom.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+        geom.setIndex(indices);
+        geom.computeVertexNormals();
+
+        const mat = new THREE.MeshBasicMaterial({
+            color: 0x4C5B70,
+            side: THREE.DoubleSide
+        });
+
+        const mesh = new THREE.Mesh(geom, mat);
+        group.add(mesh);
+
+        return group;
+    }
+
+    createInnerCircle() {
+        const innerCircleGeom = new THREE.CircleGeometry(this.topRadius, 16);
+        const innerCircleMat = new THREE.MeshBasicMaterial({
+            color: 0x000000
+        });
+        const innerCircle = new THREE.Mesh(innerCircleGeom, innerCircleMat);
+        innerCircle.rotation.x = -Math.PI / 2;
+        
+        return innerCircle;
+    }
+    
+
+    update(deltaTime, time, submarine = null, bvhManager = null) {
+        this.emitter.update(deltaTime, time, submarine, bvhManager);
+    }
+    
+    dispose() {
+        this.emitter.dispose();
+        
+        this.lod.children.forEach(child => {
+            child.traverse(obj => {
+                if (obj.geometry) obj.geometry.dispose();
+                if (obj.material) obj.material.dispose();
+            });
+        });
+        
+        if (this.innerCircle.geometry) this.innerCircle.geometry.dispose();
+        if (this.innerCircle.material) this.innerCircle.material.dispose();
+    }
+}
+
+export { Bubble, BubbleEmitter, BubbleSystem, BubbleCrater };

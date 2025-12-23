@@ -387,4 +387,201 @@ class Seaweed extends THREE.Object3D {
     }
 }
 
-export { Seaweed };
+
+
+class SeaweedPopulator extends THREE.Object3D {
+    constructor(seaweedGroup, lodManager, oceanFloor, LODLevels) {
+        super();
+        this.seaweedGroup = seaweedGroup;
+        this.lodManager = lodManager;
+        this.oceanFloor = oceanFloor;
+        this.LODLevels = LODLevels;
+        
+        this.pathCenters = [];
+        this.centerAngleOffsets = [];
+        this.centerSpiralTicks = [];
+
+        // Constants
+        this.placement_modes = [
+            { mode: 'random', weight: 0.40 },
+            { mode: 'circular', weight: 0.25 },
+            { mode: 'spiral', weight: 0.20 },
+            { mode: 'mound', weight: 0.15 }
+        ];
+        this.spread_factor = 0.6;
+        this.base_vertical_offset = 0.03;
+        this.vertical_jitter_range = 0.04;
+    }
+
+    populate(seaweedCount, spread) {
+        const seaweedSpeciesArray = Object.values(SeaweedSpecies);
+        
+        if (seaweedSpeciesArray.length === 0) {
+            console.warn('No SeaweedSpecies defined, skipping seaweed population.');
+            return;
+        }
+
+        this.initializeCenters(seaweedCount, spread);
+
+        for (let i = 0; i < seaweedCount; i++) {
+            const species = this.pickRandomSpecies(seaweedSpeciesArray);
+            const mode = this.pickPlacementMode();
+            const position = this.calculatePosition(mode, spread);
+            const terrainY = this.getTerrainHeight(position);
+            const scale = this.calculateScale(species);
+
+            const lod = this.createSeaweedLOD(species, position, terrainY, scale);
+            
+            this.seaweedGroup.add(lod);
+            this.lodManager.register(lod);
+        }
+    }
+
+    initializeCenters(seaweedCount, spread) {
+        const numCenters = Math.max(2, Math.floor(seaweedCount / 80));
+        
+        for (let c = 0; c < numCenters; c++) {
+            this.pathCenters.push(new THREE.Vector3(
+                (Math.random() - 0.5) * spread * this.spread_factor,
+                0,
+                (Math.random() - 0.5) * spread * this.spread_factor
+            ));
+            this.centerAngleOffsets.push(Math.random() * Math.PI * 2);
+            this.centerSpiralTicks.push(Math.random() * 1.0);
+        }
+    }
+
+    pickPlacementMode() {
+        const total = this.placement_modes.reduce((s, p) => s + p.weight, 0);
+        let r = Math.random() * total;
+        
+        for (const p of this.placement_modes) {
+            if (r < p.weight) return p.mode;
+            r -= p.weight;
+        }
+        
+        return 'random';
+    }
+
+    pickRandomSpecies(speciesArray) {
+        return speciesArray[Math.floor(Math.random() * speciesArray.length)];
+    }
+
+    calculatePosition(mode, spread) {
+        const pos = new THREE.Vector3();
+
+        switch (mode) {
+            case 'random':
+                return this.getRandomPosition(spread);
+            case 'circular':
+                return this.getCircularPosition(spread);
+            case 'spiral':
+                return this.getSpiralPosition(spread);
+            case 'mound':
+                return this.getMoundPosition(spread);
+            default:
+                return this.getRandomPosition(spread);
+        }
+    }
+
+    getRandomPosition(spread) {
+        return new THREE.Vector3(
+            (Math.random() - 0.5) * spread,
+            0,
+            (Math.random() - 0.5) * spread
+        );
+    }
+
+    getCircularPosition(spread) {
+        const ci = Math.floor(Math.random() * this.pathCenters.length);
+        const center = this.pathCenters[ci];
+        const baseRadius = 1.2 + Math.random() * Math.min(5, spread * 0.22);
+        const angle = this.centerAngleOffsets[ci] + (Math.random() * 0.25 - 0.125);
+        
+        this.centerAngleOffsets[ci] += 0.15 + Math.random() * 0.25;
+        
+        const radius = baseRadius + (Math.random() - 0.5) * 0.4;
+        
+        return new THREE.Vector3(
+            center.x + Math.cos(angle) * radius,
+            0,
+            center.z + Math.sin(angle) * radius
+        );
+    }
+
+    getSpiralPosition(spread) {
+        const ci = Math.floor(Math.random() * this.pathCenters.length);
+        const center = this.pathCenters[ci];
+        const tick = this.centerSpiralTicks[ci];
+        const angle = this.centerAngleOffsets[ci] + tick * (Math.PI * 1.5) + (Math.random() * 0.2 - 0.1);
+        
+        this.centerAngleOffsets[ci] += 0.08 + Math.random() * 0.12;
+        this.centerSpiralTicks[ci] += 0.02 + Math.random() * 0.06;
+        
+        const radius = 0.3 + this.centerSpiralTicks[ci] * (1.5 + Math.random() * 1.8);
+        
+        return new THREE.Vector3(
+            center.x + Math.cos(angle) * radius,
+            0,
+            center.z + Math.sin(angle) * radius
+        );
+    }
+
+    getMoundPosition(spread) {
+        const x = (Math.random() - 0.5) * spread * this.spread_factor;
+        const z = (Math.random() - 0.5) * spread * this.spread_factor;
+        return new THREE.Vector3(x, 0, z);
+    }
+
+    getTerrainHeight(pos) {
+        let terrainY = 0;
+        
+        if (this.oceanFloor && typeof this.oceanFloor.getHeightAt === 'function') {
+            terrainY = this.oceanFloor.getHeightAt(pos.x, pos.z);
+            if (typeof terrainY !== 'number' || Number.isNaN(terrainY)) {
+                terrainY = 0;
+            }
+        } else if (pos.length() > 0) {
+            terrainY = Math.sin(pos.x * 1.5) * Math.cos(pos.z * 1.5) * 0.15;
+        }
+        
+        return terrainY;
+    }
+
+    calculateScale(species) {
+        let heightFactor = 0.6 + Math.random() * 0.3;
+        
+        if (species && typeof species.height === 'number') {
+            const h = Math.max(0.5, Math.min(2.0, species.height));
+            heightFactor = 0.45 + (Math.random() * 0.35 * (h / 1.5));
+        }
+        
+        const sx = 0.6 + Math.random() * 0.5;
+        const sy = heightFactor;
+        const sz = 0.6 + Math.random() * 0.5;
+        
+        return new THREE.Vector3(sx, sy, sz);
+    }
+
+    createSeaweedLOD(species, position, terrainY, scale) {
+        const lod = new THREE.LOD();
+
+        const detailedSeaweed = new Seaweed({ species });
+        lod.addLevel(detailedSeaweed, this.LODLevels.HIGH);
+
+        const simpleSeaweed = Seaweed.createSimpleLOD(species.height, species.color);
+        lod.addLevel(simpleSeaweed, this.LODLevels.LOW);
+
+        const verticalJitter = (Math.random() - 0.5) * this.vertical_jitter_range;
+        const baseY = terrainY + this.base_vertical_offset;
+        
+        lod.position.set(position.x, baseY + verticalJitter, position.z);
+        lod.rotation.y = Math.random() * Math.PI * 2;
+        lod.scale.copy(scale);
+
+        return lod;
+    }
+}
+
+
+export { Seaweed, SeaweedPopulator };

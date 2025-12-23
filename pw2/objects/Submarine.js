@@ -661,6 +661,13 @@ class Submarine extends THREE.Object3D {
     onKeyUp(event) {
         this.keys[event.code] = false;
     }
+    
+    onMouseDown(event) {
+        const canvas = document.querySelector('canvas');
+        if (event.target !== canvas) {
+            this.keys = {};
+        }
+    }
 
     updateMovement() {
         if (this.keys['KeyW']) {

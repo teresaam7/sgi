@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { Fish, FishSpecies } from './Fish.js';
 import { LODLevels } from '../LODManager.js';
 import { AvoidanceBehavior } from './AvoidanceBehavior.js';
-import { EnvironmentAvoidance } from './EnvironmentAvoidance.js';
 
 class Boid {
     constructor(position, species) {
@@ -401,7 +400,8 @@ class FishSchool extends THREE.Group {
         species = FishSpecies.TROPICAL,
         center = new THREE.Vector3(0, 2, 0),
         radius = 4,
-        bvhManager = null
+        bvhManager = null, 
+        environmentAvoidance = null
     } = {}) {
         super();
         
@@ -410,7 +410,7 @@ class FishSchool extends THREE.Group {
         this.center = center;
         this.radius = radius;
         this.bvhManager = bvhManager;
-        this.environmentAvoidance = new EnvironmentAvoidance();
+        this.environmentAvoidance = environmentAvoidance;
 
         this.flockingParams = {
             separationWeight: 1.8,
@@ -445,25 +445,8 @@ class FishSchool extends THREE.Group {
         this.bvhManager = bvhManager;
     }
 
-    registerEnvironmentObstacles(obstacles) {
-        this.environmentAvoidance.clear();
-        
-        for (const obstacle of obstacles) {
-            if (obstacle.mesh) {
-                this.environmentAvoidance.registerObstacle(obstacle.mesh, {
-                    avoidanceDistance: obstacle.avoidanceDistance || 2.0,
-                    inverted: obstacle.inverted || false
-                });
-            } else {
-                this.environmentAvoidance.registerObstacle(obstacle, {
-                    avoidanceDistance: 2.0
-                });
-            }
-        }
-    }
-
     updateEnvironmentObstacle(name, newObstacle) {
-        // Remove o obstáculo com este nome
+        // Remove obstacle with this name
         const index = this.environmentAvoidance.staticObstacles.findIndex(
             obstacle => obstacle.name === name
         );
@@ -472,7 +455,7 @@ class FishSchool extends THREE.Group {
             this.environmentAvoidance.staticObstacles.splice(index, 1);
         }
         
-        // Adiciona o novo se fornecido
+        // Add updated obstacle
         if (newObstacle) {
             const obstacleData = newObstacle.mesh ? newObstacle : { mesh: newObstacle };
             
@@ -510,7 +493,8 @@ class FishSchool extends THREE.Group {
             returnSpeed: 2.5,
             burstDecay: 0.90,
             bvhManager: bvhManager,
-            environmentAvoidanceDistance: 1
+            environmentAvoidance: this.environmentAvoidance,
+            environmentAvoidanceDistance: 1,
         };
         
         for (let boid of this.boids) {

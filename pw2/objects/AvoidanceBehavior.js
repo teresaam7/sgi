@@ -76,6 +76,7 @@ class AvoidanceBehavior {
             rotationSlerp = 0.2,
             burstDecay = 0.85,
             bvhManager = null, 
+            environmentAvoidance = null,
             environmentAvoidanceDistance = 1
         } = config;
         
@@ -84,9 +85,12 @@ class AvoidanceBehavior {
         
         const dangerInfo = this.detectDanger(entity, dangerousEntities, dangerRadius);
         
-        const environmentCollision = bvhManager 
-            ? bvhManager.checkEnvironmentCollision(entity, environmentAvoidanceDistance)
-            : null;
+        const environmentCollision = this._checkEnvironmentCollision(
+            entity,
+            environmentAvoidanceDistance,
+            bvhManager,
+            environmentAvoidance
+        );
         
         const shouldPanic = dangerInfo;
         
@@ -241,6 +245,31 @@ class AvoidanceBehavior {
         if (data.mixer && data.action && !data.action.paused) {
             data.mixer.update(deltaTime);
         }
+    }
+
+    static _checkEnvironmentCollision(
+        entity,
+        avoidanceDistance,
+        bvhManager,
+        environmentAvoidance
+    ) {
+        // Tentar BVH primeiro
+        if (bvhManager && bvhManager.bvhEnabled) {
+            return bvhManager.checkEnvironmentCollision(
+                entity,
+                avoidanceDistance
+            );
+        }
+
+        // Fallback para EnvironmentAvoidance
+        if (environmentAvoidance) {
+            return environmentAvoidance.checkCollision(
+                entity.position,
+                avoidanceDistance
+            );
+        }
+
+        return null;
     }
         
     static _animateEntity(entity, deltaTime) {
