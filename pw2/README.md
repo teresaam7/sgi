@@ -66,69 +66,61 @@ Eight distinct camera configurations:
 
 
 
----
 
 ## Screenshots
 
 ### Main scene in different views
 
-### Fish 
-#### Species
+![Screenshot](screenshots/image1.png)
+![Screenshot](screenshots/image2.png)
+![Screenshot](screenshots/image3.png)
+![Screenshot](screenshots/image4.png)
+
+
 
 #### Fish schools
+![Screenshot](screenshots/image14.png)
 
-
-### Axolotl
-
-
-### Jellyfish
-
-
-### L-Systems
+### Corals
+![Screenshot](screenshots/image15.png)
 
 
 ### LOD
+![Screenshot](screenshots/image16.png)
 
 
 ### Picking Manager
-
-
-### Textures
+![Screenshot](screenshots/image8.png)
+![Screenshot](screenshots/image9.png)
 
 
 #### Video Textures
-
+![Screenshot](screenshots/image12.png)
+![Screenshot](screenshots/image13.png)
 
 ### Lighting & Shadows
+![Screenshot](screenshots/image10.png)
+![Screenshot](screenshots/image11.png)
 
 
-### Shaders and HUD
-#### Shield effect
+### Shield effect
+![Screenshot](screenshots/image5.png)
 
-
-#### Periscope HUD
 
 
 ### Particle systems
-#### Marine snow
-
-
-#### Bubbles
-
-
-
-#### Sand Puff
+![Screenshot](screenshots/image6.png)
+![Screenshot](screenshots/image7.png)
 
 
 
----
+
 
 ## Limitations and Issues
 
 - Performance drops significantly when collision detection is enabled
 
 
----
 
 ## Work Distribution
 
@@ -143,5 +135,3 @@ Each member focused mainly on the following areas:
 - **Teresa**: Fish structure and animation, jellyfish, flocking behavior, BVH optimization, shaders and HUD.
 
 In addition, all members contributed to code optimization, overall code organization, and general project improvements.
-
----
