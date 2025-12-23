@@ -18,27 +18,23 @@ import { SandPuffManager } from './SandPuff.js';
 
 class UnderwaterWorld extends THREE.Object3D {
     constructor({
-        terrainCount = 6,
-        rockCount = 30,
-        coralCount = 25,
+        terrainCount = 12,
+        rockCount = 80,
+        coralCount = 60,
         fishCount = 14,
         jellyfishCount = 2,
         axolotlCount = 2,
         axolotlScale = 0.1,
-        bubbleCount = 60,
-        seaweedCount = 120,
-
+        bubbleCount = 120,
+        seaweedCount = 200,
         spread = 21,  
         plane_size = 30, 
         sphereRadius = 15, 
-
         oceanFloorDiffuseColor = "#FFFFFF",
         oceanFloorSpecularColor = "#777777",
         oceanFloorShininess = 30,
-        
         enableFishSchool = true,
         schoolNum = 2,
-
         bvhManager = null,
         renderer = null
     } = {}) {
@@ -48,7 +44,6 @@ class UnderwaterWorld extends THREE.Object3D {
         this.plane_size = plane_size;
         this.sphereRadius = sphereRadius;
         this.maxHeight = sphereRadius * 0.8;
-
         this.bvhManager = bvhManager;
 
         this.oceanFloor = new OceanFloor({
@@ -108,189 +103,188 @@ class UnderwaterWorld extends THREE.Object3D {
         this.fishMixers = [];
         this.fishSchools = [];
         this.axolotlMixers = [];
-
         this.lodManager = new LODManager();
 
-        // ============================================
-        // DEFINIÇÃO DE ZONAS TEMÁTICAS
-        // ============================================
-        
-        // Zona 1: Coral Garden (frente-esquerda) - Corais coloridos e clownfish
-        const coralGardenZone = {
-            center: { x: -6, z: 6 },
-            radius: 4
-        };
+        const coralGardenZone = { center: { x: -6, z: 6 }, radius: 4 };
+        const rockyZone = { center: { x: 6, z: 6 }, radius: 4 };
+        const seaweedZone = { center: { x: -6, z: -6 }, radius: 4 };
+        const deepZone = { center: { x: 6, z: -6 }, radius: 4 };
+        const centralZone = { center: { x: 0, z: 0 }, radius: 3 };
 
-        // Zona 2: Rocky Area (frente-direita) - Rochas grandes e peixes solitários
-        const rockyZone = {
-            center: { x: 6, z: 6 },
-            radius: 4
-        };
-
-        // Zona 3: Seaweed Forest (trás-esquerda) - Floresta densa de algas
-        const seaweedZone = {
-            center: { x: -6, z: -6 },
-            radius: 4
-        };
-
-        // Zona 4: Deep Area (trás-direita) - Zona mais profunda com jellyfish
-        const deepZone = {
-            center: { x: 6, z: -6 },
-            radius: 4
-        };
-
-        // Zona 5: Central Plaza - Área aberta central para boids e axolotls
-        const centralZone = {
-            center: { x: 0, z: 0 },
-            radius: 3
-        };
-
-        // ============================================
-        // POPULATE TERRAIN - Definido
-        // ============================================
         const terrainPositions = [
-            // Cantos
-            { x: -8, z: -8, w: 3, d: 3, rot: 0.3 },
-            { x: 8, z: -8, w: 3, d: 3, rot: -0.3 },
-            { x: -8, z: 8, w: 3, d: 3, rot: 0.8 },
-            { x: 8, z: 8, w: 3, d: 3, rot: -0.8 },
-            // Centro e laterais
-            { x: 0, z: 9, w: 2.5, d: 2, rot: 0 },
-            { x: 0, z: -9, w: 2.5, d: 2, rot: Math.PI }
+            { x: -8, z: -8, w: 4, d: 4, rot: 0.3, height: 0.4 },
+            { x: 8, z: -8, w: 4, d: 4, rot: -0.3, height: 0.4 },
+            { x: -8, z: 8, w: 4, d: 4, rot: 0.8, height: 0.4 },
+            { x: 8, z: 8, w: 4, d: 4, rot: -0.8, height: 0.4 },
+            { x: -9, z: 0, w: 3, d: 4, rot: 0.2, height: 0.3 },
+            { x: 9, z: 0, w: 3, d: 4, rot: -0.2, height: 0.3 },
+            { x: 0, z: 9, w: 4, d: 3, rot: 0, height: 0.3 },
+            { x: 0, z: -9, w: 4, d: 3, rot: Math.PI, height: 0.3 },
+            { x: -5, z: -5, w: 3.5, d: 3.5, rot: 0.5, height: 0.25 },
+            { x: 5, z: -5, w: 3.5, d: 3.5, rot: -0.5, height: 0.25 },
+            { x: -5, z: 5, w: 3.5, d: 3.5, rot: 1.0, height: 0.25 },
+            { x: 5, z: 5, w: 3.5, d: 3.5, rot: -1.0, height: 0.25 },
+            { x: -2, z: 0, w: 2.5, d: 2.5, rot: 0.3, height: 0.15 },
+            { x: 2, z: 0, w: 2.5, d: 2.5, rot: -0.3, height: 0.15 },
+            { x: 0, z: -2, w: 2.5, d: 2.5, rot: 0.7, height: 0.12 },
+            { x: 0, z: 2, w: 2.5, d: 2.5, rot: -0.7, height: 0.12 },
+            { x: -6, z: -2, w: 2, d: 2, rot: 0.4, height: 0.2 },
+            { x: 6, z: -2, w: 2, d: 2, rot: -0.4, height: 0.2 },
+            { x: -6, z: 2, w: 2, d: 2, rot: 0.9, height: 0.2 },
+            { x: 6, z: 2, w: 2, d: 2, rot: -0.9, height: 0.2 },
+            { x: -3, z: -6, w: 1.8, d: 1.8, rot: 0.6, height: 0.1 },
+            { x: 3, z: -6, w: 1.8, d: 1.8, rot: -0.6, height: 0.1 },
+            { x: -3, z: 6, w: 1.8, d: 1.8, rot: 1.2, height: 0.1 },
+            { x: 3, z: 6, w: 1.8, d: 1.8, rot: -1.2, height: 0.1 }
         ];
 
         terrainPositions.forEach(pos => {
-            const seg = new TerrainSegment({
-                width: pos.w,
-                depth: pos.d,
-                color: 0x355c45,
-            });
-            seg.position.set(pos.x, 0.001, pos.z);
+            const seg = new TerrainSegment({ width: pos.w, depth: pos.d, color: 0x355c45 });
+            // Compute mesh lowest vertex (terrain local Z) so we can place the segment
+            // such that its base contacts the ocean floor (no floating).
+            let minVertexZ = 0;
+            try {
+                const mesh = seg.children.find(c => c.isMesh) || seg.children[0];
+                if (mesh && mesh.geometry && mesh.geometry.attributes && mesh.geometry.attributes.position) {
+                    const positions = mesh.geometry.attributes.position;
+                    minVertexZ = Infinity;
+                    for (let i = 0; i < positions.count; i++) {
+                        const vz = positions.getZ(i);
+                        if (vz < minVertexZ) minVertexZ = vz;
+                    }
+                    if (minVertexZ === Infinity) minVertexZ = 0;
+                }
+            } catch (e) {
+                minVertexZ = 0;
+            }
+
+            // Sample ocean floor height
+            const floorY = this.oceanFloor && typeof this.oceanFloor.getHeightAt === 'function'
+                ? this.oceanFloor.getHeightAt(pos.x, pos.z)
+                : 0;
+
+            // Position the segment so its lowest vertex touches the floor
+            const segY = floorY - minVertexZ;
+            seg.position.set(pos.x, segY, pos.z);
             seg.rotation.y = pos.rot;
             this.terrainGroup.add(seg);
         });
 
-        // ============================================
-        // POPULATE ROCKS - Definido em clusters
-        // ============================================
         const rockClusters = [
-            // Rocky Zone - cluster grande
-            { center: rockyZone.center, count: 12, spread: 3, sizeRange: [0.2, 0.4] },
-            // Ao redor do Coral Garden
-            { center: { x: coralGardenZone.center.x - 3, z: coralGardenZone.center.z }, count: 6, spread: 2, sizeRange: [0.15, 0.25] },
-            // Seaweed Zone - rochas menores
-            { center: seaweedZone.center, count: 8, spread: 2.5, sizeRange: [0.15, 0.3] },
-            // Deep Zone
-            { center: deepZone.center, count: 6, spread: 2, sizeRange: [0.2, 0.35] }
+            { center: rockyZone.center, count: 18, spread: 3.5, sizeRange: [0.2, 0.5] },
+            { center: { x: rockyZone.center.x - 2, z: rockyZone.center.z }, count: 12, spread: 2, sizeRange: [0.15, 0.35] },
+            { center: { x: rockyZone.center.x + 2, z: rockyZone.center.z }, count: 10, spread: 1.8, sizeRange: [0.2, 0.4] },
+            { center: { x: coralGardenZone.center.x - 3, z: coralGardenZone.center.z }, count: 10, spread: 2, sizeRange: [0.15, 0.25] },
+            { center: { x: coralGardenZone.center.x + 3, z: coralGardenZone.center.z }, count: 10, spread: 2, sizeRange: [0.15, 0.25] },
+            { center: { x: coralGardenZone.center.x, z: coralGardenZone.center.z - 3 }, count: 8, spread: 1.5, sizeRange: [0.12, 0.22] },
+            { center: seaweedZone.center, count: 15, spread: 3, sizeRange: [0.15, 0.3] },
+            { center: { x: seaweedZone.center.x - 2, z: seaweedZone.center.z - 2 }, count: 8, spread: 1.5, sizeRange: [0.1, 0.25] },
+            { center: deepZone.center, count: 12, spread: 2.5, sizeRange: [0.25, 0.45] },
+            { center: { x: deepZone.center.x + 1.5, z: deepZone.center.z + 1.5 }, count: 8, spread: 1.5, sizeRange: [0.2, 0.35] },
+            { center: { x: -8, z: 0 }, count: 10, spread: 2, sizeRange: [0.2, 0.4] },
+            { center: { x: 8, z: 0 }, count: 10, spread: 2, sizeRange: [0.2, 0.4] },
+            { center: { x: 0, z: -8 }, count: 10, spread: 2, sizeRange: [0.2, 0.4] },
+            { center: { x: 0, z: 8 }, count: 10, spread: 2, sizeRange: [0.2, 0.4] },
+            { center: { x: -7, z: -7 }, count: 12, spread: 2.5, sizeRange: [0.15, 0.35] },
+            { center: { x: 7, z: -7 }, count: 12, spread: 2.5, sizeRange: [0.15, 0.35] },
+            { center: { x: -7, z: 7 }, count: 12, spread: 2.5, sizeRange: [0.15, 0.35] },
+            { center: { x: 7, z: 7 }, count: 12, spread: 2.5, sizeRange: [0.15, 0.35] },
+            { center: { x: -4, z: -4 }, count: 8, spread: 1.5, sizeRange: [0.12, 0.28] },
+            { center: { x: 4, z: -4 }, count: 8, spread: 1.5, sizeRange: [0.12, 0.28] },
+            { center: { x: -4, z: 4 }, count: 8, spread: 1.5, sizeRange: [0.12, 0.28] },
+            { center: { x: 4, z: 4 }, count: 8, spread: 1.5, sizeRange: [0.12, 0.28] }
         ];
 
         rockClusters.forEach(cluster => {
             for (let i = 0; i < cluster.count; i++) {
                 const size = cluster.sizeRange[0] + Math.random() * (cluster.sizeRange[1] - cluster.sizeRange[0]);
                 const rock = new Rock({ size, color: 0x8b7d6b });
-                
                 const angle = (i / cluster.count) * Math.PI * 2;
                 const distance = Math.random() * cluster.spread;
                 const x = cluster.center.x + Math.cos(angle) * distance;
                 const z = cluster.center.z + Math.sin(angle) * distance;
-                
-                const terrainHeight = Math.sin(x * 1.5) * Math.cos(z * 1.5) * 0.3 + Math.sin(x * 0.8) * 0.2;
-                
+                // Sample ocean floor height so rocks "sit" on the floor
+                const terrainHeight = this.oceanFloor && typeof this.oceanFloor.getHeightAt === 'function'
+                    ? this.oceanFloor.getHeightAt(x, z)
+                    : (Math.sin(x * 1.5) * Math.cos(z * 1.5) * 0.3 + Math.sin(x * 0.8) * 0.2);
                 rock.position.set(x, terrainHeight + size * 0.4, z);
-                rock.rotation.set(
-                    (Math.random() - 0.5) * 0.3,
-                    Math.random() * Math.PI,
-                    (Math.random() - 0.5) * 0.3
-                );
+                rock.rotation.set((Math.random() - 0.5) * 0.3, Math.random() * Math.PI, (Math.random() - 0.5) * 0.3);
                 this.rocksGroup.add(rock);
             }
         });
 
-        // ============================================
-        // POPULATE CORALS - Coral Garden organizado
-        // ============================================
         const coralLayout = [
-            // Coral Garden principal - círculo de corais
-            ...this.createCircularLayout(coralGardenZone.center, 3, 8, 0),
-            // Coral Garden interior
-            ...this.createCircularLayout(coralGardenZone.center, 1.5, 4, Math.PI / 8),
-            // Corais isolados estratégicos
-            { x: rockyZone.center.x - 2, z: rockyZone.center.z + 2 },
-            { x: deepZone.center.x + 1, z: deepZone.center.z - 1 },
-            { x: centralZone.center.x + 2, z: centralZone.center.z + 2 },
-            { x: centralZone.center.x - 2, z: centralZone.center.z - 2 },
-            // Mini coral clusters
-            ...this.createCircularLayout({ x: -3, z: 0 }, 1, 3, 0),
-            ...this.createCircularLayout({ x: 3, z: 0 }, 1, 3, Math.PI / 6)
+            ...this.createCircularLayout(coralGardenZone.center, 4, 16, 0),
+            ...this.createCircularLayout(coralGardenZone.center, 3, 12, Math.PI / 16),
+            ...this.createCircularLayout(coralGardenZone.center, 2, 10, Math.PI / 8),
+            ...this.createCircularLayout(coralGardenZone.center, 1, 6, Math.PI / 4),
+            ...this.createCircularLayout({ x: -3, z: 3 }, 2.5, 10, 0),
+            ...this.createCircularLayout({ x: -3, z: 3 }, 1.5, 6, Math.PI / 10),
+            ...this.createCircularLayout({ x: 3, z: 3 }, 2.5, 10, Math.PI / 12),
+            ...this.createCircularLayout({ x: 3, z: 3 }, 1.5, 6, Math.PI / 6),
+            ...this.createCircularLayout({ x: -3, z: -3 }, 2, 8, Math.PI / 8),
+            ...this.createCircularLayout({ x: 3, z: -3 }, 2, 8, -Math.PI / 8),
+            ...this.createCircularLayout({ x: -8, z: 0 }, 2, 8, 0),
+            ...this.createCircularLayout({ x: 8, z: 0 }, 2, 8, Math.PI / 8),
+            ...this.createCircularLayout({ x: 0, z: -8 }, 2, 8, Math.PI / 4),
+            ...this.createCircularLayout({ x: 0, z: 8 }, 2, 8, -Math.PI / 4),
+            ...this.createCircularLayout({ x: -6, z: -6 }, 1.8, 8, 0),
+            ...this.createCircularLayout({ x: 6, z: -6 }, 1.8, 8, Math.PI / 10),
+            ...this.createCircularLayout({ x: -6, z: 6 }, 1.8, 8, Math.PI / 5),
+            ...this.createCircularLayout({ x: 6, z: 6 }, 1.8, 8, -Math.PI / 5),
+            ...this.createCircularLayout({ x: 0, z: 0 }, 4.5, 12, 0),
+            ...this.createCircularLayout({ x: 0, z: 0 }, 5.5, 14, Math.PI / 14),
+            { x: -2, z: 0 }, { x: 2, z: 0 }, { x: 0, z: -2 }, { x: 0, z: 2 },
+            { x: -4.5, z: 0 }, { x: 4.5, z: 0 }, { x: 0, z: -4.5 }, { x: 0, z: 4.5 },
+            { x: -7, z: -3 }, { x: 7, z: -3 }, { x: -7, z: 3 }, { x: 7, z: 3 },
+            { x: -3, z: -7 }, { x: 3, z: -7 }, { x: -3, z: 7 }, { x: 3, z: 7 }
         ];
 
         const coralSpeciesArray = Object.values(CoralSpecies);
         
         coralLayout.forEach((pos, i) => {
             const lod = new THREE.LOD();
-            
-            // Selecionar espécies específicas para diferentes áreas
             let species;
-            const distToCoralGarden = Math.sqrt(
-                Math.pow(pos.x - coralGardenZone.center.x, 2) + 
-                Math.pow(pos.z - coralGardenZone.center.z, 2)
-            );
+            const distToCoralGarden = Math.sqrt(Math.pow(pos.x - coralGardenZone.center.x, 2) + Math.pow(pos.z - coralGardenZone.center.z, 2));
+            const distToCenter = Math.sqrt(pos.x * pos.x + pos.z * pos.z);
             
             if (distToCoralGarden < 3) {
-                // Coral Garden: mais Staghorn e Fan
-                species = i % 3 === 0 ? CoralSpecies.STAGHORN : 
-                         i % 3 === 1 ? CoralSpecies.FAN : CoralSpecies.FAN_LOWER;
-            } else {
-                // Outras áreas: mix variado incluindo Brain
+                species = i % 4 === 0 ? CoralSpecies.STAGHORN : i % 4 === 1 ? CoralSpecies.FAN : i % 4 === 2 ? CoralSpecies.FAN_LOWER : CoralSpecies.STAGHORN;
+            } else if (distToCenter < 2) {
                 species = coralSpeciesArray[i % coralSpeciesArray.length];
+            } else {
+                species = i % 3 === 0 ? CoralSpecies.BRAIN : i % 3 === 1 ? CoralSpecies.FAN_LOWER : CoralSpecies.FAN;
             }
             
             let iterations = 2 + Math.floor(Math.random() * 3);
-            if (species.name === 'Staghorn') {
-                iterations = 3 + Math.floor(Math.random() * 3);
-            } else if (species.name === 'Brain') {
-                iterations = 2 + Math.floor(Math.random() * 2);
-            }
+            if (species.name === 'Staghorn') iterations = 3 + Math.floor(Math.random() * 4);
+            else if (species.name === 'Brain') iterations = 2 + Math.floor(Math.random() * 3);
             
             const detailedCoral = new Coral({species: species, iterations: iterations});
             lod.addLevel(detailedCoral, LODLevels.HIGH);
-            
             const mediumIterations = Math.max(1, iterations - 1);
             const mediumCoral = Coral.createMediumLOD(species, mediumIterations, detailedCoral.mediumLString);
             lod.addLevel(mediumCoral, LODLevels.MEDIUM);
-            
             const simpleCoral = Coral.createSimpleLOD(mediumCoral.actualHeight, species.color);
             lod.addLevel(simpleCoral, LODLevels.LOW);
-            
-            lod.position.set(pos.x, 0, pos.z);
-            lod.rotation.y = (i * 0.618) * Math.PI * 2; // Golden angle para distribuição natural
-            
+            const coralY = this.oceanFloor && typeof this.oceanFloor.getHeightAt === 'function'
+                ? this.oceanFloor.getHeightAt(pos.x, pos.z)
+                : 0;
+            lod.position.set(pos.x, coralY, pos.z);
+            lod.rotation.y = (i * 0.618) * Math.PI * 2;
             this.coralsGroup.add(lod);
             this.lodManager.register(lod);
         });
 
-        // ============================================
-        // FISH SCHOOLS - BOIDS (mantém random)
-        // ============================================
         if (enableFishSchool) {
             const fishSpeciesArray = Object.values(FishSpecies);
             try {
                 for (let s = 0; s < schoolNum; s++) {
                     const schoolSize = 10 + Math.floor(Math.random() * 10);
                     const schoolSpecies = fishSpeciesArray[Math.floor(Math.random() * fishSpeciesArray.length)];
-                    const schoolCenter = new THREE.Vector3(
-                        (Math.random() - 0.5) * spread * 0.5,
-                        2.0 + Math.random() * (this.maxHeight - 4.0),
-                        (Math.random() - 0.5) * spread * 0.5
-                    );
+                    const schoolCenter = new THREE.Vector3((Math.random() - 0.5) * spread * 0.5, 2.0 + Math.random() * (this.maxHeight - 4.0), (Math.random() - 0.5) * spread * 0.5);
                     const schoolRadius = 5 + Math.random() * 3;
-
-                    const fishSchool = new FishSchool({
-                        fishCount: schoolSize,
-                        species: schoolSpecies,
-                        center: schoolCenter,
-                        radius: schoolRadius
-                    });
+                    const fishSchool = new FishSchool({ fishCount: schoolSize, species: schoolSpecies, center: schoolCenter, radius: schoolRadius });
                     fishSchool.setBVHManager(bvhManager);
                     this.schoolGroup.add(fishSchool);
                     this.fishSchools.push(fishSchool);
@@ -300,27 +294,15 @@ class UnderwaterWorld extends THREE.Object3D {
             }
         }
 
-        // ============================================
-        // INDIVIDUAL FISH - Posições definidas
-        // ============================================
-        const fishSpeciesArray = Object.values(FishSpecies);
-        
         const fishPaths = [
-            // Clownfish no Coral Garden (circular paths)
             { species: FishSpecies.CLOWNFISH, center: { x: coralGardenZone.center.x, y: 2, z: coralGardenZone.center.z }, radius: 2, duration: 12 },
             { species: FishSpecies.CLOWNFISH, center: { x: coralGardenZone.center.x - 1, y: 2.5, z: coralGardenZone.center.z + 1 }, radius: 1.5, duration: 10 },
             { species: FishSpecies.CLOWNFISH, center: { x: coralGardenZone.center.x + 1, y: 1.8, z: coralGardenZone.center.z - 1 }, radius: 1.8, duration: 14 },
-            
-            // Tang fish em áreas abertas
             { species: FishSpecies.TANG, center: { x: 0, y: 4, z: 3 }, radius: 3, duration: 15 },
             { species: FishSpecies.TANG, center: { x: 3, y: 5, z: 0 }, radius: 2.5, duration: 13 },
             { species: FishSpecies.TANG, center: { x: -3, y: 4.5, z: -2 }, radius: 2.8, duration: 14 },
-            
-            // Swordfish patrulhando perímetro
             { species: FishSpecies.SWORDFISH, center: { x: 0, y: 6, z: 0 }, radius: 7, duration: 20 },
             { species: FishSpecies.SWORDFISH, center: { x: 0, y: 7, z: 0 }, radius: 6, duration: 18 },
-            
-            // Pufferfish perto do fundo e rochas
             { species: FishSpecies.PUFFERFISH, center: { x: rockyZone.center.x, y: 1.5, z: rockyZone.center.z }, radius: 2, duration: 16 },
             { species: FishSpecies.PUFFERFISH, center: { x: deepZone.center.x, y: 1.8, z: deepZone.center.z }, radius: 1.8, duration: 14 },
             { species: FishSpecies.PUFFERFISH, center: { x: -4, y: 1.3, z: 4 }, radius: 1.5, duration: 12 }
@@ -328,40 +310,20 @@ class UnderwaterWorld extends THREE.Object3D {
 
         fishPaths.forEach((fishPath, i) => {
             const lod = new THREE.LOD();
-
             const detailedFish = new Fish({ species: fishPath.species });
             lod.addLevel(detailedFish, LODLevels.HIGH);
-
-            const simpleFish = Fish.createSimpleLOD(
-                fishPath.species.color, 
-                fishPath.species.bodyLength, 
-                fishPath.species.bodyHeight, 
-                fishPath.species.bodyWidth
-            );
+            const simpleFish = Fish.createSimpleLOD(fishPath.species.color, fishPath.species.bodyLength, fishPath.species.bodyHeight, fishPath.species.bodyWidth);
             lod.addLevel(simpleFish, LODLevels.LOW);
 
             if (fishPath.species === FishSpecies.CLOWNFISH) {
                 const center = new THREE.Vector3(fishPath.center.x, fishPath.center.y, fishPath.center.z);
-                const pathInfo = PathGenerator.circular(
-                    center, 
-                    fishPath.radius, 
-                    0, 
-                    8 + Math.floor(Math.random() * 4), 
-                    (i * 0.5) * Math.PI
-                );
-
+                const pathInfo = PathGenerator.circular(center, fishPath.radius, 0, 8 + Math.floor(Math.random() * 4), (i * 0.5) * Math.PI);
                 const clip = PathGenerator.createAnimationClip(`fish_${i}_path`, pathInfo, fishPath.duration);
                 const mixer = new THREE.AnimationMixer(lod);
                 const action = mixer.clipAction(clip);
                 action.play();
-
-                if (pathInfo.positionValues.length >= 3) {
-                    lod.position.set(pathInfo.positionValues[0], pathInfo.positionValues[1], pathInfo.positionValues[2]);
-                }
-                if (pathInfo.rotationValues.length >= 4) {
-                    lod.quaternion.set(pathInfo.rotationValues[0], pathInfo.rotationValues[1], pathInfo.rotationValues[2], pathInfo.rotationValues[3]);
-                }
-
+                if (pathInfo.positionValues.length >= 3) lod.position.set(pathInfo.positionValues[0], pathInfo.positionValues[1], pathInfo.positionValues[2]);
+                if (pathInfo.rotationValues.length >= 4) lod.quaternion.set(pathInfo.rotationValues[0], pathInfo.rotationValues[1], pathInfo.rotationValues[2], pathInfo.rotationValues[3]);
                 AvoidanceBehavior.initializeAvoidanceData(lod, mixer, action);
                 this.fishMixers.push(mixer);
             } else {
@@ -369,14 +331,11 @@ class UnderwaterWorld extends THREE.Object3D {
                 lod.position.copy(center);
                 lod.rotation.y = (i * 0.618) * Math.PI * 2;
             }
-
             this.fishGroup.add(lod);
             this.lodManager.register(lod);
         });
 
-        // ============================================
-        // BUBBLE SOURCES - Posições estratégicas
-        // ============================================
+
         this.bubbleSystem = new BubbleSystem({
             defaultEmitterConfig: {
                 riseSpeed: 0.4,
@@ -395,22 +354,30 @@ class UnderwaterWorld extends THREE.Object3D {
         });
 
         const bubbleSources = [
-            // Fonte principal no centro
             { x: 0, z: 0, rate: 2.5, count: 25 },
-            // Fontes no Coral Garden
             { x: coralGardenZone.center.x - 1, z: coralGardenZone.center.z + 1, rate: 1.8, count: 20 },
             { x: coralGardenZone.center.x + 1, z: coralGardenZone.center.z - 1, rate: 1.5, count: 18 },
-            // Fonte na Rocky Zone
             { x: rockyZone.center.x, z: rockyZone.center.z, rate: 2.0, count: 22 },
-            // Fonte na Deep Zone
             { x: deepZone.center.x, z: deepZone.center.z, rate: 1.2, count: 15 }
         ];
 
         bubbleSources.forEach(source => {
-            const terrainHeight = Math.sin(source.x * 1.5) * Math.cos(source.z * 1.5) * 0.3 + Math.sin(source.x * 0.8) * 0.2;
-            
+            // Ensure emitter is inside the semi-sphere: clamp radial distance to sphereRadius*0.95
+            let ex = source.x;
+            let ez = source.z;
+            const dist = Math.sqrt(ex * ex + ez * ez);
+            const maxRad = (this.sphereRadius || this.plane_size / 2) * 0.95;
+            if (dist > maxRad && dist > 0) {
+                const factor = maxRad / dist;
+                ex *= factor;
+                ez *= factor;
+            }
+            const terrainHeight = this.oceanFloor && typeof this.oceanFloor.getHeightAt === 'function'
+                ? this.oceanFloor.getHeightAt(ex, ez)
+                : (Math.sin(ex * 1.5) * Math.cos(ez * 1.5) * 0.3 + Math.sin(ex * 0.8) * 0.2);
+
             this.bubbleSystem.addEmitter({
-                position: new THREE.Vector3(source.x, terrainHeight + 0.1, source.z),
+                position: new THREE.Vector3(ex, terrainHeight + 0.1, ez),
                 emissionRate: source.rate,
                 bubbleCount: source.count,
                 spreadRadius: 0.25
@@ -419,9 +386,6 @@ class UnderwaterWorld extends THREE.Object3D {
 
         this.bubblesGroup.add(this.bubbleSystem);
 
-        // ============================================
-        // MARINE SNOW
-        // ============================================
         this.marineSnow = new MarineSnow({
             particleCount: 100,
             radius: this.sphereRadius,
@@ -429,9 +393,6 @@ class UnderwaterWorld extends THREE.Object3D {
         });
         this.add(this.marineSnow);
 
-        // ============================================
-        // SAND PUFF MANAGER
-        // ============================================
         this.sandPuffManager = new SandPuffManager({
             groundY: 0,
             camera: null,
@@ -440,20 +401,15 @@ class UnderwaterWorld extends THREE.Object3D {
         });
         this.add(this.sandPuffManager);
 
-        // ============================================
-        // SEAWEED FOREST - Zona densa + espalhado
-        // ============================================
+
         const seaweedSpeciesArray = Object.values(SeaweedSpecies);
         
-        // Floresta densa no Seaweed Zone
         const seaweedForestPositions = this.createCircularLayout(seaweedZone.center, 3.5, 40, 0);
         const seaweedForestInner = this.createCircularLayout(seaweedZone.center, 2, 25, Math.PI / 16);
         const seaweedForestCore = this.createCircularLayout(seaweedZone.center, 0.8, 15, Math.PI / 8);
         
-        // Seaweed ao redor dos corais
         const seaweedAroundCorals = this.createCircularLayout(coralGardenZone.center, 4.5, 20, Math.PI / 12);
         
-        // Seaweed espalhado
         const seaweedScattered = [
             ...this.createCircularLayout(rockyZone.center, 3, 10, 0),
             ...this.createCircularLayout(deepZone.center, 2.5, 8, Math.PI / 6),
@@ -471,25 +427,23 @@ class UnderwaterWorld extends THREE.Object3D {
         allSeaweedPositions.forEach((pos, i) => {
             const species = seaweedSpeciesArray[i % seaweedSpeciesArray.length];
             const seaweed = new Seaweed({ species });
-            
-            seaweed.position.set(pos.x, 0, pos.z);
+            // Put seaweed at the ocean floor height so it does not float
+            const sy = this.oceanFloor && typeof this.oceanFloor.getHeightAt === 'function'
+                ? this.oceanFloor.getHeightAt(pos.x, pos.z)
+                : 0;
+            seaweed.position.set(pos.x, sy, pos.z);
             seaweed.rotation.y = (i * 0.618) * Math.PI * 2;
             
             this.seaweedGroup.add(seaweed);
         });
 
-        // ============================================
-        // JELLYFISH - Posições estratégicas flutuantes
-        // ============================================
+ 
         const jellyfishSpeciesArray = Object.values(JellyfishSpecies);
         
         const jellyfishPositions = [
-            // Deep Zone - mais alto
             { x: deepZone.center.x, y: 8, z: deepZone.center.z, species: JellyfishSpecies.BOX_JELLY },
             { x: deepZone.center.x + 2, y: 7, z: deepZone.center.z - 1, species: JellyfishSpecies.FLUORESCENT_PURPLE },
-            // Sobre o Coral Garden
             { x: coralGardenZone.center.x, y: 6, z: coralGardenZone.center.z, species: JellyfishSpecies.FLUORESCENT_PURPLE },
-            // Centro alto
             { x: 0, y: 9, z: 2, species: JellyfishSpecies.BOX_JELLY }
         ];
 
@@ -510,13 +464,9 @@ class UnderwaterWorld extends THREE.Object3D {
             this.lodManager.register(lod);
         });
 
-        // ============================================
-        // AXOLOTLS - Paths no fundo
-        // ============================================
+
         const axolotlPaths = [
-            // Axolotl 1: patrulha ao redor do Central Zone
             { center: { x: centralZone.center.x, z: centralZone.center.z }, radius: 3, scale: axolotlScale },
-            // Axolotl 2: entre Coral Garden e Rocky Zone
             { center: { x: 0, z: 6 }, radius: 2.5, scale: axolotlScale + 0.15 }
         ];
 
@@ -535,7 +485,10 @@ class UnderwaterWorld extends THREE.Object3D {
             
             const centerX = axoPath.center.x;
             const centerZ = axoPath.center.z;
-            const centerTerrainHeight = Math.sin(centerX * 1.5) * Math.cos(centerZ * 1.5) * 0.3 + Math.sin(centerX * 0.8) * 0.2;
+            // Sample ocean floor to place axolotls on top of floor
+            const centerTerrainHeight = this.oceanFloor && typeof this.oceanFloor.getHeightAt === 'function'
+                ? this.oceanFloor.getHeightAt(centerX, centerZ)
+                : (Math.sin(centerX * 1.5) * Math.cos(centerZ * 1.5) * 0.3 + Math.sin(centerX * 0.8) * 0.2);
             
             const center = new THREE.Vector3(
                 centerX,
@@ -570,11 +523,6 @@ class UnderwaterWorld extends THREE.Object3D {
         });
     }
 
-    // ============================================
-    // HELPER METHODS
-    // ============================================
-    
-    // Criar layout circular de posições
     createCircularLayout(center, radius, count, startAngle = 0) {
         const positions = [];
         for (let i = 0; i < count; i++) {
