@@ -513,7 +513,7 @@ class Submarine extends THREE.Object3D {
         // Warning light and spotlight
         this.buildWarningLight();
 
-        this.position.set(0.8, 0.98, -0.6);
+        this.position.set(0.8, 1.8, -0.6);
         this.userData.dangerType = 'submarine';
     }
 
@@ -649,6 +649,12 @@ class Submarine extends THREE.Object3D {
     }
 
     onKeyDown(event) {
+        if (event.code === 'Escape') {
+            this.keys = {};
+            this.forwardSpeed = 0;
+            this.verticalSpeed = 0;
+            return;
+        }
         this.keys[event.code] = true;
     }
 
@@ -700,8 +706,8 @@ class Submarine extends THREE.Object3D {
         if (dist > aquariusRadius) {
             this.position.normalize().multiplyScalar(aquariusRadius);
         }
-if (this.position.y < 1.5) {
-            this.position.y = 1.5;
+        if (this.position.y < 1.8) {
+            this.position.y = 1.8;
             
             const distXZ = Math.sqrt(
                 this.position.x * this.position.x + 

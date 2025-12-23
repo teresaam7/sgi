@@ -31,7 +31,6 @@ class MyContents  {
         
         // BVH Manager
         this.bvhManager = new BVHManager(this.app.scene);
-        //this.bvhEnabled = false;
         this.bvhEnabled = true;
         this.bvhVisualize = false;
         this.bvhVisualizeStructure = false;
@@ -93,6 +92,8 @@ class MyContents  {
                 renderer: this.app.renderer
             });
             this.app.scene.add(this.world);
+
+            this.world.collisionsEnabled = this.collisionsEnabled;
         }
         
         if (!this.submarine) {            
