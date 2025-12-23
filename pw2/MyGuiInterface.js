@@ -426,12 +426,12 @@ class MyGuiInterface  {
 
         viewFolder.close();
         planeFolder.close();
-        cameraFolder.close();
+        //cameraFolder.close();
         videoFolder.close();
-        dofFolder.close();
-        periscopeFolder.close();
-        //lightsFolder.close();
-        shieldFolder.close();
+        //dofFolder.close();
+        //periscopeFolder.close();
+        lightsFolder.close();
+        //shieldFolder.close();
         flockingFolder.close();
         bubblesFolder.close();
         bvhFolder.close();
