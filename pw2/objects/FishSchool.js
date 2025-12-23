@@ -461,8 +461,38 @@ class FishSchool extends THREE.Group {
             }
         }
     }
+
+    updateEnvironmentObstacle(name, newObstacle) {
+        // Remove o obstáculo com este nome
+        const index = this.environmentAvoidance.staticObstacles.findIndex(
+            obstacle => obstacle.name === name
+        );
+        
+        if (index !== -1) {
+            this.environmentAvoidance.staticObstacles.splice(index, 1);
+        }
+        
+        // Adiciona o novo se fornecido
+        if (newObstacle) {
+            const obstacleData = newObstacle.mesh ? newObstacle : { mesh: newObstacle };
+            
+            this.environmentAvoidance.registerObstacle(obstacleData.mesh, {
+                avoidanceDistance: obstacleData.avoidanceDistance || 2.0,
+                inverted: obstacleData.inverted || false,
+                useBox: obstacleData.useBox
+            });
+            
+            // Guardar o nome para futuras atualizações
+            const lastObstacle = this.environmentAvoidance.staticObstacles[
+                this.environmentAvoidance.staticObstacles.length - 1
+            ];
+            if (lastObstacle) {
+                lastObstacle.name = name;
+            }
+        }
+    }
     
-    update(deltaTime, camera, dangerousEntities = []) {
+    update(deltaTime, camera, bvhManager, dangerousEntities = []) {
         // Flocking calculations for non-panicking boids
         for (let boid of this.boids) {
             const data = boid.lod.userData.avoidanceData;
@@ -470,7 +500,7 @@ class FishSchool extends THREE.Group {
                 boid.flock(this.boids, this.center, this.radius, this.flockingParams, this.bvhManager, this.environmentAvoidance);
             }
         }
-        
+
         // Update all boids with avoidance config
         const avoidanceConfig = {
             dangerRadius: this.flockingParams.dangerRadius,
@@ -478,7 +508,9 @@ class FishSchool extends THREE.Group {
             panicSpeed: 8.0,
             slowdownSpeed: 3.0,
             returnSpeed: 2.5,
-            burstDecay: 0.90
+            burstDecay: 0.90,
+            bvhManager: bvhManager,
+            environmentAvoidanceDistance: 1
         };
         
         for (let boid of this.boids) {

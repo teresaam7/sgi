@@ -193,66 +193,21 @@ class MarineSnow extends THREE.Object3D {
         
         // Try BVH acceleration first
         if (bvhManager && bvhManager.bvhEnabled) {
-            const submarineData = bvhManager.entities.get(submarine.lod || submarine);
-            if (!submarineData) return false;
-            
-            // Quick bounding sphere check
-            const distToCenter = particlePos.distanceTo(submarineData.boundingSphere.center);
-            if (distToCenter > submarineData.boundingSphere.radius + 0.5) return false;
-            
-            let hit = false;
-            if (submarineData.mesh?.geometry?.boundsTree) {
-                const invMat = new THREE.Matrix4().copy(submarineData.mesh.matrixWorld).invert();
-                const localPos = particlePos.clone().applyMatrix4(invMat);
-                
-                submarineData.mesh.geometry.boundsTree.shapecast({
-                    intersectsBounds: (box) => {
-                        return box.distanceToPoint(localPos) < 0.01;
-                    },
-                    intersectsTriangle: () => {
-                        hit = true;
-                        return true; // Stop on first hit
-                    }
-                });
-            } else if (submarineData.childBVHs?.length > 0) {
-                for (const childData of submarineData.childBVHs) {
-                    if (hit) break;
-                    if (!childData.bvh) continue;
-                    
-                    const invMat = new THREE.Matrix4().copy(childData.worldMatrix).invert();
-                    const localPos = particlePos.clone().applyMatrix4(invMat);
-                    
-                    childData.bvh.shapecast({
-                        intersectsBounds: (box) => {
-                            return box.distanceToPoint(localPos) < 0.3;
-                        },
-                        intersectsTriangle: () => {
-                            hit = true;
-                            return true;
-                        }
-                    });
-                }
-            }
-            
-            return hit;
+            return bvhManager.checkPointCollision(particlePos, 'submarine', 0.5);
         }
         
         // Fallback: simple bounding box check
         return this.checkSubmarineCollisionSimple(particlePos, submarine);
     }
 
-
     checkSubmarineCollisionSimple(particlePos, submarine) {
         const submarineObj = submarine.lod || submarine;
         
-        // Create or update bounding box
         if (!this._tempBox) {
             this._tempBox = new THREE.Box3();
         }
         
         this._tempBox.setFromObject(submarineObj);
-        
-        
         return this._tempBox.containsPoint(particlePos);
     }
 
