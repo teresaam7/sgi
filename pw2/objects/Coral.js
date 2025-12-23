@@ -119,8 +119,10 @@ export const CoralSpecies = {
         axiom: '[X][+X][++X][+++X][-X][--X][---X][&X][&&X][^X][^^X]',  
         baseAngle: 28,              
         variableAngle: 10,          
-        branchLength: 0.22,         
-        lengthFactor: 0.75,         
+        // Reduced branch length and length factor so red bushy corals
+        // are not excessively tall/long as requested.
+        branchLength: 0.12,         
+        lengthFactor: 0.65,         
         color: 0xFF0000,            
         texturePath: 'textures/corals/coral.jpg',
         textureRepeat: { x: 1, y: 1 },

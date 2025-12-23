@@ -192,14 +192,11 @@ class UnderwaterWorld extends THREE.Object3D {
         ];
 
         rockClusters.forEach(cluster => {
-            // Deterministic placement for rocks: distribute by angle and vary distance/size by index
             for (let i = 0; i < cluster.count; i++) {
-                // deterministic size in [min,max] based on index
                 const t = cluster.count > 1 ? (i / (cluster.count - 1)) : 0.5;
                 const size = cluster.sizeRange[0] + t * (cluster.sizeRange[1] - cluster.sizeRange[0]);
                 const rock = new Rock({ size, color: 0x8b7d6b });
                 const angle = (i / cluster.count) * Math.PI * 2;
-                // deterministic distance pattern for visual variety without randomness
                 const distance = (0.35 + 0.65 * ((i % 4) / 3)) * cluster.spread;
                 const x = cluster.center.x + Math.cos(angle) * distance;
                 const z = cluster.center.z + Math.sin(angle) * distance;
@@ -207,7 +204,6 @@ class UnderwaterWorld extends THREE.Object3D {
                     ? this.oceanFloor.getHeightAt(x, z)
                     : (Math.sin(x * 1.5) * Math.cos(z * 1.5) * 0.3 + Math.sin(x * 0.8) * 0.2);
                 rock.position.set(x, terrainHeight + size * 0.4, z);
-                // deterministic rotation
                 rock.rotation.set(((i % 5) - 2) * 0.06, (i / cluster.count) * Math.PI * 2, ((i % 7) - 3) * 0.05);
                 this.rocksGroup.add(rock);
             }
@@ -234,6 +230,18 @@ class UnderwaterWorld extends THREE.Object3D {
         const coralSpeciesArray = Object.values(CoralSpecies);
         
         coralLayout.forEach((pos, i) => {
+ 
+            const submarineExclusion = { x: 0.8, z: -0.6, radius: 2.0 };
+            const dxSub = pos.x - submarineExclusion.x;
+            const dzSub = pos.z - submarineExclusion.z;
+            const distToSub = Math.sqrt(dxSub * dxSub + dzSub * dzSub);
+            if (distToSub < submarineExclusion.radius) {
+                const angle = Math.atan2(dzSub, dxSub);
+                const offset = 0.25 + (i % 3) * 0.05;
+                pos.x = submarineExclusion.x + Math.cos(angle) * (submarineExclusion.radius + offset);
+                pos.z = submarineExclusion.z + Math.sin(angle) * (submarineExclusion.radius + offset);
+            }
+
             const lod = new THREE.LOD();
             let species;
             const distToCoralGarden = Math.sqrt(Math.pow(pos.x - coralGardenZone.center.x, 2) + Math.pow(pos.z - coralGardenZone.center.z, 2));
@@ -591,12 +599,10 @@ class UnderwaterWorld extends THREE.Object3D {
             }
         });
 
-        // Update seaweed
         this.seaweedGroup.children.forEach(seaweed => {
             if (seaweed.update) seaweed.update(time);
         });
 
-        // Update bubble system
         if (this.bubbleSystem) {
             this.bubbleSystem.update(deltaTime, time, camera);
         }

@@ -514,7 +514,7 @@ class Submarine extends THREE.Object3D {
         // Warning light and spotlight
         this.buildWarningLight();
 
-        this.position.set(0.8, 0.98, -0.6);
+        this.position.set(0.8, 2, -3);
     }
 
     buildWarningLight() {
