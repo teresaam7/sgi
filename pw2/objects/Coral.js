@@ -362,14 +362,22 @@ class Coral extends THREE.Object3D {
     }
 
     static createSimpleLOD(height, color) {
-        const geometry = new THREE.CylinderGeometry(0.05, 0.05, height, 6);
-        geometry.translate(0, height / 2, 0); 
+        const group = new THREE.Group();
         
-        const material = new THREE.MeshStandardMaterial({color: color, emissive: color, 
-                                    emissiveIntensity: 0.8, roughness: 0.6, metalness: 0.05});
-        const cylinder = new THREE.Mesh(geometry, material);
+        const width = 0.15;
+        const geometry = new THREE.PlaneGeometry(width, height);
         
-        return cylinder;
+        const material = new THREE.MeshBasicMaterial({
+            color: color,
+            side: THREE.DoubleSide
+        });
+        
+        const rectangle = new THREE.Mesh(geometry, material);
+        rectangle.position.y = height / 2; 
+        
+        group.add(rectangle);
+        
+        return group;
     }
 
 
