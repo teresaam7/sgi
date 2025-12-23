@@ -123,8 +123,24 @@ class BubbleEmitter extends THREE.Object3D {
         const lifetime = this.minLifetime + Math.random() * (this.maxLifetime - this.minLifetime);
         bubble.reset(spawnPos, lifetime);
     }
+
+    checkSubmarineCollision(bubbleWorldPos, submarine, bvhManager) {
+        // Try BVH acceleration first
+        if (bvhManager && bvhManager.bvhEnabled) {
+            return bvhManager.checkPointCollision(bubbleWorldPos, 'submarine', 0.01);
+        }
+        
+        // Fallback: simple bounding box check
+        if (!this._tempBox) {
+            this._tempBox = new THREE.Box3();
+        }
+        const submarineObj = submarine.lod || submarine;
+        this._tempBox.setFromObject(submarineObj);
+        return this._tempBox.containsPoint(bubbleWorldPos);
+    }
     
-    update(deltaTime, time) {
+    
+    update(deltaTime, time, submarine = null, bvhManager = null) {
         this.timeSinceLastEmission += deltaTime;
         const emissionInterval = 1.0 / this.emissionRate;
         
@@ -153,6 +169,16 @@ class BubbleEmitter extends THREE.Object3D {
             bubble.position.x += wobbleX;
             bubble.position.y += bubble.velocity.y * deltaTime;
             bubble.position.z += wobbleZ;
+
+            if (submarine) {
+                const worldPos = new THREE.Vector3();
+                bubble.getWorldPosition(worldPos);
+                
+                if (this.checkSubmarineCollision(worldPos, submarine, bvhManager)) {
+                    bubble.deactivate();
+                    return;
+                }
+            }
             
             const heightFromEmitter = bubble.position.y - this.position.y;
             if (heightFromEmitter >= this.maxHeight) {
@@ -266,13 +292,13 @@ class BubbleSystem extends THREE.Object3D {
         
     }
     
-    update(deltaTime, time, camera) {
+    update(deltaTime, time, camera, submarine = null, bvhManager = null) {
         if (camera) {
             this.updateLOD(camera);
         }
         
         this.emitters.forEach(emitter => {
-            emitter.update(deltaTime, time);
+            emitter.update(deltaTime, time, submarine, bvhManager);
         });
     }
     
