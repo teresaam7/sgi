@@ -34,15 +34,15 @@ class MarineSnow extends THREE.Object3D {
 
         this.materials = {
         particle: new THREE.PointsMaterial({
-            size: 0.5,
+            size: 10,
             map: texture,
             transparent: true,
             opacity: 0.6,
-            color: 0xaaddff,
+            color: 0xCCEEFF,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
             depthTest: true,
-            sizeAttenuation: true
+            sizeAttenuation: false
         })
         };
     }

@@ -318,19 +318,47 @@ class UnderwaterWorld extends THREE.Object3D {
             }
         });
 
-        // Create 3-5 bubble sources scattered on the sea bed
+        // Create 3-5 bubble sources with volcanic vents
         const numSources = 3 + Math.floor(Math.random() * 3);
         for (let i = 0; i < numSources; i++) {
             const x = (Math.random() - 0.5) * spread * 0.6;
             const z = (Math.random() - 0.5) * spread * 0.6;
             
-            const terrainHeight = Math.sin(x * 1.5) * Math.cos(z * 1.5) * 0.3 + Math.sin(x * 0.8) * 0.2;
+            const terrainHeight = this.oceanFloor.getHeightAt(x, z);
             
+            // Small crater
+            const bottomRadius = 0.35 + Math.random() * 0.15;
+            const topRadius = bottomRadius * 0.4;
+            const height = 0.3 + Math.random() * 0.15;
+            const craterGeom = new THREE.CylinderGeometry(topRadius, bottomRadius, height, 12, 1, true);
+            
+            const craterMat = new THREE.MeshPhongMaterial({
+                map: this.oceanFloor.sandTexture,
+                color: 0xcccccc,
+                side: THREE.DoubleSide
+            });
+            const crater = new THREE.Mesh(craterGeom, craterMat);
+            crater.position.set(x, terrainHeight + height / 2, z);
+            crater.castShadow = true;
+            crater.receiveShadow = true;
+            this.bubblesGroup.add(crater);
+            
+            // Small black circle
+            const innerCircleGeom = new THREE.CircleGeometry(topRadius, 16);
+            const innerCircleMat = new THREE.MeshBasicMaterial({
+                color: 0x000000
+            });
+            const innerCircle = new THREE.Mesh(innerCircleGeom, innerCircleMat);
+            innerCircle.position.set(x, terrainHeight + height * 0.95, z);
+            innerCircle.rotation.x = -Math.PI / 2;
+            this.bubblesGroup.add(innerCircle);
+            
+            // Add emitter
             this.bubbleSystem.addEmitter({
-                position: new THREE.Vector3(x, terrainHeight + 0.1, z),
+                position: new THREE.Vector3(x, terrainHeight + height, z),
                 emissionRate: 1.5 + Math.random() * 2.0, 
                 bubbleCount: 15 + Math.floor(Math.random() * 10),
-                spreadRadius: 0.2 + Math.random() * 0.3
+                spreadRadius: 0.1 + Math.random() * 0.15
             });
         }
 
@@ -539,7 +567,7 @@ class UnderwaterWorld extends THREE.Object3D {
         }
 
 
-        if (camera && !this.sandPuffManager.camera) {
+        if (camera) {
             this.sandPuffManager.setCamera(camera);
         }
         if (this.sandPuffManager) {

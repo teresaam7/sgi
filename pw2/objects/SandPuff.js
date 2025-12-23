@@ -228,16 +228,14 @@ class SandPuffManager extends THREE.Object3D {
     }
 
     onCanvasClick(event) {
-        if (!this.camera || !this.renderer || !this.seabedMesh) {
-            console.warn('SandPuffManager: Missing camera, renderer, or seabed mesh');
-            return;
-        }
+        if (!this.camera || !this.renderer || !this.seabedMesh) return;
 
         // Calculate mouse position
         const rect = this.renderer.domElement.getBoundingClientRect();
-        this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-        this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+        const x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+        const y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
+        this.mouse.set(x, y);
         this.raycaster.setFromCamera(this.mouse, this.camera);
 
         const intersects = this.raycaster.intersectObject(this.seabedMesh, true);
