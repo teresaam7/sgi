@@ -41,6 +41,27 @@ class Rock extends THREE.Object3D {
   getHeight() {
     return this.size;
   }
+
+  static createSimpleLOD(size = 0.5, color = 0x222222) {
+    const group = new THREE.Group();
+    
+    const textureLoader = new THREE.TextureLoader();
+    const rockTexture = textureLoader.load('textures/rocks/rock.jpg');
+    rockTexture.wrapS = THREE.RepeatWrapping;
+    rockTexture.wrapT = THREE.RepeatWrapping;
+    
+    const geometry = new THREE.CircleGeometry(size, 16);
+    const material = new THREE.MeshBasicMaterial({
+        map: rockTexture,
+        color: color,
+        side: THREE.DoubleSide
+    });
+    
+    const circle = new THREE.Mesh(geometry, material);
+    group.add(circle);
+    
+    return group;
+}
 }
 
 export { Rock };

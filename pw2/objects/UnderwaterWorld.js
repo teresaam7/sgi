@@ -144,15 +144,22 @@ class UnderwaterWorld extends THREE.Object3D {
 
         // Populate rocks
         for (let i = 0; i < rockCount; i++) {
+            const lod = new THREE.LOD();
             const size = 0.15 + Math.random() * 0.25;
+            
             const rock = new Rock({ size, color: 0x8b7d6b });
+            lod.addLevel(rock, LODLevels.HIGH);
+            
+            const simpleRock = Rock.createSimpleLOD(size, 0x8b7d6b);
+            lod.addLevel(simpleRock, LODLevels.LOW);
+            
             const x = (Math.random() - 0.5) * spread;
             const z = (Math.random() - 0.5) * spread;
             
             const terrainHeight = Math.sin(x * 1.5) * Math.cos(z * 1.5) * 0.3 + Math.sin(x * 0.8) * 0.2;
             
-            rock.position.set(x, terrainHeight + size * 0.4, z);
-            rock.rotation.set(
+            lod.position.set(x, terrainHeight + size * 0.4, z);
+            lod.rotation.set(
                 (Math.random() - 0.5) * 0.3,
                 Math.random() * Math.PI,
                 (Math.random() - 0.5) * 0.3
@@ -163,7 +170,8 @@ class UnderwaterWorld extends THREE.Object3D {
                 inverted: false
             });
 
-            this.rocksGroup.add(rock);
+            this.rocksGroup.add(lod);
+            this.lodManager.register(lod);
         }
 
 
