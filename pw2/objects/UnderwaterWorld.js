@@ -605,16 +605,8 @@ class UnderwaterWorld extends THREE.Object3D {
             const dangers = this.dangerousEntities || [];
             
             this.fishSchools.forEach(school => {
-                const schoolDangers = [...dangers];
-                
-                this.axolotlGroup.children.forEach(axolotlLOD => {
-                    const isCloseToAnyBoid = school.boids.some(boid => 
-                        boid.position.distanceTo(axolotlLOD.position) < 1
-                    );
-                    if (isCloseToAnyBoid) {
-                        schoolDangers.push(axolotlLOD);
-                    }
-                });
+                // Add ALL axolotls as dangers for this school
+                const schoolDangers = [...dangers, ...this.axolotlGroup.children];
                 
                 if (school && school.update) {
                     school.update(deltaTime, camera, schoolDangers);
@@ -636,13 +628,11 @@ class UnderwaterWorld extends THREE.Object3D {
                 }
                 
                 this.axolotlGroup.children.forEach(axolotlLOD => {
-                    if (lod.position.distanceTo(axolotlLOD.position) < 1) {
-                        dangers.push(axolotlLOD);
-                    }
+                    dangers.push(axolotlLOD);
                 });
                 
                 AvoidanceBehavior.updateAvoidance(lod, dangers, deltaTime, {
-                    dangerRadius: 7.0,  
+                    dangerRadius: 2.0,  
                     waitBeforeReturn: 0.8,
                     panicSpeed: 8.0,    
                     slowdownSpeed: 3.0,
