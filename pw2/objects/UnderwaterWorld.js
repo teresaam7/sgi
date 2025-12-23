@@ -229,7 +229,7 @@ class UnderwaterWorld extends THREE.Object3D {
             const mediumCoral = Coral.createMediumLOD(species, mediumIterations, detailedCoral.mediumLString);
             lod.addLevel(mediumCoral, LODLevels.MEDIUM);
             
-            const simpleCoral = Coral.createSimpleLOD(mediumCoral.actualHeight, species.color);
+            const simpleCoral = Coral.createSimpleLOD(mediumCoral.actualHeight, species.color, species.texturePath);
             lod.addLevel(simpleCoral, LODLevels.LOW);
             
             lod.position.set(

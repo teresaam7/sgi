@@ -358,16 +358,26 @@ class Coral extends THREE.Object3D {
         return mediumCoral;
     }
 
-    static createSimpleLOD(height, color) {
+    static createSimpleLOD(height, color, texturePath = null) {
         const group = new THREE.Group();
         
         const width = 0.15;
         const geometry = new THREE.PlaneGeometry(width, height);
         
-        const material = new THREE.MeshBasicMaterial({
+        const materialOptions = {
             color: color,
             side: THREE.DoubleSide
-        });
+        };
+        
+        if (texturePath) {
+            const texture = new THREE.TextureLoader().load(texturePath);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            texture.repeat.set(1, 1);
+            materialOptions.map = texture;
+        }
+        
+        const material = new THREE.MeshBasicMaterial(materialOptions);
         
         const rectangle = new THREE.Mesh(geometry, material);
         rectangle.position.y = height / 2; 

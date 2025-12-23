@@ -437,7 +437,7 @@ class Fish extends THREE.Object3D {
     }
 
 
-    static createSimpleLOD(color, bodyLength = 0.35, bodyHeight = 0.15, bodyWidth = 0.1) {
+    static createSimpleLOD(color, bodyLength = 0.35, bodyHeight = 0.15, bodyWidth = 0.1, texturePath = null) {
         const group = new THREE.Group();
         
         const bodyGeometry = new THREE.BufferGeometry();
@@ -448,15 +448,31 @@ class Fish extends THREE.Object3D {
         ]);
         const bodyIndices = [0, 1, 2];
         
+        const uvs = new Float32Array([
+            1, 0.5,    // nose
+            0, 1,      // top back
+            0, 0       // bottom back
+        ]);
+        
         bodyGeometry.setAttribute('position', new THREE.BufferAttribute(bodyVertices, 3));
+        bodyGeometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
         bodyGeometry.setIndex(bodyIndices);
         bodyGeometry.computeVertexNormals();
         
-        const material = new THREE.MeshPhongMaterial({
+        const materialOptions = {
             color: color,
             shininess: 70,
             side: THREE.DoubleSide
-        });
+        };
+        
+        if (texturePath) {
+            const texture = new THREE.TextureLoader().load(texturePath);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            materialOptions.map = texture;
+        }
+        
+        const material = new THREE.MeshPhongMaterial(materialOptions);
         
         const bodyMesh = new THREE.Mesh(bodyGeometry, material);
         group.add(bodyMesh);
@@ -465,11 +481,18 @@ class Fish extends THREE.Object3D {
         const tailVertices = new Float32Array([
             -bodyLength/2, 0, 0,                   // base
             -bodyLength * 0.8, bodyHeight/3, 0,    // top fin
-            -bodyLength * 0.8, -bodyHeight/3, 0,   //bottom fin
+            -bodyLength * 0.8, -bodyHeight/3, 0,   // bottom fin
         ]);
         const tailIndices = [0, 1, 2, 0, 2, 1];
         
+        const tailUVs = new Float32Array([
+            1, 0.5,    // base
+            0, 1,      // top fin
+            0, 0       // bottom fin
+        ]);
+        
         tailGeometry.setAttribute('position', new THREE.BufferAttribute(tailVertices, 3));
+        tailGeometry.setAttribute('uv', new THREE.BufferAttribute(tailUVs, 2));
         tailGeometry.setIndex(tailIndices);
         tailGeometry.computeVertexNormals();
         

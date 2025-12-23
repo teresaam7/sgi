@@ -41,7 +41,8 @@ class Boid {
             species.color, 
             species.bodyLength, 
             species.bodyHeight, 
-            species.bodyWidth
+            species.bodyWidth,
+            species.texturePath 
         );
         this.lod.addLevel(simpleFish, LODLevels.LOW);
         
