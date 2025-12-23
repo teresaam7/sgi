@@ -443,11 +443,11 @@ class UnderwaterWorld extends THREE.Object3D {
             
             const center = new THREE.Vector3(
                 centerX,
-                centerTerrainHeight + 0.4,
+                centerTerrainHeight + 0.4,  
                 centerZ
             );
             const radius = 1.5 + Math.random() * 2;
-            const pathInfo = PathGenerator.circular(center, radius, 0, 6 + Math.floor(Math.random() * 3), Math.random() * Math.PI * 2);
+            const pathInfo = PathGenerator.circular(center, radius, 0.5, 6 + Math.floor(Math.random() * 3), Math.random() * Math.PI * 2);  
             const duration = 15 + Math.random() * 10;
 
             const clip = PathGenerator.createAnimationClip(`axolotl_${i}_path`, pathInfo, duration);
@@ -543,13 +543,14 @@ class UnderwaterWorld extends THREE.Object3D {
                     panicSpeed: 8.0,    
                     slowdownSpeed: 3.0,
                     returnSpeed: 2.5,
-                    burstDecay: 0.90   
+                    burstDecay: 0.90,
+                    bvhManager: this.bvhManager,  // NEW: Pass BVH manager
+                    environmentAvoidanceDistance: 1.5  // NEW: How close to environment before avoiding
                 });
             } else if (fish && fish.animate) {
                 fish.animate(deltaTime);
             }
         });
-
         
         // Update seaweed
         this.seaweedGroup.children.forEach(seaweed => {
@@ -583,6 +584,14 @@ class UnderwaterWorld extends THREE.Object3D {
             const visibleLevel = lod.getCurrentLevel();
             const axolotl = lod.levels[visibleLevel]?.object;
             
+            // Clamp Y position to prevent going through floor
+            const terrainHeight = Math.sin(lod.position.x * 1.5) * Math.cos(lod.position.z * 1.5) * 0.3 
+                                + Math.sin(lod.position.x * 0.8) * 0.2;
+            const minY = terrainHeight + 0.2; // Small offset above terrain
+            if (lod.position.y < minY) {
+                lod.position.y = minY;
+            }
+            
             if (lod.userData.avoidanceData) {
                 const dangers = [];
                 
@@ -596,7 +605,9 @@ class UnderwaterWorld extends THREE.Object3D {
                     panicSpeed: 8.0,    
                     slowdownSpeed: 3.0,
                     returnSpeed: 2.5,
-                    burstDecay: 0.90  
+                    burstDecay: 0.90,
+                    bvhManager: this.bvhManager,  // NEW: Pass BVH manager
+                    environmentAvoidanceDistance: 1.5  // NEW: How close to environment before avoiding
                 });
             } else if (axolotl && axolotl.animate) {
                 axolotl.animate(deltaTime);
