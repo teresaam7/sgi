@@ -36,7 +36,7 @@ class MyContents  {
         this.bvhVisualizeStructure = false;
         this.bvhDepth = 10;
         this.bvhMaxBoxes = 5000;
-        this.collisionsEnabled = false;
+        this.collisionsEnabled = true;
         
         this.pickingManager = null;
     }
