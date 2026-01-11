@@ -522,8 +522,9 @@ class MyContents  {
             });
     
             if (this.world) {
-                this.world.update(time, camera, this.submarine);
+                this.world.update(time, camera, this.submarine, this.app.cameraJustChanged);
             }
+            if (this.collisionsEnabled) this.app.cameraJustChanged = false;
         }
 
         if (this.submarine) {

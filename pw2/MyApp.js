@@ -23,8 +23,9 @@ class MyApp  {
         this.activeCameraName = null
         this.lastCameraName = null
         this.cameras = []
+        this.cameraJustChanged = true
         this.viewingBoxSize = 20
-        this._currentMouseCamEntry = null;
+        this._currentMouseCamEntry = null
 
         this.renderer = null
         this.controls = null
@@ -529,6 +530,10 @@ class MyApp  {
      */
     updateCameraIfRequired() {
         if (this.lastCameraName !== this.activeCameraName) {
+            if (this.lastCameraName === 'Submarine View' && this.activeCameraName !== 'Submarine View') {
+                this.cameraJustChanged = true;
+            }
+            
             this.lastCameraName = this.activeCameraName;
             this.activeCamera = this.cameras[this.activeCameraName]
             document.getElementById("camera").innerHTML = this.activeCameraName

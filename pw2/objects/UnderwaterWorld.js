@@ -441,7 +441,7 @@ class UnderwaterWorld extends THREE.Object3D {
     }
 
     
-    update(time, camera, submarine) {
+    update(time, camera, submarine, cameraJustChanged) {
         const deltaTime = Math.min(0.016, time * 0.001);
         
         if (camera) {
@@ -449,7 +449,7 @@ class UnderwaterWorld extends THREE.Object3D {
             this.sandPuffManager.setCamera(camera);
         }
 
-        if (this.collisionsEnabled && this.bvhManager && submarine) {
+        if (cameraJustChanged && this.collisionsEnabled && this.bvhManager && submarine) {
             this.bvhManager.unregisterStaticCollider('submarine');
             
             this.bvhManager.registerStaticCollider('submarine', submarine, {
@@ -498,7 +498,7 @@ class UnderwaterWorld extends THREE.Object3D {
                     school.update(deltaTime, camera, this.bvhManager, schoolDangers);
                 }
 
-                if (this.collisionsEnabled && submarine && this.environmentAvoidance) {
+                if (cameraJustChanged && this.collisionsEnabled && submarine && this.environmentAvoidance) {
                     school.updateEnvironmentObstacle('submarine', {
                         mesh: submarine,
                         avoidanceDistance: 0.01,
